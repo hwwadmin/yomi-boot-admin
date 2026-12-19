@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 
+import { PermissionsProvider, usePermissionModel } from '@/app/permissions'
 import { FullPageLoading } from '@/components/admin/full-page-loading'
 import { Button } from '@/components/ui/button'
-import { usePermissionModel, useProfile } from '@/features/auth'
+import { useProfile } from '@/features/auth'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { useAuthStore } from '@/stores/auth'
 
@@ -13,7 +14,7 @@ export function AuthGuard() {
   const token = useAuthStore((state) => state.token)
   const resetAuth = useAuthStore((state) => state.reset)
   const profileQuery = useProfile()
-  const { canAccess } = usePermissionModel(profileQuery.data)
+  const permissions = usePermissionModel(profileQuery.data)
 
   if (!token) {
     const fullPath = `${location.pathname}${location.search}`
@@ -44,9 +45,13 @@ export function AuthGuard() {
     )
   }
 
-  if (location.pathname !== '/' && !canAccess(location.pathname)) {
+  if (location.pathname !== '/' && !permissions.canAccess(location.pathname)) {
     return <Navigate to="/403" replace />
   }
 
-  return <AdminLayout />
+  return (
+    <PermissionsProvider value={permissions}>
+      <AdminLayout />
+    </PermissionsProvider>
+  )
 }

@@ -10,51 +10,56 @@ import { RootLayout, RouteHydrateFallback } from './RootLayout'
 type LazyRoute = NonNullable<RouteObject['lazy']>
 
 const pageLoaders: Record<string, LazyRoute> = {
-  '/dashboard': async () => {
+  dashboard: async () => {
     const module = await import('@/features/dashboard/DashboardPage')
     return { Component: module.DashboardPage }
   },
-  '/system/user': async () => {
+  'system-user': async () => {
     const module = await import('@/features/system-user/SystemUserPage')
     return { Component: module.SystemUserPage }
   },
-  '/system/role': async () => {
+  'system-role': async () => {
     const module = await import('@/features/rbac/role/SystemRolePage')
     return { Component: module.SystemRolePage }
   },
-  '/system/permission-group': async () => {
+  'system-permission-group': async () => {
     const module = await import('@/features/rbac/permission-group/SystemPermissionGroupPage')
     return { Component: module.SystemPermissionGroupPage }
   },
-  '/system/permission': async () => {
+  'system-permission': async () => {
     const module = await import('@/features/rbac/permission/SystemPermissionPage')
     return { Component: module.SystemPermissionPage }
   },
-  '/system/http-record': async () => {
+  'system-http-record': async () => {
     const module = await import('@/features/system-http-record/SystemHttpRecordPage')
     return { Component: module.SystemHttpRecordPage }
   },
-  '/system/audit-log': async () => {
+  'system-audit-log': async () => {
     const module = await import('@/features/system-audit-log/SystemAuditLogPage')
     return { Component: module.SystemAuditLogPage }
   },
-  '/system/param': async () => {
+  'system-param': async () => {
     const module = await import('@/features/system-param/SystemParamPage')
     return { Component: module.SystemParamPage }
   },
 }
 
-function collectLeafPaths(routes: readonly AppRouteNode[], parentPath = ''): string[] {
-  const paths: string[] = []
+interface LeafRoute {
+  name: string
+  path: string
+}
+
+function collectLeafRoutes(routes: readonly AppRouteNode[], parentPath = ''): LeafRoute[] {
+  const leaves: LeafRoute[] = []
   for (const route of routes) {
     if (!route.meta?.titleKey && !route.children?.length) continue
     const fullPath = route.path.startsWith('/')
       ? route.path
       : `${parentPath.replace(/\/$/, '')}/${route.path}`
-    if (route.children?.length) paths.push(...collectLeafPaths(route.children, fullPath))
-    else paths.push(fullPath)
+    if (route.children?.length) leaves.push(...collectLeafRoutes(route.children, fullPath))
+    else if (route.name) leaves.push({ name: route.name, path: fullPath })
   }
-  return paths
+  return leaves
 }
 
 function routePathOf(name: string): string {
@@ -63,11 +68,11 @@ function routePathOf(name: string): string {
   return path
 }
 
-const protectedRoutes: RouteObject[] = collectLeafPaths(
+const protectedRoutes: RouteObject[] = collectLeafRoutes(
   appRouteTree.find((route) => route.path === '/')?.children ?? [],
-).map((path) => {
-  const lazy = pageLoaders[path]
-  if (!lazy) throw new Error(`Missing lazy loader for route ${path}`)
+).map(({ name, path }) => {
+  const lazy = pageLoaders[name]
+  if (!lazy) throw new Error(`Missing lazy loader for route ${name}`)
   return { path: path.replace(/^\//, ''), lazy }
 })
 

@@ -82,6 +82,7 @@ export function useDateRangePickerState({
     setMonth(new Date(nextValue[0]))
   }
 
+  // 打开期间外部 value 变化时同步草稿状态
   if (value !== syncedValue) {
     setSyncedValue(value)
     if (open) syncFrom(value)

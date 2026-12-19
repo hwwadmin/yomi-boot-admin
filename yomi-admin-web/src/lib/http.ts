@@ -5,13 +5,23 @@ import {
   networkApiError,
   timeoutApiError,
 } from '@/lib/apiError'
-import { getAuthToken } from '@/stores/auth'
 
 /** yomi-boot 默认协议的成功码 */
 const SUCCESS_CODE = 'OK'
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 const REQUEST_TIMEOUT_MS = 15_000
 const POST_DEDUP_WINDOW_MS = 500
+
+export interface HttpAuthProvider {
+  getToken: () => string
+}
+
+let authProvider: HttpAuthProvider = { getToken: () => '' }
+
+/** 注入当前会话 token 读取器，避免传输层直接依赖具体状态库 */
+export function setHttpAuthProvider(provider: HttpAuthProvider) {
+  authProvider = provider
+}
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
 
@@ -75,7 +85,7 @@ function postKey(config: RequestConfig): string {
       : typeof config.data === 'string'
         ? config.data
         : JSON.stringify(config.data)
-  const token = getAuthToken()
+  const token = authProvider.getToken()
   const headers = Object.entries(config.headers ?? {})
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([key, value]) => `${key.toLowerCase()}=${value}`)
@@ -130,7 +140,7 @@ function send<T>(config: RequestConfig): Promise<T> {
 async function execute<T>(config: RequestConfig): Promise<T> {
   const method = (config.method ?? 'GET').toUpperCase()
   const meta = { method, url: config.url, silent: config.silent }
-  const token = getAuthToken()
+  const token = authProvider.getToken()
   const hasBody = config.data !== undefined
 
   const controller = new AbortController()

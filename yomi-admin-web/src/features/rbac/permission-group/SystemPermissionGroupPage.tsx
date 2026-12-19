@@ -18,7 +18,7 @@ import { usePermissionGroupActions } from '@/features/rbac/permission-group/useP
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
 import { usePageBounds } from '@/hooks/usePageBounds'
-import { usePermissions } from '@/features/auth'
+import { usePermissions } from '@/app/permissions'
 import { normalizeStatus, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionGroupItem, Status } from '@/api/types'

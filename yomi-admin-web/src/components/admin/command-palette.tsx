@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { backdropClass } from '@/components/ui/styles'
-import { usePermissions } from '@/features/auth'
+import { usePermissions } from '@/app/permissions'
 import { getLocale, setLocale } from '@/i18n'
 import { flattenMenuLeaves } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
@@ -23,14 +23,14 @@ interface CommandEntry {
 
 export interface CommandPaletteProps {
   onClose: () => void
+  onNavigate?: () => void
 }
 
-export function CommandPalette({ onClose }: CommandPaletteProps) {
+export function CommandPalette({ onClose, onNavigate }: CommandPaletteProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { menus } = usePermissions()
   const toggleTheme = useAppStore((state) => state.toggleTheme)
-  const setMobileNavOpen = useAppStore((state) => state.setMobileNavOpen)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -85,7 +85,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
 
   function execute(entry: CommandEntry | undefined) {
     if (!entry) return
-    setMobileNavOpen(false)
+    onNavigate?.()
     onClose()
     entry.run()
   }

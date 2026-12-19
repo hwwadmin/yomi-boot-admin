@@ -71,9 +71,4 @@ export const appRouteTree: AppRouteNode[] = [
     name: 'forbidden',
     meta: { titleKey: 'menu.forbidden', hidden: true },
   },
-  {
-    path: '/404',
-    name: 'not-found',
-    meta: { titleKey: 'menu.notFound', hidden: true },
-  },
 ]

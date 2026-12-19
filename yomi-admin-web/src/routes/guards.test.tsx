@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PermissionsProvider } from '@/features/auth'
 import { useAuthStore } from '@/stores/auth'
 
 import { AuthGuard } from './guards'
@@ -47,15 +46,13 @@ function renderGuard(path: string) {
   })
   return render(
     <QueryClientProvider client={client}>
-      <PermissionsProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/login" element={<LoginProbe />} />
-            <Route path="/403" element={<div>forbidden-page</div>} />
-            <Route path="*" element={<AuthGuard />} />
-          </Routes>
-        </MemoryRouter>
-      </PermissionsProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/login" element={<LoginProbe />} />
+          <Route path="/403" element={<div>forbidden-page</div>} />
+          <Route path="*" element={<AuthGuard />} />
+        </Routes>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -86,6 +83,21 @@ describe('AuthGuard', () => {
     renderGuard('/system/role')
 
     expect(await screen.findByText('forbidden-page')).toBeInTheDocument()
+  })
+
+  it('logs out from profile error screen and returns to login', async () => {
+    useAuthStore.getState().setToken('token-1')
+    vi.mocked(getProfile).mockRejectedValueOnce(new Error('network'))
+    const user = userEvent.setup()
+
+    renderGuard('/system/user')
+
+    expect(await screen.findByText('加载用户信息失败，请重试')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '退出登录' }))
+    expect(useAuthStore.getState().token).toBe('')
+    expect(
+      await screen.findByText((content) => content.includes('login:?redirect=%2Fsystem%2Fuser')),
+    ).toBeInTheDocument()
   })
 
   it('shows profile load error and retries successfully', async () => {

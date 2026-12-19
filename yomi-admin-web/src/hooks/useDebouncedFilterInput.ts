@@ -10,6 +10,7 @@ export function useDebouncedFilterInput(
   const [prevApplied, setPrevApplied] = useState(appliedValue)
   const commitEvent = useEffectEvent((value: string) => commit(value))
 
+  // 外部 URL 值变化时在渲染期同步本地输入，避免额外的同步 effect
   if (appliedValue !== prevApplied) {
     setPrevApplied(appliedValue)
     if (input.trim() !== appliedValue) setInput(appliedValue)

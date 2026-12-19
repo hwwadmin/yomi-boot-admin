@@ -18,7 +18,7 @@ import { useParamActions } from '@/features/system-param/useParamActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
 import { usePageBounds } from '@/hooks/usePageBounds'
-import { usePermissions } from '@/features/auth'
+import { usePermissions } from '@/app/permissions'
 import {
   createEnumParamParser,
   normalizeStatus,

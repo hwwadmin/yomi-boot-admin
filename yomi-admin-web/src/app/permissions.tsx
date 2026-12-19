@@ -1,7 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 
 import type { IdentityView } from '@/api/types'
-
 import {
   buildGroupRoutePaths,
   buildMenu,
@@ -10,8 +9,6 @@ import {
   type MenuNode,
 } from '@/lib/permissions'
 import { appRouteTree } from '@/routes/route-meta'
-
-import { useProfile } from './queries'
 
 const rootChildren = appRouteTree.find((route) => route.path === '/')?.children ?? []
 const groupRoutePaths = buildGroupRoutePaths(appRouteTree)
@@ -42,10 +39,13 @@ export function usePermissionModel(userInfo: IdentityView | undefined): Permissi
   }, [userInfo])
 }
 
-/** 当前用户的菜单与权限判定模型，整个应用只计算一次 */
-export function PermissionsProvider({ children }: { children: ReactNode }) {
-  const userInfo = useProfile().data
-  const value = usePermissionModel(userInfo)
+export function PermissionsProvider({
+  value,
+  children,
+}: {
+  value: PermissionModel
+  children: ReactNode
+}) {
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>
 }
 

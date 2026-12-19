@@ -4,7 +4,10 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, vi } from 'vitest'
 
 import i18n from '@/i18n'
-import { useAuthStore } from '@/stores/auth'
+import { setHttpAuthProvider } from '@/lib/http'
+import { getAuthToken, useAuthStore } from '@/stores/auth'
+
+setHttpAuthProvider({ getToken: getAuthToken })
 
 beforeAll(async () => {
   await i18n.changeLanguage('zh-CN')

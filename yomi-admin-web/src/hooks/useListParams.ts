@@ -58,6 +58,7 @@ export function useListParams<T extends object>(
 
   const update = useCallback(
     (patch: Partial<T>, options: UpdateOptions = {}) => {
+      // useSearchParams 的同 tick 多次调用共享闭包 params；按 URLSearchParams 对象引用串联合并
       const pending = pendingRef.current
       const base =
         pending?.base === searchParams

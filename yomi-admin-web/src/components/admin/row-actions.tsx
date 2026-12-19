@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { Tooltip } from '@/components/ui/tooltip'
-import { usePermissions } from '@/features/auth'
+import { usePermissions } from '@/app/permissions'
 import { cn } from '@/lib/utils'
 
 export interface RowAction {

@@ -40,13 +40,21 @@ export function usePermissionGroupActions({
   const statusAction = useStatusAction<PermissionGroupItem>({
     mutationFn: (row, next) => setPermissionGroupStatus(row.id, next),
     successMessage: t('system.permissionGroup.statusUpdated'),
-    invalidateKeys: [queryKeys.permissionGroups.root, queryKeys.auth.profileRoot],
+    invalidateKeys: [
+      queryKeys.permissionGroups.root,
+      queryKeys.permissionGroups.all,
+      queryKeys.auth.profileRoot,
+    ],
     copy: STATUS_COPY,
   })
   const deleteAction = useDeleteAction<PermissionGroupItem>({
     mutationFn: deletePermissionGroup,
     successMessage: t('system.permissionGroup.deleteSuccess'),
-    invalidateKeys: [queryKeys.permissionGroups.root, queryKeys.auth.profileRoot],
+    invalidateKeys: [
+      queryKeys.permissionGroups.root,
+      queryKeys.permissionGroups.all,
+      queryKeys.auth.profileRoot,
+    ],
     items,
     page,
     onPageChange,

@@ -5,7 +5,7 @@ import { NavLink, useLocation } from 'react-router'
 
 import logoUrl from '@/assets/logo.png'
 import { IconButton } from '@/components/ui/button'
-import { usePermissions } from '@/features/auth'
+import { usePermissions } from '@/app/permissions'
 import { cn } from '@/lib/utils'
 import { groupMenuSections } from '@/lib/permissions'
 import { useAppStore } from '@/stores/app'

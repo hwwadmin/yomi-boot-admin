@@ -64,7 +64,11 @@ export function PermissionGroupFormDialog({ editing, onClose }: PermissionGroupF
     successMessage: t(
       isEdit ? 'system.permissionGroup.saveSuccess' : 'system.permissionGroup.createSuccess',
     ),
-    invalidateKeys: [queryKeys.permissionGroups.root, queryKeys.auth.profileRoot],
+    invalidateKeys: [
+      queryKeys.permissionGroups.root,
+      queryKeys.permissionGroups.all,
+      queryKeys.auth.profileRoot,
+    ],
     onSuccess: () => {
       idempotency.clear()
       onClose()

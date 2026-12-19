@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { usePermissions } from '@/features/auth'
+import { usePermissions } from '@/app/permissions'
 
 export interface CanProps {
   permission?: string | string[]
