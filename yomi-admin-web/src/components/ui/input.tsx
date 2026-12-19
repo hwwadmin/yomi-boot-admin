@@ -56,7 +56,7 @@ export function Input({
       {showClear && (
         <button
           type="button"
-          className="absolute right-2 flex size-6 items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg"
+          className="absolute right-2 flex size-6 items-center justify-center rounded-lg text-fg-subtle transition-colors hover:text-fg"
           aria-label={t('common.action.clear')}
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClear}

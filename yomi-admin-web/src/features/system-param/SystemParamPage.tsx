@@ -290,11 +290,9 @@ export function SystemParamPage() {
   return (
     <div>
       <ListToolbar
+        onReset={handleReset}
         actions={
           <>
-            <Button variant="secondary" onClick={handleReset}>
-              {t('common.action.reset')}
-            </Button>
             <Can permission="system:param:create">
               <Button
                 variant="primary"

@@ -18,7 +18,7 @@
     "actions": "操作"
   },
   "detail": "详情",
-  "drawer": {
+  "dialog": {
     "title": "访问记录详情",
     "requestAt": "请求时间",
     "duration": "耗时",

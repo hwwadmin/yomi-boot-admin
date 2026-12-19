@@ -12,7 +12,6 @@ import { Button, IconButton } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DateTimeRangePicker } from '@/components/ui/date-range-picker'
 import { Dialog } from '@/components/ui/dialog'
-import { Drawer } from '@/components/ui/drawer'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -114,7 +113,6 @@ const demoColumns: ColumnDef<DemoRow>[] = [
 export function DesignPage() {
   const confirm = useConfirm()
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [inputValue, setInputValue] = useState('')
   const [selectValue, setSelectValue] = useState('ENABLED')
   const [checkboxValue, setCheckboxValue] = useState(true)
@@ -341,9 +339,6 @@ export function DesignPage() {
               <Button variant="secondary" onClick={() => setDialogOpen(true)}>
                 Open dialog
               </Button>
-              <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
-                Open drawer
-              </Button>
               <Button variant="secondary" onClick={() => void handleConfirm()}>
                 Open alert dialog
               </Button>
@@ -423,33 +418,6 @@ export function DesignPage() {
           </FormField>
         </div>
       </Dialog>
-
-      <Drawer
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        title="Assign permissions"
-        description="Choose permissions included in this group."
-        size="lg"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={() => setDrawerOpen(false)}>
-              Save
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-2 rounded-lg border border-border p-1.5">
-          <Checkbox checked onCheckedChange={() => undefined} className="px-2 py-2">
-            <span className="text-sm">User list</span>
-          </Checkbox>
-          <Checkbox checked={false} onCheckedChange={() => undefined} className="px-2 py-2">
-            <span className="text-sm">User create</span>
-          </Checkbox>
-        </div>
-      </Drawer>
     </div>
   )
 }

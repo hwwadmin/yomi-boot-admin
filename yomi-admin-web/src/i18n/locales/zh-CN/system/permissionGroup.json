@@ -32,7 +32,12 @@
     "codePlaceholder": "创建后不可修改",
     "name": "权限组名称"
   },
-  "permissionDrawer": {
+  "validation": {
+    "codeRequired": "请输入权限组编码",
+    "nameRequired": "请输入权限组名称"
+  },
+  "allStatus": "全部状态",
+  "permissionDialog": {
     "title": "分配权限",
     "groupLabel": "权限组：",
     "selected": "已选 {{count}} 项",
@@ -46,10 +51,5 @@
     "apiEmptySearch": "没有匹配的接口权限",
     "hint": "停用的权限可以绑定，但不会授予访问能力。",
     "saved": "权限已保存"
-  },
-  "validation": {
-    "codeRequired": "请输入权限组编码",
-    "nameRequired": "请输入权限组名称"
-  },
-  "allStatus": "全部状态"
+  }
 }

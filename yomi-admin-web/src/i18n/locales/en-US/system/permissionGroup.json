@@ -32,7 +32,12 @@
     "codePlaceholder": "Cannot be changed after creation",
     "name": "Permission group name"
   },
-  "permissionDrawer": {
+  "validation": {
+    "codeRequired": "Please enter a permission group code",
+    "nameRequired": "Please enter a permission group name"
+  },
+  "allStatus": "All statuses",
+  "permissionDialog": {
     "title": "Assign permissions",
     "groupLabel": "Permission group: ",
     "selected": "{{count}} selected",
@@ -46,10 +51,5 @@
     "apiEmptySearch": "No matching API permissions",
     "hint": "Disabled permissions can be bound, but grant no access.",
     "saved": "Permissions saved"
-  },
-  "validation": {
-    "codeRequired": "Please enter a permission group code",
-    "nameRequired": "Please enter a permission group name"
-  },
-  "allStatus": "All statuses"
+  }
 }

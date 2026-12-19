@@ -65,12 +65,17 @@ describe('permissions helpers', () => {
     const rootChildren = appRouteTree.find((route) => route.path === '/')?.children ?? []
     const menus = buildMenu(rootChildren, '', () => true)
     const sections = groupMenuSections(menus)
-    expect(sections.map((section) => section.key)).toEqual(['main', 'system', 'audit', 'settings'])
+    expect(sections.map((section) => section.key)).toEqual(['main', 'system', 'audit'])
     expect(sections.map((section) => section.items.map((item) => item.path))).toEqual([
       ['/dashboard'],
-      ['/system/user', '/system/role', '/system/permission-group', '/system/permission'],
+      [
+        '/system/user',
+        '/system/role',
+        '/system/permission-group',
+        '/system/permission',
+        '/system/param',
+      ],
       ['/system/http-record', '/system/audit-log'],
-      ['/system/param'],
     ])
   })
 

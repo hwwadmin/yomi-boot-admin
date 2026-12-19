@@ -6,8 +6,7 @@
     "label": "导航菜单",
     "sections": {
       "system": "SYSTEM / 系统管理",
-      "audit": "AUDIT / 运营审计",
-      "settings": "SETTINGS / 配置"
+      "audit": "AUDIT / 运营审计"
     }
   },
   "theme": {

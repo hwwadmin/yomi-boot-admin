@@ -135,7 +135,7 @@ test.describe('authentication flow', () => {
     await expect(nav.getByRole('link', { name: '首页' })).toBeVisible()
     await expect(nav.getByText('SYSTEM / 系统管理', { exact: true })).toBeVisible()
     await expect(nav.getByText('AUDIT / 运营审计', { exact: true })).toBeVisible()
-    await expect(nav.getByText('SETTINGS / 配置', { exact: true })).toBeVisible()
+    await expect(nav.getByText('SETTINGS / 配置')).toHaveCount(0)
     await expect(nav.getByRole('link', { name: '系统用户' })).toBeVisible()
     await expect(nav.getByRole('link', { name: '角色' })).toBeVisible()
     await expect(nav.getByRole('link', { name: '权限组' })).toBeVisible()

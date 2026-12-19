@@ -19,7 +19,7 @@ import {
   getPermissionGroupPage,
   setPermissionGroupStatus,
 } from '@/features/system-permission-group/api'
-import { PermissionDrawer } from '@/features/system-permission-group/PermissionDrawer'
+import { PermissionDialog } from '@/features/system-permission-group/PermissionDialog'
 import { PermissionGroupFormDialog } from '@/features/system-permission-group/PermissionGroupFormDialog'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useListParams } from '@/hooks/useListParams'
@@ -269,11 +269,9 @@ export function SystemPermissionGroupPage() {
   return (
     <div>
       <ListToolbar
+        onReset={handleReset}
         actions={
           <>
-            <Button variant="secondary" onClick={handleReset}>
-              {t('common.action.reset')}
-            </Button>
             <Can permission="system:permission-group:create">
               <Button
                 variant="primary"
@@ -345,7 +343,7 @@ export function SystemPermissionGroupPage() {
         onSaved={() => void queryClient.invalidateQueries({ queryKey: ['permission-groups'] })}
       />
 
-      <PermissionDrawer
+      <PermissionDialog
         open={permissionOpen}
         onOpenChange={setPermissionOpen}
         group={permissionTarget}

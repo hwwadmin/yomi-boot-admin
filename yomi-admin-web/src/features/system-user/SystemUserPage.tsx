@@ -28,7 +28,7 @@ import { deleteUser, getAllUsers, updateUser } from '@/features/system-user/api'
 import { UserFormDialog } from '@/features/system-user/UserFormDialog'
 import { UserResetPasswordDialog } from '@/features/system-user/UserResetPasswordDialog'
 import { UserRoleDialog } from '@/features/system-user/UserRoleDialog'
-import { UserSessionDrawer } from '@/features/system-user/UserSessionDrawer'
+import { UserSessionDialog } from '@/features/system-user/UserSessionDialog'
 import { useListParams } from '@/hooks/useListParams'
 import { usePermissions } from '@/hooks/usePermissions'
 import { formatDateTime } from '@/lib/datetime'
@@ -384,11 +384,9 @@ export function SystemUserPage() {
   return (
     <div>
       <ListToolbar
+        onReset={resetFilters}
         actions={
           <>
-            <Button variant="secondary" onClick={resetFilters}>
-              {t('common.action.reset')}
-            </Button>
             <Can permission="system:user:create">
               <Button
                 variant="primary"
@@ -466,7 +464,7 @@ export function SystemUserPage() {
 
       <UserResetPasswordDialog open={resetOpen} onOpenChange={setResetOpen} target={resetTarget} />
 
-      <UserSessionDrawer open={sessionOpen} onOpenChange={setSessionOpen} user={sessionTarget} />
+      <UserSessionDialog open={sessionOpen} onOpenChange={setSessionOpen} user={sessionTarget} />
     </div>
   )
 }

@@ -18,7 +18,7 @@
     "actions": "Actions"
   },
   "detail": "View",
-  "drawer": {
+  "dialog": {
     "title": "Access record details",
     "requestAt": "Request time",
     "duration": "Duration",

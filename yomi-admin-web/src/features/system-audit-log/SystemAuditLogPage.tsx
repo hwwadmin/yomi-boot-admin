@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next'
 import { DataTable } from '@/components/admin/data-table'
 import { ListToolbar } from '@/components/admin/list-toolbar'
 import { Badge, type Tone } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { DateTimeRangePicker } from '@/components/ui/date-range-picker'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
@@ -307,13 +306,7 @@ export function SystemAuditLogPage() {
 
   return (
     <div>
-      <ListToolbar
-        actions={
-          <Button variant="secondary" onClick={handleReset}>
-            {t('common.action.reset')}
-          </Button>
-        }
-      >
+      <ListToolbar onReset={handleReset}>
         <Input
           className="w-60"
           clearable

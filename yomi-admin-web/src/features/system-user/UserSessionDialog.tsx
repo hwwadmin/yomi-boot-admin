@@ -8,7 +8,7 @@ import { useConfirm } from '@/components/admin/confirm-provider'
 import { DataTable } from '@/components/admin/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Drawer } from '@/components/ui/drawer'
+import { Dialog } from '@/components/ui/dialog'
 import { Tooltip } from '@/components/ui/tooltip'
 import { getUserSessions, revokeUserSession, revokeUserSessions } from '@/features/system-user/api'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -16,13 +16,13 @@ import { formatDateTime } from '@/lib/datetime'
 import { toast } from '@/lib/toast'
 import type { UserItem, UserSessionItem } from '@/api/types'
 
-export interface UserSessionDrawerProps {
+export interface UserSessionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   user: UserItem | null
 }
 
-export function UserSessionDrawer({ open, onOpenChange, user }: UserSessionDrawerProps) {
+export function UserSessionDialog({ open, onOpenChange, user }: UserSessionDialogProps) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const { can } = usePermissions()
@@ -162,13 +162,14 @@ export function UserSessionDrawer({ open, onOpenChange, user }: UserSessionDrawe
   )
 
   return (
-    <Drawer
+    <Dialog
       open={open}
       onOpenChange={onOpenChange}
       title={t('system.user.session.title', { name: displayName })}
-      size="2xl"
+      size="3xl"
     >
       <DataTable
+        className="border-0 p-0 shadow-none"
         columns={columns}
         data={sessions}
         loading={query.isFetching}
@@ -201,6 +202,6 @@ export function UserSessionDrawer({ open, onOpenChange, user }: UserSessionDrawe
           </div>
         }
       />
-    </Drawer>
+    </Dialog>
   )
 }

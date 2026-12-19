@@ -54,7 +54,7 @@ src/
   components/
     ui/              Base UI 之上的源码内化基础组件
     admin/           DataTable、PageHeader、RowActions、ConfirmProvider 等管理端组合组件
-  features/          按业务域组织的页面、表单弹窗、抽屉与接口调用
+  features/          按业务域组织的页面、表单弹窗、二级弹窗与接口调用
   layouts/           AdminLayout、Sidebar、Navbar、面包屑与用户弹窗
   lib/               HTTP 客户端、错误码映射、幂等、权限、时间、通知
   i18n/              语言包与 i18next 初始化
@@ -71,7 +71,7 @@ scripts/             i18n、错误码、OpenAPI 类型对账脚本
 
 - 设计 token 统一在 `src/styles/tailwind.css` 的 `:root` / `.dark` 与 `@theme inline` 中维护，业务组件只使用语义类名（`bg-surface`、`text-fg-muted`、`border-border`、`bg-primary` 等）。
 - 视觉规范（参考概念图美化）：页面背景 `#F4F7FC`、卡片 `#FFFFFF`、主文字 `#1F2938`、品牌主色 `#2563EB`、成功色 `#399B75`、边框 `#E7ECF4`；卡片圆角 16px，按钮/输入控件高度 40px，侧栏展开宽度 240px；另有 success/warning/info/accent 软底 pastel 色板用于胶囊标签。次级文字使用 `#586579` / `#606B7B` 以保证 WCAG AA，成功色文字使用 `#1F7A59`。
-- 布局规范：左侧栏保持浅蓝渐变与山形背景、`SYSTEM / AUDIT / SETTINGS` 双语分区与扁平叶子菜单；右侧主区域为浅蓝灰背景、无页面大标题，系统用户页由白色工具栏卡片（搜索 288px/角色 192px/状态 160px + 重置 + 新增用户）与白色表格卡片组成；表格使用圆角浅灰表头、pastel 角色胶囊、状态 Switch、灰色内联图标操作，分页含范围统计、每页条数与跳页。
+- 布局规范：左侧栏保持浅蓝渐变与山形背景、`SYSTEM / AUDIT` 双语分区与扁平叶子菜单；右侧主区域为浅蓝灰背景、无页面大标题，系统用户页由白色工具栏卡片（搜索 288px/角色 192px/状态 160px + 重置 + 新增用户）与白色表格卡片组成；表格使用圆角浅灰表头、pastel 角色胶囊、状态 Switch、灰色内联图标操作，分页含范围统计、每页条数与跳页。
 - 基础组件位于 `src/components/ui`，基于 Base UI 原语自行控制样式；不引入成品 UI 组件库或其他 headless 原语库。
 - ESLint 禁止 Tailwind arbitrary values、裸色值和成品 UI 库导入。
 - 开发环境访问 `/#/design` 可查看 design specimen 页面（token、基础组件、表格与弹层状态）。
@@ -88,5 +88,5 @@ scripts/             i18n、错误码、OpenAPI 类型对账脚本
 ## 测试
 
 - 单元测试覆盖权限路由工具、时间格式、错误码文案、HTTP 客户端去重/失效/分页等。
-- E2E 使用 MSW mock 模式，覆盖登录 / 刷新恢复 / 改密 / 主题与语言切换 / 命令面板 / 各系统页面 CRUD 与抽屉 / 设计页；无障碍用例使用 axe-core 检查主要页面。
+- E2E 使用 MSW mock 模式，覆盖登录 / 刷新恢复 / 改密 / 主题与语言切换 / 命令面板 / 各系统页面 CRUD 与弹窗 / 设计页；无障碍用例使用 axe-core 检查主要页面。
 - 视觉验收基础：`pnpm test:e2e` 会生成失败截图；可在开发环境访问 `/design` 对比深浅色与中英文状态。

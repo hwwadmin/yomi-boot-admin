@@ -39,7 +39,12 @@
     "message": "Delete role \"{{name}}\"? Roles bound to users cannot be deleted.",
     "confirm": "Delete"
   },
-  "groupDrawer": {
+  "validation": {
+    "codeRequired": "Please enter a role code",
+    "nameRequired": "Please enter a role name"
+  },
+  "allStatus": "All statuses",
+  "groupDialog": {
     "title": "Assign permission groups",
     "roleLabel": "Role: ",
     "disabledTag": "Disabled",
@@ -50,10 +55,5 @@
     "ineffectiveTag": " (inactive)",
     "ineffective": "{{count}} item(s) marked \"inactive\" come from disabled permission groups or disabled permissions and grant no access.",
     "saved": "Permission groups saved"
-  },
-  "validation": {
-    "codeRequired": "Please enter a role code",
-    "nameRequired": "Please enter a role name"
-  },
-  "allStatus": "All statuses"
+  }
 }

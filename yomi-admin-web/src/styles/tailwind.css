@@ -136,6 +136,11 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
   *:focus,
   *:focus-visible {
     outline: none !important;

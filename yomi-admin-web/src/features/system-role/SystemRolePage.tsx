@@ -21,7 +21,7 @@ import {
   setRoleStatus,
 } from '@/features/system-role/api'
 import { RoleFormDialog } from '@/features/system-role/RoleFormDialog'
-import { RoleGroupDrawer } from '@/features/system-role/RoleGroupDrawer'
+import { RoleGroupDialog } from '@/features/system-role/RoleGroupDialog'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useListParams } from '@/hooks/useListParams'
 import { formatDateTime } from '@/lib/datetime'
@@ -299,11 +299,9 @@ export function SystemRolePage() {
   return (
     <div>
       <ListToolbar
+        onReset={handleReset}
         actions={
           <>
-            <Button variant="secondary" onClick={handleReset}>
-              {t('common.action.reset')}
-            </Button>
             <Can permission="system:rbac_cache:refresh">
               <Button
                 variant="secondary"
@@ -385,7 +383,7 @@ export function SystemRolePage() {
         onSaved={() => void queryClient.invalidateQueries({ queryKey: ['roles'] })}
       />
 
-      <RoleGroupDrawer
+      <RoleGroupDialog
         open={groupOpen}
         onOpenChange={setGroupOpen}
         role={groupTarget}

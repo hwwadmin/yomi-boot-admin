@@ -9,9 +9,8 @@ import { DataTable } from '@/components/admin/data-table'
 import { ListToolbar } from '@/components/admin/list-toolbar'
 import { RowActions } from '@/components/admin/row-actions'
 import { Badge, type Tone } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { DateTimeRangePicker } from '@/components/ui/date-range-picker'
-import { Drawer } from '@/components/ui/drawer'
+import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -288,10 +287,10 @@ export function SystemHttpRecordPage() {
       <section className="mt-5">
         <div className="mb-2 flex items-center gap-2">
           <h3 className="text-sm font-medium text-fg">{title}</h3>
-          {truncated && <Badge tone="warning">{t('system.httpRecord.drawer.truncated')}</Badge>}
+          {truncated && <Badge tone="warning">{t('system.httpRecord.dialog.truncated')}</Badge>}
         </div>
         <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-surface-muted p-3.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-fg">
-          {prettyJSON(content) || t('system.httpRecord.drawer.empty')}
+          {prettyJSON(content) || t('system.httpRecord.dialog.empty')}
         </pre>
       </section>
     )
@@ -301,73 +300,73 @@ export function SystemHttpRecordPage() {
     return (
       <div>
         <DescriptionList>
-          <DescriptionItem label={t('system.httpRecord.drawer.requestAt')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.requestAt')}>
             {formatDateTime(data.requestAt)}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.duration')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.duration')}>
             {data.durationMs} {t('common.unit.ms')}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.service')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.service')}>
             {data.serviceType}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.version')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.version')}>
             {data.serviceVersion || t('common.none')}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.method')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.method')}>
             <Badge tone={methodTone(data.method)} className="font-mono">
               {data.method}
             </Badge>
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.statusCode')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.statusCode')}>
             <Badge tone={statusTone(data.statusCode)}>{data.statusCode}</Badge>
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.bizCode')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.bizCode')}>
             {data.bizCode || t('common.none')}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.bizMsg')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.bizMsg')}>
             {data.bizMsg || t('common.none')}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.clientIp')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.clientIp')}>
             {data.clientIp || t('common.none')}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.clientType')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.clientType')}>
             {data.clientType || t('common.none')}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.userId')}>
-            {data.userId === '0' ? t('system.httpRecord.drawer.anonymous') : data.userId}
+          <DescriptionItem label={t('system.httpRecord.dialog.userId')}>
+            {data.userId === '0' ? t('system.httpRecord.dialog.anonymous') : data.userId}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.createdAt')}>
+          <DescriptionItem label={t('system.httpRecord.dialog.createdAt')}>
             {formatDateTime(data.createTime)}
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.traceParent')} full>
+          <DescriptionItem label={t('system.httpRecord.dialog.traceParent')} full>
             <span className="font-mono text-xs break-all">
               {data.traceParent || t('common.none')}
             </span>
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.path')} full>
+          <DescriptionItem label={t('system.httpRecord.dialog.path')} full>
             <span className="font-mono text-xs break-all">{data.path}</span>
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.route')} full>
+          <DescriptionItem label={t('system.httpRecord.dialog.route')} full>
             <span className="font-mono text-xs break-all">{data.route || t('common.none')}</span>
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.query')} full>
+          <DescriptionItem label={t('system.httpRecord.dialog.query')} full>
             <span className="font-mono text-xs break-all">{data.query || t('common.none')}</span>
           </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.drawer.userAgent')} full>
+          <DescriptionItem label={t('system.httpRecord.dialog.userAgent')} full>
             <span className="font-mono text-xs break-all">
               {data.userAgent || t('common.none')}
             </span>
           </DescriptionItem>
         </DescriptionList>
 
-        {renderSection(t('system.httpRecord.drawer.requestHeaders'), false, data.requestHeaders)}
+        {renderSection(t('system.httpRecord.dialog.requestHeaders'), false, data.requestHeaders)}
         {renderSection(
-          t('system.httpRecord.drawer.requestBody'),
+          t('system.httpRecord.dialog.requestBody'),
           data.requestBodyTruncated,
           data.requestBody,
         )}
         {renderSection(
-          t('system.httpRecord.drawer.responseBody'),
+          t('system.httpRecord.dialog.responseBody'),
           data.responseBodyTruncated,
           data.responseBody,
         )}
@@ -377,13 +376,7 @@ export function SystemHttpRecordPage() {
 
   return (
     <div>
-      <ListToolbar
-        actions={
-          <Button variant="secondary" onClick={handleReset}>
-            {t('common.action.reset')}
-          </Button>
-        }
-      >
+      <ListToolbar onReset={handleReset}>
         <Input
           className="w-72"
           clearable
@@ -436,11 +429,11 @@ export function SystemHttpRecordPage() {
         }}
       />
 
-      <Drawer
+      <Dialog
         open={detailOpen}
         onOpenChange={setDetailOpen}
-        title={t('system.httpRecord.drawer.title')}
-        size="xl"
+        title={t('system.httpRecord.dialog.title')}
+        size="3xl"
       >
         {detailQuery.isPending ? (
           <div className="flex flex-col gap-4">
@@ -458,7 +451,7 @@ export function SystemHttpRecordPage() {
         ) : detail ? (
           renderDetail(detail)
         ) : null}
-      </Drawer>
+      </Dialog>
     </div>
   )
 }

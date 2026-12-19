@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Drawer } from '@/components/ui/drawer'
+import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getRoleDetail, bindRoleGroups } from '@/features/system-role/api'
@@ -14,14 +14,14 @@ import { listAllPermissions } from '@/features/system-permission/api'
 import { toast } from '@/lib/toast'
 import type { RoleItem } from '@/api/types'
 
-export interface RoleGroupDrawerProps {
+export interface RoleGroupDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   role: RoleItem | null
   onSaved: () => void
 }
 
-export function RoleGroupDrawer({ open, onOpenChange, role, onSaved }: RoleGroupDrawerProps) {
+export function RoleGroupDialog({ open, onOpenChange, role, onSaved }: RoleGroupDialogProps) {
   const { t } = useTranslation()
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
@@ -77,7 +77,7 @@ export function RoleGroupDrawer({ open, onOpenChange, role, onSaved }: RoleGroup
     setSaving(true)
     try {
       await bindRoleGroups(role.id, selectedGroupIds)
-      toast.success(t('system.role.groupDrawer.saved'))
+      toast.success(t('system.role.groupDialog.saved'))
       onOpenChange(false)
       onSaved()
     } catch {
@@ -88,11 +88,11 @@ export function RoleGroupDrawer({ open, onOpenChange, role, onSaved }: RoleGroup
   }
 
   return (
-    <Drawer
+    <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={t('system.role.groupDrawer.title')}
-      size="lg"
+      title={t('system.role.groupDialog.title')}
+      size="2xl"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -105,7 +105,7 @@ export function RoleGroupDrawer({ open, onOpenChange, role, onSaved }: RoleGroup
       }
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
-        <span className="text-fg-muted">{t('system.role.groupDrawer.roleLabel')}</span>
+        <span className="text-fg-muted">{t('system.role.groupDialog.roleLabel')}</span>
         <span className="truncate font-medium text-fg">{role?.name}</span>
         <span className="truncate font-mono text-xs text-fg-subtle">{role?.code}</span>
       </div>
@@ -125,7 +125,7 @@ export function RoleGroupDrawer({ open, onOpenChange, role, onSaved }: RoleGroup
       ) : (
         <>
           {groups.length === 0 ? (
-            <EmptyState title={t('system.role.groupDrawer.empty')} className="py-8" />
+            <EmptyState title={t('system.role.groupDialog.empty')} className="py-8" />
           ) : (
             <div className="mt-4 flex max-h-80 flex-col gap-0.5 overflow-y-auto rounded-lg border border-border p-1.5">
               {groups.map((group) => (
@@ -139,7 +139,7 @@ export function RoleGroupDrawer({ open, onOpenChange, role, onSaved }: RoleGroup
                     <span className="text-sm text-fg">{group.name}</span>
                     <span className="font-mono text-xs text-fg-subtle">{group.code}</span>
                     {group.status === 'DISABLED' && (
-                      <Badge tone="neutral">{t('system.role.groupDrawer.disabledTag')}</Badge>
+                      <Badge tone="neutral">{t('system.role.groupDialog.disabledTag')}</Badge>
                     )}
                   </span>
                 </Checkbox>
@@ -147,12 +147,12 @@ export function RoleGroupDrawer({ open, onOpenChange, role, onSaved }: RoleGroup
             </div>
           )}
           <p className="mt-2 text-xs leading-5 text-fg-subtle">
-            {t('system.role.groupDrawer.hint')}
+            {t('system.role.groupDialog.hint')}
           </p>
 
           <div className="my-5 flex items-center gap-3">
             <span className="text-xs font-medium text-fg-subtle">
-              {t('system.role.groupDrawer.aggregated', { count: aggregatedPermissions.length })}
+              {t('system.role.groupDialog.aggregated', { count: aggregatedPermissions.length })}
             </span>
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
           </div>
@@ -164,23 +164,23 @@ export function RoleGroupDrawer({ open, onOpenChange, role, onSaved }: RoleGroup
                 return (
                   <Badge key={item.id} tone={effective ? 'neutral' : 'warning'}>
                     {item.name}
-                    {!effective && <span>{t('system.role.groupDrawer.ineffectiveTag')}</span>}
+                    {!effective && <span>{t('system.role.groupDialog.ineffectiveTag')}</span>}
                   </Badge>
                 )
               })
             ) : (
               <span className="text-sm text-fg-subtle">
-                {t('system.role.groupDrawer.noGroups')}
+                {t('system.role.groupDialog.noGroups')}
               </span>
             )}
           </div>
           {ineffectiveCount > 0 && (
             <p className="mt-2 text-xs leading-5 text-fg-subtle">
-              {t('system.role.groupDrawer.ineffective', { count: ineffectiveCount })}
+              {t('system.role.groupDialog.ineffective', { count: ineffectiveCount })}
             </p>
           )}
         </>
       )}
-    </Drawer>
+    </Dialog>
   )
 }

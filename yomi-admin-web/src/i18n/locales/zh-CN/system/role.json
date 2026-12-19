@@ -39,7 +39,12 @@
     "message": "确定删除角色「{{name}}」吗？已绑定用户的角色无法删除。",
     "confirm": "删除"
   },
-  "groupDrawer": {
+  "validation": {
+    "codeRequired": "请输入角色编码",
+    "nameRequired": "请输入角色名称"
+  },
+  "allStatus": "全部状态",
+  "groupDialog": {
     "title": "分配权限组",
     "roleLabel": "角色：",
     "disabledTag": "已停用",
@@ -50,10 +55,5 @@
     "ineffectiveTag": "（未生效）",
     "ineffective": "标注“未生效”的 {{count}} 项来自已停用的权限组，或该权限本身已停用，不会授予访问能力。",
     "saved": "权限组已保存"
-  },
-  "validation": {
-    "codeRequired": "请输入角色编码",
-    "nameRequired": "请输入角色名称"
-  },
-  "allStatus": "全部状态"
+  }
 }

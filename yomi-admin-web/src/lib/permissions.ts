@@ -17,7 +17,7 @@ export interface MenuSection {
   items: MenuNode[]
 }
 
-const SIDEBAR_SECTION_ORDER: readonly SidebarSection[] = ['main', 'system', 'audit', 'settings']
+const SIDEBAR_SECTION_ORDER: readonly SidebarSection[] = ['main', 'system', 'audit']
 
 export interface BreadcrumbItem {
   path: string

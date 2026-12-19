@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Drawer } from '@/components/ui/drawer'
+import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,7 +19,7 @@ import { listAllPermissions } from '@/features/system-permission/api'
 import { toast } from '@/lib/toast'
 import type { PermissionGroupItem, PermissionItem } from '@/api/types'
 
-export interface PermissionDrawerProps {
+export interface PermissionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   group: PermissionGroupItem | null
@@ -36,7 +36,7 @@ function matchPermission(item: PermissionItem, keyword: string): boolean {
   )
 }
 
-export function PermissionDrawer({ open, onOpenChange, group, onSaved }: PermissionDrawerProps) {
+export function PermissionDialog({ open, onOpenChange, group, onSaved }: PermissionDialogProps) {
   const { t } = useTranslation()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [tab, setTab] = useState<PermissionTab>('MENU')
@@ -93,7 +93,7 @@ export function PermissionDrawer({ open, onOpenChange, group, onSaved }: Permiss
     setSaving(true)
     try {
       await bindGroupPermissions(group.id, selectedIds)
-      toast.success(t('system.permissionGroup.permissionDrawer.saved'))
+      toast.success(t('system.permissionGroup.permissionDialog.saved'))
       onOpenChange(false)
       onSaved()
     } catch {
@@ -132,7 +132,7 @@ export function PermissionDrawer({ open, onOpenChange, group, onSaved }: Permiss
               </span>
               {item.status === 'DISABLED' && (
                 <Badge tone="neutral">
-                  {t('system.permissionGroup.permissionDrawer.disabledTag')}
+                  {t('system.permissionGroup.permissionDialog.disabledTag')}
                 </Badge>
               )}
             </span>
@@ -145,11 +145,11 @@ export function PermissionDrawer({ open, onOpenChange, group, onSaved }: Permiss
   const keywordInput = keyword.trim()
 
   return (
-    <Drawer
+    <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={t('system.permissionGroup.permissionDrawer.title')}
-      size="lg"
+      title={t('system.permissionGroup.permissionDialog.title')}
+      size="2xl"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -164,13 +164,13 @@ export function PermissionDrawer({ open, onOpenChange, group, onSaved }: Permiss
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5 text-sm">
           <span className="shrink-0 text-fg-muted">
-            {t('system.permissionGroup.permissionDrawer.groupLabel')}
+            {t('system.permissionGroup.permissionDialog.groupLabel')}
           </span>
           <span className="truncate font-medium text-fg">{group?.name}</span>
           <span className="truncate font-mono text-xs text-fg-subtle">{group?.code}</span>
         </div>
         <span className="shrink-0 text-xs text-fg-muted">
-          {t('system.permissionGroup.permissionDrawer.selected', {
+          {t('system.permissionGroup.permissionDialog.selected', {
             count: selectedIds.length,
           })}
         </span>
@@ -180,7 +180,7 @@ export function PermissionDrawer({ open, onOpenChange, group, onSaved }: Permiss
         <Input
           clearable
           leadingIcon={<Search className="size-4" aria-hidden="true" />}
-          placeholder={t('system.permissionGroup.permissionDrawer.searchPlaceholder')}
+          placeholder={t('system.permissionGroup.permissionDialog.searchPlaceholder')}
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
           onClear={() => setKeyword('')}
@@ -191,34 +191,34 @@ export function PermissionDrawer({ open, onOpenChange, group, onSaved }: Permiss
         <Tabs value={tab} onValueChange={(value) => setTab(value === 'API' ? 'API' : 'MENU')}>
           <TabsList>
             <TabsTrigger value="MENU">
-              {t('system.permissionGroup.permissionDrawer.menuTab')}
+              {t('system.permissionGroup.permissionDialog.menuTab')}
             </TabsTrigger>
             <TabsTrigger value="API">
-              {t('system.permissionGroup.permissionDrawer.apiTab')}
+              {t('system.permissionGroup.permissionDialog.apiTab')}
             </TabsTrigger>
           </TabsList>
           <TabsContent value="MENU">
             {renderPermissionList(
               menuPermissions,
               keywordInput
-                ? t('system.permissionGroup.permissionDrawer.menuEmptySearch')
-                : t('system.permissionGroup.permissionDrawer.menuEmpty'),
+                ? t('system.permissionGroup.permissionDialog.menuEmptySearch')
+                : t('system.permissionGroup.permissionDialog.menuEmpty'),
             )}
           </TabsContent>
           <TabsContent value="API">
             {renderPermissionList(
               apiPermissions,
               keywordInput
-                ? t('system.permissionGroup.permissionDrawer.apiEmptySearch')
-                : t('system.permissionGroup.permissionDrawer.apiEmpty'),
+                ? t('system.permissionGroup.permissionDialog.apiEmptySearch')
+                : t('system.permissionGroup.permissionDialog.apiEmpty'),
             )}
           </TabsContent>
         </Tabs>
       </div>
 
       <p className="mt-3 text-xs leading-5 text-fg-subtle">
-        {t('system.permissionGroup.permissionDrawer.hint')}
+        {t('system.permissionGroup.permissionDialog.hint')}
       </p>
-    </Drawer>
+    </Dialog>
   )
 }

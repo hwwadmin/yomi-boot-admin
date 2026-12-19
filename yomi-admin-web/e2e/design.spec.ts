@@ -13,12 +13,6 @@ test.describe('design system page', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toBeHidden()
 
-    await page.getByRole('button', { name: 'Open drawer' }).click()
-    const drawer = page.getByRole('dialog')
-    await expect(drawer.getByText('Assign permissions')).toBeVisible()
-    await drawer.getByRole('button', { name: 'Cancel' }).click()
-    await expect(drawer).toBeHidden()
-
     await page.getByRole('button', { name: 'Open alert dialog' }).click()
     const alert = page.getByRole('alertdialog')
     await expect(alert.getByText('Delete permission')).toBeVisible()

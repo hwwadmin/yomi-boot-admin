@@ -10,7 +10,7 @@ export type MenuIconName =
   | 'Tools'
   | 'Notebook'
 
-export type SidebarSection = 'main' | 'system' | 'audit' | 'settings'
+export type SidebarSection = 'main' | 'system' | 'audit'
 
 export interface AppRouteMeta {
   titleKey: string
@@ -81,7 +81,7 @@ export const appRouteTree: AppRouteNode[] = [
           {
             path: '/system/param',
             name: 'system-param',
-            meta: { titleKey: 'menu.systemParam', icon: 'Setting', section: 'settings' },
+            meta: { titleKey: 'menu.systemParam', icon: 'Setting', section: 'system' },
           },
         ],
       },
