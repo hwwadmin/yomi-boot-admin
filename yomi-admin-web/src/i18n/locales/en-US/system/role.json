@@ -1,5 +1,4 @@
 {
-  "subtitle": "Manage system roles and authorization",
   "searchPlaceholder": "Role code / name",
   "add": "Add role",
   "refreshCache": "Refresh cache",
@@ -16,8 +15,8 @@
   "statusConfirm": {
     "enableTitle": "Enable role",
     "disableTitle": "Disable role",
-    "enableMessage": "Enable role \"{name}\"?",
-    "disableMessage": "Disable role \"{name}\"? Users with this role lose its permissions immediately."
+    "enableMessage": "Enable role \"{{name}}\"?",
+    "disableMessage": "Disable role \"{{name}}\"? Users with this role lose its permissions immediately."
   },
   "cacheRefresh": {
     "title": "Refresh permission cache",
@@ -37,7 +36,7 @@
   "deleteSuccess": "Deleted",
   "deleteConfirm": {
     "title": "Delete role",
-    "message": "Delete role \"{name}\"? Roles bound to users cannot be deleted.",
+    "message": "Delete role \"{{name}}\"? Roles bound to users cannot be deleted.",
     "confirm": "Delete"
   },
   "groupDrawer": {
@@ -46,14 +45,15 @@
     "disabledTag": "Disabled",
     "hint": "Disabled permission groups can be bound, but grant no permissions.",
     "empty": "No permission groups yet. Create one under \"Permission groups\" first",
-    "aggregated": "Aggregated permissions ({count} items, deduplicated)",
+    "aggregated": "Aggregated permissions ({{count}} items, deduplicated)",
     "noGroups": "This role has no permission groups",
     "ineffectiveTag": " (inactive)",
-    "ineffective": "{count} item(s) marked \"inactive\" come from disabled permission groups or disabled permissions and grant no access.",
+    "ineffective": "{{count}} item(s) marked \"inactive\" come from disabled permission groups or disabled permissions and grant no access.",
     "saved": "Permission groups saved"
   },
   "validation": {
     "codeRequired": "Please enter a role code",
     "nameRequired": "Please enter a role name"
-  }
+  },
+  "allStatus": "All statuses"
 }

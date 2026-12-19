@@ -1,12 +1,9 @@
 {
-  "subtitle": "查看登录与密码等敏感操作审计",
   "searchPlaceholder": "操作者 / 来源 IP",
   "allEvents": "全部事件",
   "allPhases": "全部阶段",
   "allResults": "全部结果",
   "auditIdPlaceholder": "审计事件 ID",
-  "startTime": "开始时间",
-  "endTime": "结束时间",
   "events": {
     "login": "登录",
     "changePassword": "修改密码",

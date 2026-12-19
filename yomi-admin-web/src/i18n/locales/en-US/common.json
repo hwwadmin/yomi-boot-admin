@@ -1,15 +1,14 @@
 {
   "action": {
-    "search": "Search",
     "reset": "Reset",
-    "add": "Add",
     "edit": "Edit",
     "delete": "Delete",
     "save": "Save",
     "cancel": "Cancel",
     "confirm": "OK",
-    "detail": "Details",
-    "close": "Close"
+    "close": "Close",
+    "clear": "Clear",
+    "apply": "Apply"
   },
   "status": {
     "enabled": "Enabled",
@@ -26,24 +25,41 @@
     "createdAt": "Created at",
     "updatedAt": "Updated at",
     "actions": "Actions",
-    "name": "Name",
-    "code": "Code",
     "type": "Type",
-    "resource": "Resource",
     "builtin": "Built-in",
-    "value": "Value",
-    "key": "Key",
     "role": "Role"
   },
   "yes": "Yes",
   "no": "No",
   "all": "All",
   "confirmTitle": "Please confirm",
-  "to": "to",
   "loading": "Loading",
   "empty": "No data",
   "none": "-",
   "unit": {
     "ms": "ms"
-  }
+  },
+  "pagination": {
+    "label": "Pagination",
+    "total": "{{total}} records",
+    "page": "Page {{page}}",
+    "prev": "Previous page",
+    "next": "Next page",
+    "range": "Showing {{from}}-{{to}} of {{total}}",
+    "pageSize": "{{size}} / page",
+    "pageSizeLabel": "Page size",
+    "jumpTo": "Go to",
+    "jumpSuffix": "page",
+    "jumpToLabel": "Go to page"
+  },
+  "dateRange": {
+    "label": "Date range",
+    "startTime": "Start",
+    "endTime": "End",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "last7Days": "Last 7 days",
+    "last30Days": "Last 30 days"
+  },
+  "tableRegion": "Data table"
 }

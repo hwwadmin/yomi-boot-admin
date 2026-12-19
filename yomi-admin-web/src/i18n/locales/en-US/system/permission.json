@@ -1,5 +1,4 @@
 {
-  "subtitle": "Manage permission items and resources",
   "searchPlaceholder": "Permission code / name",
   "add": "Add permission",
   "columns": {
@@ -22,14 +21,14 @@
   "statusUpdated": "Status updated",
   "deleteConfirm": {
     "title": "Delete permission",
-    "message": "Delete permission \"{name}\"? It will also be removed from all permission groups.",
+    "message": "Delete permission \"{{name}}\"? It will also be removed from all permission groups.",
     "confirm": "Delete"
   },
   "statusConfirm": {
     "enableTitle": "Enable permission",
     "disableTitle": "Disable permission",
-    "enableMessage": "Enable permission \"{name}\"? Permission groups containing it regain it immediately.",
-    "disableMessage": "Disable permission \"{name}\"? All permission groups containing it lose it immediately."
+    "enableMessage": "Enable permission \"{{name}}\"? Permission groups containing it regain it immediately.",
+    "disableMessage": "Disable permission \"{{name}}\"? All permission groups containing it lose it immediately."
   },
   "dialog": {
     "createTitle": "Add permission",
@@ -53,5 +52,7 @@
     "httpMethodRequired": "Please select an HTTP method",
     "httpPathRequired": "Please enter an API path",
     "httpPathPrefix": "The API path must start with /"
-  }
+  },
+  "allTypes": "All types",
+  "allStatus": "All statuses"
 }

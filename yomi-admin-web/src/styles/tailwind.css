@@ -1,0 +1,357 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ———————— 设计 token：浅色 ———————— */
+:root {
+  --app-bg: #f4f7fc;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f5f7fb;
+  --app-border: #e7ecf4;
+  --app-border-strong: #d3dbe8;
+  --app-fg: #1f2938;
+  --app-fg-muted: #586579;
+  --app-fg-subtle: #606b7b;
+  --app-primary: #2563eb;
+  --app-primary-hover: #1d4ed8;
+  --app-primary-text: #2563eb;
+  --app-primary-soft: #eef4ff;
+  --app-primary-foreground: #ffffff;
+  --app-success: #399b75;
+  --app-success-text: #1f7a59;
+  --app-success-soft: #e8f7f1;
+  --app-warning: #b45309;
+  --app-warning-soft: #fff4e5;
+  --app-danger: #c0392b;
+  --app-danger-solid: #c0392b;
+  --app-danger-solid-hover: #a93226;
+  --app-danger-soft: #fef2f2;
+  --app-danger-foreground: #ffffff;
+  --app-info: #0e7490;
+  --app-info-soft: #e8f7fb;
+  --app-accent: #6d4ec9;
+  --app-accent-soft: #f2eeff;
+  --app-ring: #2563eb;
+  --app-shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --app-shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.03), 0 18px 40px -24px rgb(15 23 42 / 0.18);
+  --app-shadow-popover:
+    0 4px 12px -2px rgb(15 23 42 / 0.08), 0 16px 40px -16px rgb(15 23 42 / 0.16);
+  --app-shadow-dialog: 0 8px 24px -8px rgb(15 23 42 / 0.12), 0 32px 80px -24px rgb(15 23 42 / 0.24);
+  --app-font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC',
+    'Microsoft YaHei', sans-serif;
+  --app-font-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  color-scheme: light;
+}
+
+/* ———————— 设计 token：深色 ———————— */
+.dark {
+  --app-bg: #0f1522;
+  --app-surface: #171e2d;
+  --app-surface-muted: #1f2839;
+  --app-border: #2a3548;
+  --app-border-strong: #3a475e;
+  --app-fg: #e8eef7;
+  --app-fg-muted: #a8b4c7;
+  --app-fg-subtle: #8f9cb0;
+  --app-primary: #3568d8;
+  --app-primary-hover: #4679e8;
+  --app-primary-text: #8fb3ff;
+  --app-primary-soft: #1c2b4c;
+  --app-primary-foreground: #ffffff;
+  --app-success: #45a883;
+  --app-success-text: #6fc9a5;
+  --app-success-soft: #1b3a30;
+  --app-warning: #f1b75a;
+  --app-warning-soft: #3a2d18;
+  --app-danger: #f28b8b;
+  --app-danger-solid: #b84242;
+  --app-danger-solid-hover: #c04a4a;
+  --app-danger-soft: #3c2226;
+  --app-danger-foreground: #ffffff;
+  --app-info: #7cc7e3;
+  --app-info-soft: #16313c;
+  --app-accent: #b8a4ff;
+  --app-accent-soft: #2e2750;
+  --app-ring: #8fb3ff;
+  --app-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --app-shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.25), 0 14px 36px -18px rgb(0 0 0 / 0.5);
+  --app-shadow-popover: 0 4px 12px -2px rgb(0 0 0 / 0.45), 0 16px 40px -16px rgb(0 0 0 / 0.55);
+  --app-shadow-dialog: 0 8px 24px -8px rgb(0 0 0 / 0.5), 0 32px 80px -24px rgb(0 0 0 / 0.65);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-border: var(--app-border);
+  --color-border-strong: var(--app-border-strong);
+  --color-fg: var(--app-fg);
+  --color-fg-muted: var(--app-fg-muted);
+  --color-fg-subtle: var(--app-fg-subtle);
+  --color-primary: var(--app-primary);
+  --color-primary-hover: var(--app-primary-hover);
+  --color-primary-text: var(--app-primary-text);
+  --color-primary-soft: var(--app-primary-soft);
+  --color-primary-foreground: var(--app-primary-foreground);
+  --color-success: var(--app-success);
+  --color-success-text: var(--app-success-text);
+  --color-success-soft: var(--app-success-soft);
+  --color-warning: var(--app-warning);
+  --color-warning-soft: var(--app-warning-soft);
+  --color-danger: var(--app-danger);
+  --color-danger-solid: var(--app-danger-solid);
+  --color-danger-solid-hover: var(--app-danger-solid-hover);
+  --color-danger-soft: var(--app-danger-soft);
+  --color-danger-foreground: var(--app-danger-foreground);
+  --color-info: var(--app-info);
+  --color-info-soft: var(--app-info-soft);
+  --color-accent: var(--app-accent);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-ring: var(--app-ring);
+  --shadow-xs: var(--app-shadow-xs);
+  --shadow-card: var(--app-shadow-card);
+  --shadow-popover: var(--app-shadow-popover);
+  --shadow-dialog: var(--app-shadow-dialog);
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--app-border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  *:focus,
+  *:focus-visible {
+    outline: none !important;
+  }
+
+  body {
+    position: relative;
+    margin: 0;
+    background-color: var(--app-bg);
+    color: var(--app-fg);
+    font-family: var(--app-font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  #root {
+    isolation: isolate;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--app-primary) 24%, transparent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-border-strong) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background-color: var(--app-border-strong);
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Base UI Toast 堆叠布局（依赖组件注入的 CSS 变量） */
+.ui-toast-viewport {
+  position: fixed;
+  z-index: 80;
+  right: 1rem;
+  bottom: 1rem;
+  width: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.ui-toast-root {
+  --gap: 0.625rem;
+  --peek: 0.625rem;
+  --scale: calc(max(0, 1 - (var(--toast-index) * 0.08)));
+  --shrink: calc(1 - var(--scale));
+  --height: var(--toast-frontmost-height, var(--toast-height));
+  --offset-y: calc(
+    var(--toast-offset-y) * -1 + (var(--toast-index) * var(--gap) * -1) +
+      var(--toast-swipe-movement-y)
+  );
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  pointer-events: auto;
+  transform-origin: bottom center;
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(
+      calc(
+        var(--toast-swipe-movement-y) - (var(--toast-index) * var(--peek)) -
+          (var(--shrink) * var(--height))
+      )
+    )
+    scale(var(--scale));
+  z-index: calc(1000 - var(--toast-index));
+  height: var(--height);
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease,
+    height 0.15s ease;
+}
+
+.ui-toast-root[data-expanded] {
+  height: var(--toast-height);
+  transform: translateX(var(--toast-swipe-movement-x)) translateY(var(--offset-y));
+}
+
+.ui-toast-root[data-starting-style],
+.ui-toast-root[data-ending-style] {
+  opacity: 0;
+}
+
+.ui-toast-root[data-starting-style] {
+  transform: translateY(120%);
+}
+
+.ui-toast-root[data-ending-style] {
+  transform: translateY(120%);
+}
+
+.ui-toast-root[data-limited] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* react-day-picker 主题覆盖：沿用应用 token */
+.rdp-root {
+  --rdp-accent-color: var(--app-primary);
+  --rdp-accent-background-color: var(--app-primary-soft);
+  --rdp-day-height: 36px;
+  --rdp-day-width: 36px;
+  --rdp-day_button-border-radius: 8px;
+  --rdp-day_button-border: 2px solid transparent;
+  --rdp-day_button-height: 34px;
+  --rdp-day_button-width: 34px;
+  --rdp-selected-border: 2px solid transparent;
+  --rdp-today-color: var(--app-primary-text);
+  --rdp-range_middle-background-color: var(--app-primary-soft);
+  --rdp-range_start-color: var(--app-primary-foreground);
+  --rdp-range_start-date-background-color: var(--app-primary);
+  --rdp-range_end-color: var(--app-primary-foreground);
+  --rdp-range_end-date-background-color: var(--app-primary);
+  --rdp-nav_button-height: 28px;
+  --rdp-nav_button-width: 28px;
+  --rdp-nav-height: 36px;
+  --rdp-weekday-opacity: 1;
+  --rdp-months-gap: 1rem;
+  color: var(--app-fg);
+  font-size: 13px;
+}
+
+.rdp-root .rdp-month_caption {
+  height: var(--rdp-nav-height);
+  color: var(--app-fg);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rdp-root .rdp-weekday {
+  padding: 0.25rem 0;
+  color: var(--app-fg-subtle);
+  font-size: 12px;
+}
+
+.rdp-root .rdp-day_button {
+  cursor: pointer;
+  color: var(--app-fg);
+  font-size: 13px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.rdp-root .rdp-day_button:hover:not(:disabled) {
+  background-color: var(--app-surface-muted);
+}
+
+.rdp-root .rdp-selected {
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.rdp-root .rdp-selected .rdp-day_button {
+  border: 2px solid transparent;
+}
+
+.rdp-root .rdp-range_start .rdp-day_button,
+.rdp-root .rdp-range_end .rdp-day_button,
+.rdp-root .rdp-range_start.rdp-range_end .rdp-day_button {
+  background-color: var(--app-primary);
+  color: var(--app-primary-foreground);
+  font-weight: 600;
+}
+
+.rdp-root .rdp-range_middle .rdp-day_button {
+  border-radius: 0;
+  color: var(--app-fg);
+}
+
+.rdp-root .rdp-today:not(.rdp-selected) .rdp-day_button {
+  color: var(--app-primary-text);
+  font-weight: 600;
+}
+
+.rdp-root .rdp-nav button {
+  border-radius: 6px;
+  color: var(--app-fg-muted);
+}
+
+.rdp-root .rdp-nav button:hover:not(:disabled) {
+  background-color: var(--app-surface-muted);
+  color: var(--app-fg);
+}
+
+.rdp-root .rdp-chevron {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.rdp-root .rdp-outside {
+  opacity: 1;
+}
+
+.rdp-root .rdp-outside .rdp-day_button {
+  color: var(--app-fg-subtle);
+}

@@ -7,7 +7,7 @@
     "evening": "Good evening"
   },
   "adminFallback": "Administrator",
-  "greetingLine": "{greeting}, {name}!",
-  "subtitle": "Welcome to the Yomi Admin console.",
-  "imageAlt": "Welcome to Yomi Admin"
+  "welcomeAlt": "Welcome to Yomi Admin",
+  "greetingLine": "{{greeting}}, {{name}}",
+  "welcomeBack": "Welcome back to the Yomi Admin console"
 }

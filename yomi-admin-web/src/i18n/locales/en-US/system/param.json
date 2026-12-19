@@ -1,5 +1,4 @@
 {
-  "subtitle": "Manage system parameters, effective on save",
   "searchPlaceholder": "Key / name / remark",
   "allTypes": "All types",
   "allStatus": "All statuses",
@@ -33,14 +32,14 @@
   "statusUpdated": "Status updated",
   "deleteConfirm": {
     "title": "Delete parameter",
-    "message": "Delete parameter \"{key}\"? Readers will fall back to the default value in code.",
+    "message": "Delete parameter \"{{key}}\"? Readers will fall back to the default value in code.",
     "confirm": "Delete"
   },
   "statusConfirm": {
     "enableTitle": "Enable parameter",
     "disableTitle": "Disable parameter",
-    "enableMessage": "Enable parameter \"{key}\"? It takes effect immediately.",
-    "disableMessage": "Disable parameter \"{key}\"? Readers fall back to the default value in code."
+    "enableMessage": "Enable parameter \"{{key}}\"? It takes effect immediately.",
+    "disableMessage": "Disable parameter \"{{key}}\"? Readers fall back to the default value in code."
   },
   "validation": {
     "keyRequired": "Please enter a parameter key",

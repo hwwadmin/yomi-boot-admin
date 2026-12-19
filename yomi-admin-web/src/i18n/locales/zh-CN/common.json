@@ -1,15 +1,14 @@
 {
   "action": {
-    "search": "查询",
     "reset": "重置",
-    "add": "新增",
     "edit": "编辑",
     "delete": "删除",
     "save": "保存",
     "cancel": "取消",
     "confirm": "确定",
-    "detail": "详情",
-    "close": "关闭"
+    "close": "关闭",
+    "clear": "清除",
+    "apply": "应用"
   },
   "status": {
     "enabled": "启用",
@@ -26,24 +25,41 @@
     "createdAt": "创建时间",
     "updatedAt": "更新时间",
     "actions": "操作",
-    "name": "名称",
-    "code": "编码",
     "type": "类型",
-    "resource": "资源",
     "builtin": "内置",
-    "value": "参数值",
-    "key": "参数键",
     "role": "角色"
   },
   "yes": "是",
   "no": "否",
   "all": "全部",
   "confirmTitle": "请确认",
-  "to": "至",
   "loading": "加载中",
   "empty": "暂无数据",
   "none": "-",
   "unit": {
     "ms": "ms"
-  }
+  },
+  "pagination": {
+    "label": "分页",
+    "total": "共 {{total}} 条记录",
+    "page": "第 {{page}} 页",
+    "prev": "上一页",
+    "next": "下一页",
+    "range": "第 {{from}}-{{to}} 条，共 {{total}} 条",
+    "pageSize": "{{size}} 条/页",
+    "pageSizeLabel": "每页条数",
+    "jumpTo": "前往",
+    "jumpSuffix": "页",
+    "jumpToLabel": "跳转到页码"
+  },
+  "dateRange": {
+    "label": "时间范围",
+    "startTime": "开始",
+    "endTime": "结束",
+    "today": "今天",
+    "yesterday": "昨天",
+    "last7Days": "近 7 天",
+    "last30Days": "近 30 天"
+  },
+  "tableRegion": "数据表格"
 }

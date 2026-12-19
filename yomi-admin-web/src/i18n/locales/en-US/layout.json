@@ -1,8 +1,14 @@
 {
-  "subtitle": "Admin Console",
   "sidebar": {
     "expand": "Expand sidebar",
-    "collapse": "Collapse sidebar"
+    "collapse": "Collapse sidebar",
+    "open": "Open navigation",
+    "label": "Navigation",
+    "sections": {
+      "system": "SYSTEM / System",
+      "audit": "AUDIT / Audit",
+      "settings": "SETTINGS / Settings"
+    }
   },
   "theme": {
     "toLight": "Switch to light mode",
@@ -13,12 +19,11 @@
     "exit": "Exit fullscreen"
   },
   "language": {
-    "switch": "Switch language",
-    "shortZh": "中",
-    "shortEn": "EN"
+    "switch": "Switch language"
   },
   "user": {
-    "fallbackName": "Not signed in"
+    "fallbackName": "Not signed in",
+    "menu": "User menu"
   },
   "menu": {
     "profile": "Profile",
@@ -58,5 +63,17 @@
       "confirmRequired": "Please enter the new password again",
       "mismatch": "The two passwords do not match"
     }
+  },
+  "commandPalette": {
+    "label": "Search features, pages, or actions",
+    "placeholder": "Type a page or action",
+    "empty": "No matching results",
+    "pages": "Pages",
+    "actions": "Actions",
+    "toggleTheme": "Toggle theme",
+    "toggleLanguage": "Switch language"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb"
   }
 }

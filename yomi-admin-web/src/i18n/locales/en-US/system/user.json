@@ -1,9 +1,13 @@
 {
-  "subtitle": "Manage system users and their permissions",
-  "searchPlaceholder": "Username / nickname",
+  "searchPlaceholder": "Enter username / nickname",
   "add": "Add user",
   "columns": {
-    "roles": "Roles"
+    "userInfo": "User",
+    "roles": "Roles",
+    "email": "Email",
+    "phone": "Phone",
+    "status": "Status",
+    "createdAt": "Created at"
   },
   "status": {
     "normal": "Active",
@@ -21,14 +25,14 @@
   "deleteSuccess": "Deleted",
   "deleteConfirm": {
     "title": "Delete user",
-    "message": "Delete user \"{name}\"? The user will no longer be able to sign in.",
+    "message": "Delete user \"{{name}}\"? The user will no longer be able to sign in.",
     "confirm": "Delete"
   },
   "statusConfirm": {
     "enableTitle": "Enable user",
     "disableTitle": "Disable user",
-    "enableMessage": "Enable user \"{name}\"?",
-    "disableMessage": "Disable user \"{name}\"? Their sessions will be revoked."
+    "enableMessage": "Enable user \"{{name}}\"?",
+    "disableMessage": "Disable user \"{{name}}\"? Their sessions will be revoked."
   },
   "dialog": {
     "createTitle": "Add user",
@@ -41,10 +45,11 @@
   "roleDialog": {
     "title": "Assign roles",
     "userLabel": "User: ",
-    "selectPlaceholder": "Select roles",
     "disabledSuffix": " (disabled)",
     "hint": "Disabled roles cannot be selected. If the user currently has a disabled role, remove it before saving.",
-    "saved": "Roles saved"
+    "saved": "Roles saved",
+    "searchPlaceholder": "Search roles by name or code",
+    "empty": "No roles available"
   },
   "resetPassword": {
     "title": "Reset password",
@@ -55,13 +60,13 @@
     "success": "Password reset. The user must sign in with the new password"
   },
   "session": {
-    "title": "Online sessions - {name}",
+    "title": "Online sessions - {{name}}",
     "refresh": "Refresh",
     "revokeAll": "Revoke all",
     "revoke": "Revoke",
     "current": "Current",
     "empty": "No active sessions for this user",
-    "count": "{count} session(s)",
+    "count": "{{count}} session(s)",
     "currentHint": "Revoking all includes the current session. Use sign out instead.",
     "columns": {
       "loginIp": "Login IP",
@@ -71,12 +76,12 @@
     },
     "revokeConfirm": {
       "title": "Revoke session",
-      "message": "Revoke the session of \"{name}\" at {ip}?",
+      "message": "Revoke the session of \"{{name}}\" at {{ip}}?",
       "confirm": "Revoke"
     },
     "revokeAllConfirm": {
       "title": "Revoke all sessions",
-      "message": "Revoke all {count} session(s) of \"{name}\"?",
+      "message": "Revoke all {{count}} session(s) of \"{{name}}\"?",
       "confirm": "Revoke all"
     },
     "revoked": "Session revoked",
@@ -86,6 +91,14 @@
     "usernameRequired": "Please enter a username",
     "passwordRequired": "Please enter a password",
     "nicknameRequired": "Please enter a nickname",
-    "newPasswordRequired": "Please enter a new password"
+    "newPasswordRequired": "Please enter a new password",
+    "usernamePattern": "4-32 letters, digits, or underscores"
+  },
+  "filters": {
+    "keyword": "Username",
+    "role": "Role",
+    "status": "Account status",
+    "allStatus": "All statuses",
+    "allRoles": "All roles"
   }
 }

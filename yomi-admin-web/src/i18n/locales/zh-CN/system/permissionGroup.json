@@ -1,5 +1,4 @@
 {
-  "subtitle": "管理权限分组并聚合权限项",
   "searchPlaceholder": "权限组编码 / 名称",
   "add": "新增权限组",
   "columns": {
@@ -17,14 +16,14 @@
   "statusUpdated": "状态已更新",
   "deleteConfirm": {
     "title": "删除权限组",
-    "message": "确定删除权限组「{name}」吗？已绑定角色的权限组无法删除。",
+    "message": "确定删除权限组「{{name}}」吗？已绑定角色的权限组无法删除。",
     "confirm": "删除"
   },
   "statusConfirm": {
     "enableTitle": "启用权限组",
     "disableTitle": "停用权限组",
-    "enableMessage": "确定启用权限组「{name}」吗？组内权限会立即对已绑角色生效。",
-    "disableMessage": "确定停用权限组「{name}」吗？使用该组的所有角色会立即失去组内权限。"
+    "enableMessage": "确定启用权限组「{{name}}」吗？组内权限会立即对已绑角色生效。",
+    "disableMessage": "确定停用权限组「{{name}}」吗？使用该组的所有角色会立即失去组内权限。"
   },
   "dialog": {
     "createTitle": "新增权限组",
@@ -36,7 +35,7 @@
   "permissionDrawer": {
     "title": "分配权限",
     "groupLabel": "权限组：",
-    "selected": "已选 {count} 项",
+    "selected": "已选 {{count}} 项",
     "searchPlaceholder": "按名称 / 编码 / 路径搜索",
     "menuTab": "菜单权限",
     "apiTab": "接口权限",
@@ -51,5 +50,6 @@
   "validation": {
     "codeRequired": "请输入权限组编码",
     "nameRequired": "请输入权限组名称"
-  }
+  },
+  "allStatus": "全部状态"
 }

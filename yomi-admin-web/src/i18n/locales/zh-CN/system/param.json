@@ -1,5 +1,4 @@
 {
-  "subtitle": "管理系统参数配置，保存即生效",
   "searchPlaceholder": "参数键 / 名称 / 备注",
   "allTypes": "全部类型",
   "allStatus": "全部状态",
@@ -33,14 +32,14 @@
   "statusUpdated": "状态已更新",
   "deleteConfirm": {
     "title": "删除参数",
-    "message": "确定删除参数「{key}」吗？删除后业务读取方会回退到代码内默认值。",
+    "message": "确定删除参数「{{key}}」吗？删除后业务读取方会回退到代码内默认值。",
     "confirm": "删除"
   },
   "statusConfirm": {
     "enableTitle": "启用参数",
     "disableTitle": "停用参数",
-    "enableMessage": "确定启用参数「{key}」吗？启用后对业务立即生效。",
-    "disableMessage": "确定停用参数「{key}」吗？停用后业务读取方回退到代码内默认值。"
+    "enableMessage": "确定启用参数「{{key}}」吗？启用后对业务立即生效。",
+    "disableMessage": "确定停用参数「{{key}}」吗？停用后业务读取方回退到代码内默认值。"
   },
   "validation": {
     "keyRequired": "请输入参数键",

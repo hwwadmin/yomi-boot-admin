@@ -11,5 +11,6 @@
   "systemParam": "系统参数",
   "systemAuditLog": "审计日志",
   "forbidden": "无权访问",
-  "notFound": "404"
+  "notFound": "404",
+  "design": "设计样张"
 }

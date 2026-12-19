@@ -1,5 +1,4 @@
 {
-  "subtitle": "查看接口访问记录与响应结果",
   "searchPlaceholder": "路径 / Traceparent / 客户端 IP",
   "allMethods": "全部方法",
   "allStatus": "全部状态",
@@ -9,8 +8,6 @@
     "clientError": "4xx 客户端错误",
     "serverError": "5xx 服务端错误"
   },
-  "startTime": "开始时间",
-  "endTime": "结束时间",
   "columns": {
     "requestAt": "请求时间",
     "method": "方法",

@@ -7,7 +7,7 @@
     "evening": "晚上好"
   },
   "adminFallback": "管理员",
-  "greetingLine": "{greeting}，{name}！",
-  "subtitle": "欢迎使用 Yomi Admin 管理后台脚手架。",
-  "imageAlt": "欢迎使用 Yomi Admin"
+  "welcomeAlt": "欢迎使用 Yomi Admin",
+  "greetingLine": "{{greeting}}，{{name}}",
+  "welcomeBack": "欢迎回到 Yomi Admin 系统管理后台"
 }

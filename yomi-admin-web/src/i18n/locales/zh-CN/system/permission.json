@@ -1,5 +1,4 @@
 {
-  "subtitle": "管理系统权限项与资源标识",
   "searchPlaceholder": "权限编码 / 名称",
   "add": "新增权限",
   "columns": {
@@ -22,14 +21,14 @@
   "statusUpdated": "状态已更新",
   "deleteConfirm": {
     "title": "删除权限",
-    "message": "确定删除权限「{name}」吗？删除后会同步从所有权限组中移除。",
+    "message": "确定删除权限「{{name}}」吗？删除后会同步从所有权限组中移除。",
     "confirm": "删除"
   },
   "statusConfirm": {
     "enableTitle": "启用权限",
     "disableTitle": "停用权限",
-    "enableMessage": "确定启用权限「{name}」吗？包含该权限的权限组会立即恢复它。",
-    "disableMessage": "确定停用权限「{name}」吗？所有包含该权限的权限组会立即失去它。"
+    "enableMessage": "确定启用权限「{{name}}」吗？包含该权限的权限组会立即恢复它。",
+    "disableMessage": "确定停用权限「{{name}}」吗？所有包含该权限的权限组会立即失去它。"
   },
   "dialog": {
     "createTitle": "新增权限",
@@ -53,5 +52,7 @@
     "httpMethodRequired": "请选择 HTTP 方法",
     "httpPathRequired": "请输入接口路径",
     "httpPathPrefix": "接口路径需以 / 开头"
-  }
+  },
+  "allTypes": "全部类型",
+  "allStatus": "全部状态"
 }

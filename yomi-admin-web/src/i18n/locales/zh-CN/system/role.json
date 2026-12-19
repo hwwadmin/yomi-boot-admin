@@ -1,5 +1,4 @@
 {
-  "subtitle": "管理系统角色与授权配置",
   "searchPlaceholder": "角色编码 / 名称",
   "add": "新增角色",
   "refreshCache": "刷新缓存",
@@ -16,8 +15,8 @@
   "statusConfirm": {
     "enableTitle": "启用角色",
     "disableTitle": "停用角色",
-    "enableMessage": "确定启用角色「{name}」吗？",
-    "disableMessage": "确定停用角色「{name}」吗？停用后该角色对应用户的权限会立即失效。"
+    "enableMessage": "确定启用角色「{{name}}」吗？",
+    "disableMessage": "确定停用角色「{{name}}」吗？停用后该角色对应用户的权限会立即失效。"
   },
   "cacheRefresh": {
     "title": "刷新权限缓存",
@@ -37,7 +36,7 @@
   "deleteSuccess": "删除成功",
   "deleteConfirm": {
     "title": "删除角色",
-    "message": "确定删除角色「{name}」吗？已绑定用户的角色无法删除。",
+    "message": "确定删除角色「{{name}}」吗？已绑定用户的角色无法删除。",
     "confirm": "删除"
   },
   "groupDrawer": {
@@ -46,14 +45,15 @@
     "disabledTag": "已停用",
     "hint": "停用的权限组可以绑定，但不会授予任何权限。",
     "empty": "暂无权限组，请先在「权限组」中创建",
-    "aggregated": "聚合权限（{count} 项，自动去重）",
+    "aggregated": "聚合权限（{{count}} 项，自动去重）",
     "noGroups": "该角色尚未绑定任何权限组",
     "ineffectiveTag": "（未生效）",
-    "ineffective": "标注“未生效”的 {count} 项来自已停用的权限组，或该权限本身已停用，不会授予访问能力。",
+    "ineffective": "标注“未生效”的 {{count}} 项来自已停用的权限组，或该权限本身已停用，不会授予访问能力。",
     "saved": "权限组已保存"
   },
   "validation": {
     "codeRequired": "请输入角色编码",
     "nameRequired": "请输入角色名称"
-  }
+  },
+  "allStatus": "全部状态"
 }

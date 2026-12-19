@@ -1,9 +1,13 @@
 {
-  "subtitle": "管理系统用户及其权限信息",
-  "searchPlaceholder": "用户名 / 昵称",
+  "searchPlaceholder": "请输入用户名 / 昵称",
   "add": "新增用户",
   "columns": {
-    "roles": "角色"
+    "userInfo": "用户信息",
+    "roles": "所属角色",
+    "email": "电子邮箱",
+    "phone": "手机号码",
+    "status": "账号状态",
+    "createdAt": "创建时间"
   },
   "status": {
     "normal": "正常",
@@ -21,14 +25,14 @@
   "deleteSuccess": "删除成功",
   "deleteConfirm": {
     "title": "删除用户",
-    "message": "确定删除用户「{name}」吗？删除后该用户将无法登录。",
+    "message": "确定删除用户「{{name}}」吗？删除后该用户将无法登录。",
     "confirm": "删除"
   },
   "statusConfirm": {
     "enableTitle": "启用用户",
     "disableTitle": "停用用户",
-    "enableMessage": "确定启用用户「{name}」吗？",
-    "disableMessage": "确定停用用户「{name}」吗？停用后该用户的登录状态会被撤销。"
+    "enableMessage": "确定启用用户「{{name}}」吗？",
+    "disableMessage": "确定停用用户「{{name}}」吗？停用后该用户的登录状态会被撤销。"
   },
   "dialog": {
     "createTitle": "新增用户",
@@ -41,10 +45,11 @@
   "roleDialog": {
     "title": "分配角色",
     "userLabel": "用户：",
-    "selectPlaceholder": "请选择角色",
     "disabledSuffix": "（已停用）",
     "hint": "已停用的角色不可选择；若用户当前绑定了已停用角色，请移除后再保存。",
-    "saved": "角色已保存"
+    "saved": "角色已保存",
+    "searchPlaceholder": "搜索角色名称 / 编码",
+    "empty": "暂无可分配角色"
   },
   "resetPassword": {
     "title": "重置密码",
@@ -55,13 +60,13 @@
     "success": "密码已重置，该用户需使用新密码重新登录"
   },
   "session": {
-    "title": "在线会话 - {name}",
+    "title": "在线会话 - {{name}}",
     "refresh": "刷新",
     "revokeAll": "全部下线",
     "revoke": "下线",
     "current": "当前会话",
     "empty": "该用户当前没有在线会话",
-    "count": "共 {count} 个会话",
+    "count": "共 {{count}} 个会话",
     "currentHint": "全部下线会包含当前会话，请使用退出登录",
     "columns": {
       "loginIp": "登录 IP",
@@ -71,12 +76,12 @@
     },
     "revokeConfirm": {
       "title": "下线会话",
-      "message": "确定下线「{name}」在 {ip} 的会话吗？",
+      "message": "确定下线「{{name}}」在 {{ip}} 的会话吗？",
       "confirm": "下线"
     },
     "revokeAllConfirm": {
       "title": "全部下线",
-      "message": "确定下线「{name}」的全部 {count} 个会话吗？",
+      "message": "确定下线「{{name}}」的全部 {{count}} 个会话吗？",
       "confirm": "全部下线"
     },
     "revoked": "会话已下线",
@@ -86,6 +91,14 @@
     "usernameRequired": "请输入用户名",
     "passwordRequired": "请输入密码",
     "nicknameRequired": "请输入昵称",
-    "newPasswordRequired": "请输入新密码"
+    "newPasswordRequired": "请输入新密码",
+    "usernamePattern": "4-32 位字母、数字或下划线"
+  },
+  "filters": {
+    "keyword": "用户名称",
+    "role": "所属角色",
+    "status": "账号状态",
+    "allStatus": "全部状态",
+    "allRoles": "全部角色"
   }
 }

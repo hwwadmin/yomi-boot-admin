@@ -1,12 +1,9 @@
 {
-  "subtitle": "Review sensitive operations such as sign-ins",
   "searchPlaceholder": "Operator / source IP",
   "allEvents": "All events",
   "allPhases": "All phases",
   "allResults": "All results",
   "auditIdPlaceholder": "Audit event ID",
-  "startTime": "Start time",
-  "endTime": "End time",
   "events": {
     "login": "Sign in",
     "changePassword": "Change password",

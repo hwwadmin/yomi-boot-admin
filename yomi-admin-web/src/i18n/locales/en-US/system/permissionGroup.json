@@ -1,5 +1,4 @@
 {
-  "subtitle": "Group permissions for easier granting",
   "searchPlaceholder": "Permission group code / name",
   "add": "Add permission group",
   "columns": {
@@ -17,14 +16,14 @@
   "statusUpdated": "Status updated",
   "deleteConfirm": {
     "title": "Delete permission group",
-    "message": "Delete permission group \"{name}\"? Groups bound to roles cannot be deleted.",
+    "message": "Delete permission group \"{{name}}\"? Groups bound to roles cannot be deleted.",
     "confirm": "Delete"
   },
   "statusConfirm": {
     "enableTitle": "Enable permission group",
     "disableTitle": "Disable permission group",
-    "enableMessage": "Enable permission group \"{name}\"? Its permissions take effect for bound roles immediately.",
-    "disableMessage": "Disable permission group \"{name}\"? All roles using it lose its permissions immediately."
+    "enableMessage": "Enable permission group \"{{name}}\"? Its permissions take effect for bound roles immediately.",
+    "disableMessage": "Disable permission group \"{{name}}\"? All roles using it lose its permissions immediately."
   },
   "dialog": {
     "createTitle": "Add permission group",
@@ -36,7 +35,7 @@
   "permissionDrawer": {
     "title": "Assign permissions",
     "groupLabel": "Permission group: ",
-    "selected": "{count} selected",
+    "selected": "{{count}} selected",
     "searchPlaceholder": "Search by name / code / path",
     "menuTab": "Menu permissions",
     "apiTab": "API permissions",
@@ -51,5 +50,6 @@
   "validation": {
     "codeRequired": "Please enter a permission group code",
     "nameRequired": "Please enter a permission group name"
-  }
+  },
+  "allStatus": "All statuses"
 }

@@ -1,8 +1,14 @@
 {
-  "subtitle": "后台管理系统",
   "sidebar": {
     "expand": "展开侧边栏",
-    "collapse": "收起侧边栏"
+    "collapse": "收起侧边栏",
+    "open": "打开导航",
+    "label": "导航菜单",
+    "sections": {
+      "system": "SYSTEM / 系统管理",
+      "audit": "AUDIT / 运营审计",
+      "settings": "SETTINGS / 配置"
+    }
   },
   "theme": {
     "toLight": "切换为亮色",
@@ -13,12 +19,11 @@
     "exit": "退出全屏"
   },
   "language": {
-    "switch": "切换语言",
-    "shortZh": "中",
-    "shortEn": "EN"
+    "switch": "切换语言"
   },
   "user": {
-    "fallbackName": "未登录"
+    "fallbackName": "未登录",
+    "menu": "用户菜单"
   },
   "menu": {
     "profile": "个人资料",
@@ -58,5 +63,17 @@
       "confirmRequired": "请再次输入新密码",
       "mismatch": "两次输入的新密码不一致"
     }
+  },
+  "commandPalette": {
+    "label": "搜索功能、页面或操作",
+    "placeholder": "输入页面或操作名称",
+    "empty": "没有匹配结果",
+    "pages": "页面",
+    "actions": "操作",
+    "toggleTheme": "切换深色/浅色",
+    "toggleLanguage": "切换语言"
+  },
+  "breadcrumb": {
+    "label": "面包屑"
   }
 }

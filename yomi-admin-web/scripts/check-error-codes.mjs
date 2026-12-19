@@ -82,7 +82,9 @@ const content = render(codes)
 if (process.argv.includes('--check')) {
   const current = existsSync(outputFile) ? readFileSync(outputFile, 'utf8') : ''
   if (current !== content) {
-    console.error('src/api/errorCodes.ts 与后端源码不一致，请运行 pnpm check:error-codes 重新生成。')
+    console.error(
+      'src/api/errorCodes.ts 与后端源码不一致，请运行 pnpm check:error-codes 重新生成。',
+    )
     process.exit(1)
   }
 } else {

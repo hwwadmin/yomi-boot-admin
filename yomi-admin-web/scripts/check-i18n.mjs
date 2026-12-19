@@ -7,6 +7,7 @@ const srcRoot = resolve(frontendRoot, 'src')
 const localesRoot = resolve(srcRoot, 'i18n/locales')
 const localeCodes = ['zh-CN', 'en-US']
 const baseLocale = 'zh-CN'
+const SKIP_PATHS = ['i18n', 'mocks', 'api/schema.d.ts', 'api/errorCodes.ts']
 
 const CJK = /[\u4e00-\u9fa5]/
 const issues = []
@@ -75,10 +76,9 @@ function checkLocaleParity() {
 
     for (const locale of localeCodes) {
       if (locale === baseLocale) continue
-      const targetPath = resolve(localesRoot, locale, file)
       let target
       try {
-        target = JSON.parse(readFileSync(targetPath, 'utf8'))
+        target = JSON.parse(readFileSync(resolve(localesRoot, locale, file), 'utf8'))
       } catch {
         continue
       }
@@ -92,75 +92,73 @@ function checkLocaleParity() {
   }
 }
 
-function lineOf(source, index) {
-  return source.slice(0, index).split('\n').length
-}
-
-function checkTemplateLiterals() {
-  for (const file of walkFiles(srcRoot, ['.vue'])) {
-    const source = readFileSync(file, 'utf8')
-    const start = source.indexOf('<template>')
-    const end = source.lastIndexOf('</template>')
-    if (start === -1 || end === -1) continue
-
-    const template = source
-      .slice(start + '<template>'.length, end)
-      .replace(/<!--[\s\S]*?-->/g, '')
-    const matchIndex = template.search(CJK)
-    if (matchIndex === -1) continue
-
-    const absoluteIndex = start + '<template>'.length + matchIndex
-    issues.push(`${relative(frontendRoot, file)}:${lineOf(source, absoluteIndex)} 模板中仍有中文文案`)
-  }
-}
-
-function checkScriptLiterals() {
-  const patterns = [
-    /ElMessage(?:Box)?\.\w+\(\s*['"`][^'"`]*[\u4e00-\u9fa5]/,
-    /(?:message|title|description|placeholder|label)\s*:\s*['"`][^'"`]*[\u4e00-\u9fa5]/,
-  ]
-
-  for (const file of walkFiles(srcRoot, ['.ts', '.vue'])) {
-    if (file.includes(`${join('src', 'i18n')}`)) continue
-    const source = readFileSync(file, 'utf8')
-    for (const pattern of patterns) {
-      const match = pattern.exec(source)
-      if (!match) continue
-      issues.push(`${relative(frontendRoot, file)}:${lineOf(source, match.index)} 代码中仍有中文提示文案`)
-      break
-    }
-  }
-}
-
-function checkTranslationKeys() {
+function collectLocaleKeys() {
   const keys = new Set()
   for (const file of listLocaleFiles(baseLocale)) {
     const messages = JSON.parse(readFileSync(resolve(localesRoot, baseLocale, file), 'utf8'))
     const namespace = namespaceOf(file)
     for (const key of flattenKeys(messages)) keys.add(`${namespace}.${key}`)
   }
+  return keys
+}
 
-  const patterns = [/\bt\(\s*['"]([\w.-]+)['"]/g, /titleKey:\s*['"]([\w.-]+)['"]/g]
-  for (const file of walkFiles(srcRoot, ['.ts', '.vue'])) {
-    if (file.includes(`${join('src', 'i18n')}`)) continue
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+}
+
+function isSkipped(file) {
+  const relativePath = relative(srcRoot, file).replaceAll('\\', '/')
+  if (
+    relativePath.startsWith('test/') ||
+    relativePath.endsWith('.test.ts') ||
+    relativePath.endsWith('.test.tsx')
+  ) {
+    return true
+  }
+  return SKIP_PATHS.some(
+    (prefix) => relativePath === prefix || relativePath.startsWith(`${prefix}/`),
+  )
+}
+
+function lineOf(source, index) {
+  return source.slice(0, index).split('\n').length
+}
+
+function checkSourceFiles() {
+  const keys = collectLocaleKeys()
+  const nonI18nStrings = new Set(['auth.login', 'auth.change_password', 'auth.reset_password'])
+  const keyLikePattern =
+    /['"`]((?:common|menu|auth|layout|dashboard|validation|errors|errorPage|system)\.[A-Za-z0-9_.]+)['"`]/g
+
+  for (const file of walkFiles(srcRoot, ['.ts', '.tsx'])) {
+    if (isSkipped(file)) continue
     const source = readFileSync(file, 'utf8')
-    for (const pattern of patterns) {
-      for (const match of source.matchAll(pattern)) {
-        if (!keys.has(match[1])) {
-          issues.push(`${relative(frontendRoot, file)}:${lineOf(source, match.index)} 未定义的语言键 ${match[1]}`)
-        }
+    const stripped = stripComments(source)
+    const relativePath = relative(frontendRoot, file)
+
+    const cjkMatch = stripped.match(CJK)
+    if (cjkMatch) {
+      const index = stripped.indexOf(cjkMatch[0])
+      issues.push(`${relativePath}:${lineOf(stripped, index)} 代码中仍有中文文案，请改用 i18n`)
+    }
+
+    for (const match of stripped.matchAll(keyLikePattern)) {
+      const key = match[1]
+      if (key.endsWith('.') || nonI18nStrings.has(key)) continue
+      if (!keys.has(key)) {
+        issues.push(`${relativePath}:${lineOf(stripped, match.index)} 未定义的语言键 ${key}`)
       }
     }
   }
 }
 
 checkLocaleParity()
-checkTemplateLiterals()
-checkScriptLiterals()
-checkTranslationKeys()
+checkSourceFiles()
 
 if (issues.length) {
   console.error('i18n 检查未通过：')
   for (const issue of issues) console.error(`  - ${issue}`)
   process.exit(1)
 }
+
+console.log('i18n 检查通过')
