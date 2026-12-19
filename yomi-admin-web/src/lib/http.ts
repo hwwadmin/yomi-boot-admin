@@ -1,10 +1,8 @@
-import { expireSession } from '@/lib/auth'
 import {
   bizApiError,
   httpApiError,
   invalidResponseError,
   networkApiError,
-  SESSION_EXPIRED_CODES,
   timeoutApiError,
 } from '@/lib/apiError'
 import { getAuthToken } from '@/stores/auth'
@@ -170,13 +168,7 @@ async function execute<T>(config: RequestConfig): Promise<T> {
     }
 
     if (response.status === 401) {
-      const hadToken = Boolean(token)
-      const error = httpApiError(401, 'unauthorized', {
-        ...meta,
-        silent: Boolean(meta.silent) || hadToken,
-      })
-      expireSession()
-      throw error
+      throw httpApiError(401, 'unauthorized', meta)
     }
 
     if (!response.ok) {
@@ -198,17 +190,6 @@ async function execute<T>(config: RequestConfig): Promise<T> {
       return body.data as T
     }
 
-    if (SESSION_EXPIRED_CODES.has(body.code)) {
-      const error = bizApiError(
-        body.code,
-        body.msg ?? '',
-        { ...meta, silent: true },
-        response.status,
-      )
-      expireSession()
-      throw error
-    }
-
     throw bizApiError(body.code, body.msg ?? '', meta, response.status)
   } finally {
     clearTimeout(timer)
@@ -217,7 +198,7 @@ async function execute<T>(config: RequestConfig): Promise<T> {
 
 /**
  * 业务请求：只有 code === 'OK' 才会正常返回，这里直接解出 data。
- * 业务错误 / Token 失效 / 网络错误一律走 reject，调用方 catch 后无需重复提示。
+ * 业务错误 / Token 失效 / 网络错误一律走 reject，由 Query/Mutation 错误边界统一提示。
  */
 export function request<T>(config: RequestConfig): Promise<T> {
   return send<T>(config)

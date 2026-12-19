@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { backdropClass } from '@/components/ui/styles'
-import { usePermissions } from '@/hooks/usePermissions'
+import { usePermissions } from '@/features/auth'
 import { getLocale, setLocale } from '@/i18n'
 import { flattenMenuLeaves } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
@@ -30,6 +30,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const navigate = useNavigate()
   const { menus } = usePermissions()
   const toggleTheme = useAppStore((state) => state.toggleTheme)
+  const setMobileNavOpen = useAppStore((state) => state.setMobileNavOpen)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -84,6 +85,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
 
   function execute(entry: CommandEntry | undefined) {
     if (!entry) return
+    setMobileNavOpen(false)
     onClose()
     entry.run()
   }
@@ -147,7 +149,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
         <DialogPrimitive.Viewport className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-24">
           <DialogPrimitive.Popup
             initialFocus={inputRef}
-            className="w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-starting-style:scale-95 data-starting-style:opacity-0"
           >
             <DialogPrimitive.Title className="sr-only">
               {t('layout.commandPalette.label')}

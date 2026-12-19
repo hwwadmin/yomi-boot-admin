@@ -15,7 +15,6 @@ export interface PaginationProps {
   pageSize: number
   onPageChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
-  pageSizes?: readonly number[]
 }
 
 function getPageItems(current: number, totalPages: number): Array<number | 'ellipsis'> {
@@ -40,7 +39,6 @@ export function Pagination({
   pageSize,
   onPageChange,
   onPageSizeChange,
-  pageSizes = PAGE_SIZE_OPTIONS,
 }: PaginationProps) {
   const { t } = useTranslation()
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
@@ -52,11 +50,17 @@ export function Pagination({
     total === 0
       ? t('common.pagination.total', { total })
       : t('common.pagination.range', { from, to, total })
-  const pageSizeOptions = pageSizes.map((size) => ({
+  const pageSizeOptions = PAGE_SIZE_OPTIONS.map((size) => ({
     value: String(size),
     label: t('common.pagination.pageSize', { size }),
   }))
   const [jumpValue, setJumpValue] = useState('')
+  const [prevPage, setPrevPage] = useState(page)
+
+  if (page !== prevPage) {
+    setPrevPage(page)
+    setJumpValue('')
+  }
 
   function handleJump() {
     const next = Number(jumpValue)

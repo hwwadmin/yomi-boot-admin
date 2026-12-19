@@ -56,7 +56,7 @@ export function Dialog({
         <DialogPrimitive.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <DialogPrimitive.Popup
             className={cn(
-              'relative flex max-h-full w-full flex-col rounded-2xl border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+              'relative flex max-h-full w-full flex-col rounded-2xl border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-starting-style:scale-95 data-starting-style:opacity-0',
               widthClass[size],
               className,
             )}

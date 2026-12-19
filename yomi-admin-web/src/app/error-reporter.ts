@@ -1,9 +1,14 @@
 import i18n from '@/i18n'
-import { ApiError } from '@/lib/apiError'
+import { ApiError, SESSION_EXPIRED_CODES } from '@/lib/apiError'
 import { toast } from '@/lib/toast'
+import { useAuthStore } from '@/stores/auth'
 
 function isAbortError(error: unknown) {
   return error instanceof Error && error.name === 'AbortError'
+}
+
+function isSessionExpiryError(error: ApiError) {
+  return error.httpStatus === 401 || (error.kind === 'biz' && SESSION_EXPIRED_CODES.has(error.code))
 }
 
 /** 按 code 取当前语言文案；未知 code 只给通用提示 */
@@ -51,6 +56,9 @@ export function reportApiError(error: unknown, options: { silent?: boolean } = {
     url: error.url,
     status: error.httpStatus,
   })
+
+  const expired = isSessionExpiryError(error) && useAuthStore.getState().expireSession()
+  if (expired) return
 
   if (options.silent || error.silent) return
 

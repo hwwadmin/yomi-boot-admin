@@ -17,7 +17,8 @@ import { createParamColumns } from '@/features/system-param/paramColumns'
 import { useParamActions } from '@/features/system-param/useParamActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { usePermissions } from '@/hooks/usePermissions'
+import { usePageBounds } from '@/hooks/usePageBounds'
+import { usePermissions } from '@/features/auth'
 import {
   createEnumParamParser,
   normalizeStatus,
@@ -80,6 +81,9 @@ export function SystemParamPage() {
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
+  usePageBounds(params.page, query.isSuccess ? total : undefined, params.pageSize, (page) =>
+    updateParams({ page }),
+  )
 
   const { pendingStatusId, deletingId, handleStatusChange, handleDelete } = useParamActions({
     items,

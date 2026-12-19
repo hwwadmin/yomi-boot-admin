@@ -1,11 +1,9 @@
-import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useConfirm } from '@/components/admin/confirm-provider'
 import { deleteParam, setParamStatus } from '@/features/system-param/api'
-import { useApiMutation } from '@/hooks/useApiMutation'
+import { useDeleteAction, useStatusAction } from '@/hooks/useResourceActions'
 import { queryKeys } from '@/lib/queryKeys'
-import type { ParamItem, Status } from '@/api/types'
+import type { ParamItem } from '@/api/types'
 
 interface UseParamActionsOptions {
   items: ParamItem[]
@@ -13,66 +11,40 @@ interface UseParamActionsOptions {
   onPageChange: (page: number) => void
 }
 
+const STATUS_COPY = {
+  enableTitleKey: 'system.param.statusConfirm.enableTitle',
+  disableTitleKey: 'system.param.statusConfirm.disableTitle',
+  enableMessageKey: 'system.param.statusConfirm.enableMessage',
+  disableMessageKey: 'system.param.statusConfirm.disableMessage',
+  vars: (row: ParamItem) => ({ key: row.key }),
+}
+
+const DELETE_COPY = {
+  titleKey: 'system.param.deleteConfirm.title',
+  messageKey: 'system.param.deleteConfirm.message',
+  confirmTextKey: 'system.param.deleteConfirm.confirm',
+  tone: 'danger' as const,
+  vars: (row: ParamItem) => ({ key: row.key }),
+}
+
 export function useParamActions({ items, page, onPageChange }: UseParamActionsOptions) {
   const { t } = useTranslation()
-  const confirm = useConfirm()
 
-  const statusMutation = useApiMutation({
-    mutationFn: (input: { id: string; status: Status }) => setParamStatus(input.id, input.status),
+  const statusAction = useStatusAction<ParamItem>({
+    mutationFn: (row, next) => setParamStatus(row.id, next),
     successMessage: t('system.param.statusUpdated'),
     invalidateKeys: [queryKeys.params.root],
+    copy: STATUS_COPY,
   })
-  const deleteMutation = useApiMutation({
+  const deleteAction = useDeleteAction<ParamItem>({
     mutationFn: deleteParam,
     successMessage: t('system.param.deleteSuccess'),
     invalidateKeys: [queryKeys.params.root],
-    onSuccess: () => {
-      if (items.length === 1 && page > 1) onPageChange(page - 1)
-    },
+    items,
+    page,
+    onPageChange,
+    copy: DELETE_COPY,
   })
-  const { mutate: mutateStatus } = statusMutation
-  const { mutate: mutateDelete } = deleteMutation
 
-  const handleStatusChange = useCallback(
-    async (row: ParamItem, next: Status) => {
-      const disabling = next === 'DISABLED'
-      const confirmed = await confirm({
-        title: t(
-          disabling
-            ? 'system.param.statusConfirm.disableTitle'
-            : 'system.param.statusConfirm.enableTitle',
-        ),
-        message: t(
-          disabling
-            ? 'system.param.statusConfirm.disableMessage'
-            : 'system.param.statusConfirm.enableMessage',
-          { key: row.key },
-        ),
-      })
-      if (!confirmed) return
-      mutateStatus({ id: row.id, status: next })
-    },
-    [confirm, mutateStatus, t],
-  )
-
-  const handleDelete = useCallback(
-    async (row: ParamItem) => {
-      const confirmed = await confirm({
-        title: t('system.param.deleteConfirm.title'),
-        message: t('system.param.deleteConfirm.message', { key: row.key }),
-        confirmText: t('system.param.deleteConfirm.confirm'),
-        tone: 'danger',
-      })
-      if (!confirmed) return
-      mutateDelete(row.id)
-    },
-    [confirm, mutateDelete, t],
-  )
-
-  return {
-    pendingStatusId: statusMutation.isPending ? (statusMutation.variables?.id ?? null) : null,
-    deletingId: deleteMutation.isPending ? (deleteMutation.variables ?? null) : null,
-    handleStatusChange,
-    handleDelete,
-  }
+  return { ...statusAction, ...deleteAction }
 }

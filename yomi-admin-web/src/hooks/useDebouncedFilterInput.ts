@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 /** 文本筛选输入：本地即时输入，防抖写回 URL；回车立即提交，清除立即生效 */
 export function useDebouncedFilterInput(
@@ -7,20 +7,18 @@ export function useDebouncedFilterInput(
   delay = 300,
 ) {
   const [input, setInput] = useState(appliedValue)
-  const commitRef = useRef(commit)
+  const [prevApplied, setPrevApplied] = useState(appliedValue)
+  const commitEvent = useEffectEvent((value: string) => commit(value))
 
-  useEffect(() => {
-    commitRef.current = commit
-  })
-
-  useEffect(() => {
-    setInput((current) => (current.trim() === appliedValue ? current : appliedValue))
-  }, [appliedValue])
+  if (appliedValue !== prevApplied) {
+    setPrevApplied(appliedValue)
+    if (input.trim() !== appliedValue) setInput(appliedValue)
+  }
 
   useEffect(() => {
     const trimmed = input.trim()
     if (trimmed === appliedValue) return
-    const timer = window.setTimeout(() => commitRef.current(trimmed), delay)
+    const timer = window.setTimeout(() => commitEvent(trimmed), delay)
     return () => window.clearTimeout(timer)
   }, [input, appliedValue, delay])
 
@@ -29,11 +27,11 @@ export function useDebouncedFilterInput(
     setValue: setInput,
     submit() {
       const trimmed = input.trim()
-      if (trimmed !== appliedValue) commitRef.current(trimmed)
+      if (trimmed !== appliedValue) commit(trimmed)
     },
     clear() {
       setInput('')
-      if (appliedValue !== '') commitRef.current('')
+      if (appliedValue !== '') commit('')
     },
   }
 }

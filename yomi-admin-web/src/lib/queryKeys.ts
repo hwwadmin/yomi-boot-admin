@@ -26,6 +26,7 @@ export const queryKeys = {
   permissionGroups: {
     root: ['permission-groups'] as const,
     list: (params: unknown) => ['permission-groups', params] as const,
+    all: ['permission-groups-all'] as const,
     detail: (groupId: string) => ['permission-group-detail', groupId] as const,
   },
   params: {

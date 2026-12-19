@@ -12,9 +12,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
 
-import { useConfirm } from '@/components/admin/confirm-provider'
 import { Avatar } from '@/components/ui/avatar'
 import { IconButton } from '@/components/ui/button'
 import {
@@ -25,16 +23,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip } from '@/components/ui/tooltip'
-import { logout as logoutApi, useProfile } from '@/features/auth'
+import { ChangePasswordDialog, ProfileDialog, useLogout, useProfile } from '@/features/auth'
 import { useFullscreen } from '@/hooks/useFullscreen'
 import { getLocale, setLocale } from '@/i18n'
-import { toast } from '@/lib/toast'
 import { useAppStore } from '@/stores/app'
-import { useAuthStore } from '@/stores/auth'
 
 import { Breadcrumb } from './Breadcrumb'
-import { ChangePasswordDialog } from './ChangePasswordDialog'
-import { ProfileDialog } from './ProfileDialog'
 
 export interface NavbarProps {
   onOpenCommandPalette: () => void
@@ -42,10 +36,8 @@ export interface NavbarProps {
 
 export function Navbar({ onOpenCommandPalette }: NavbarProps) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const confirm = useConfirm()
   const userInfo = useProfile().data
-  const resetAuth = useAuthStore((state) => state.reset)
+  const handleLogout = useLogout()
   const theme = useAppStore((state) => state.theme)
   const toggleTheme = useAppStore((state) => state.toggleTheme)
   const setMobileNavOpen = useAppStore((state) => state.setMobileNavOpen)
@@ -57,23 +49,6 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
 
   function toggleLanguage() {
     setLocale(isZh ? 'en-US' : 'zh-CN')
-  }
-
-  async function handleLogout() {
-    const confirmed = await confirm({
-      title: t('layout.logout.confirmTitle'),
-      message: t('layout.logout.confirmMessage'),
-      confirmText: t('layout.logout.confirmButton'),
-    })
-    if (!confirmed) return
-    try {
-      await logoutApi()
-    } catch {
-      // 退出接口失败不阻塞本地登出
-    }
-    resetAuth()
-    toast.success(t('layout.logout.success'))
-    navigate('/login', { replace: true })
   }
 
   const themeLabel = t(isDark ? 'layout.theme.toLight' : 'layout.theme.toDark')

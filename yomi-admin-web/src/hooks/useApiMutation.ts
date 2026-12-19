@@ -9,7 +9,7 @@ export interface ApiMutationOptions<TData, TVariables> {
   onSuccess?: (data: TData, variables: TVariables) => void | Promise<void>
 }
 
-/** 写操作统一封装：成功提示、回调与缓存失效；错误由请求层统一提示 */
+/** 写操作统一封装：成功提示、回调与缓存失效；错误由 Query/MutationCache 统一提示 */
 export function useApiMutation<TData, TVariables>(options: ApiMutationOptions<TData, TVariables>) {
   const queryClient = useQueryClient()
 

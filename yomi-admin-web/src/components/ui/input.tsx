@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
+import { useFieldAria } from './field-context'
+
 import { inputBaseClass } from './styles'
 
 export interface InputProps extends Omit<ComponentProps<'input'>, 'size'> {
@@ -28,9 +30,15 @@ export function Input({
   onClear,
   value,
   disabled,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
   ...props
 }: InputProps) {
   const { t } = useTranslation()
+  const fieldAria = useFieldAria({
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': invalid ? true : ariaInvalid,
+  })
   const showClear = clearable && value !== undefined && String(value).length > 0 && !disabled
   const hasTrailing = showClear || Boolean(trailingIcon) || Boolean(endAdornment)
 
@@ -50,8 +58,9 @@ export function Input({
         )}
         value={value}
         disabled={disabled}
-        aria-invalid={invalid || undefined}
         {...props}
+        aria-invalid={fieldAria['aria-invalid']}
+        aria-describedby={fieldAria['aria-describedby']}
       />
       {showClear && (
         <button
@@ -80,15 +89,26 @@ export interface TextareaProps extends ComponentProps<'textarea'> {
   invalid?: boolean
 }
 
-export function Textarea({ className, invalid, ...props }: TextareaProps) {
+export function Textarea({
+  className,
+  invalid,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
+  ...props
+}: TextareaProps) {
+  const fieldAria = useFieldAria({
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': invalid ? true : ariaInvalid,
+  })
   return (
     <textarea
       className={cn(
         'min-h-24 w-full resize-y rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-fg shadow-xs transition-colors outline-none placeholder:text-fg-subtle hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-muted aria-invalid:border-danger',
         className,
       )}
-      aria-invalid={invalid || undefined}
       {...props}
+      aria-invalid={fieldAria['aria-invalid']}
+      aria-describedby={fieldAria['aria-describedby']}
     />
   )
 }

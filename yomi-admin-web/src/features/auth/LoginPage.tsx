@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { z } from 'zod'
 
 import logoUrl from '@/assets/logo.png'
 import { FormField } from '@/components/admin/form-field'
@@ -14,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { getCaptcha, getLoginConfig, login as loginApi } from '@/features/auth/api'
 import { profileQueryKey } from '@/features/auth/queries'
+import { createLoginSchema, type LoginForm } from '@/features/auth/schema'
 import { queryKeys } from '@/lib/queryKeys'
 import { toast } from '@/lib/toast'
 import { useAuthStore } from '@/stores/auth'
@@ -54,19 +54,7 @@ export function LoginPage() {
   const captcha = captchaQuery.data ?? null
   const captchaLoading = captchaQuery.isFetching
 
-  const schema = useMemo(
-    () =>
-      z.object({
-        username: z.string().trim().min(1, t('auth.validation.usernameRequired')),
-        password: z.string().min(1, t('auth.validation.passwordRequired')),
-        captchaCode: captchaRequired
-          ? z.string().trim().min(1, t('auth.validation.captchaRequired'))
-          : z.string(),
-      }),
-    [captchaRequired, t],
-  )
-
-  type LoginForm = z.infer<typeof schema>
+  const schema = useMemo(() => createLoginSchema(t, captchaRequired), [captchaRequired, t])
 
   const {
     register,

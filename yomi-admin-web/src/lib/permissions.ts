@@ -1,5 +1,5 @@
 import type { MenuView } from '@/api/types'
-import type { AppRouteNode, MenuIconName, SidebarSection } from '@/routes/route-meta'
+import type { AppRouteNode, MenuIconName, SidebarSection } from './route-types'
 
 /** 不依赖菜单权限即可访问的路径 */
 export const IMPLICIT_PATHS = ['/dashboard', '/403']

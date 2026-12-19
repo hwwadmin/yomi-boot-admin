@@ -21,6 +21,7 @@ import {
 } from '@/features/system-http-record/httpRecordMeta'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
+import { usePageBounds } from '@/hooks/usePageBounds'
 import { todayRange } from '@/lib/datetime'
 import { queryKeys } from '@/lib/queryKeys'
 import { createEnumParamParser, parsePageSizeParam } from '@/lib/listParsers'
@@ -94,6 +95,9 @@ export function SystemHttpRecordPage() {
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
+  usePageBounds(params.page, query.isSuccess ? total : undefined, params.pageSize, (page) =>
+    updateParams({ page }),
+  )
 
   function handleReset() {
     keywordFilter.setValue('')

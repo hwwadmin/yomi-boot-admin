@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useMemo, useRef } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { useConfirm } from '@/components/admin/confirm-provider'
 import { FormField } from '@/components/admin/form-field'
@@ -12,10 +11,10 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { createUser, updateUser } from '@/features/system-user/api'
+import { createUserFormSchema, type UserForm } from '@/features/system-user/schema'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
 import { queryKeys } from '@/lib/queryKeys'
-import { EMAIL_PATTERN, PHONE_PATTERN } from '@/lib/validation'
 import type { UserItem } from '@/api/types'
 
 export interface UserFormDialogProps {
@@ -28,43 +27,10 @@ export function UserFormDialog({ editing, onClose }: UserFormDialogProps) {
   const confirm = useConfirm()
   const idPrefix = useId()
   const idempotency = useIdempotencyKey()
-  const submittingRef = useRef(false)
+  const [submitting, setSubmitting] = useState(false)
   const isEdit = editing !== null
 
-  const schema = useMemo(
-    () =>
-      z.object({
-        username: z
-          .string()
-          .trim()
-          .min(1, t('system.user.validation.usernameRequired'))
-          .regex(/^[a-zA-Z0-9_]{4,32}$/, t('system.user.validation.usernamePattern')),
-        password: isEdit
-          ? z.string()
-          : z
-              .string()
-              .min(1, t('system.user.validation.passwordRequired'))
-              .min(6, t('validation.passwordLength'))
-              .max(72, t('validation.passwordLength')),
-        nickname: z
-          .string()
-          .trim()
-          .min(1, t('system.user.validation.nicknameRequired'))
-          .max(32, t('validation.tooLong')),
-        email: z
-          .string()
-          .trim()
-          .refine((value) => value === '' || EMAIL_PATTERN.test(value), t('validation.email')),
-        phone: z
-          .string()
-          .trim()
-          .refine((value) => value === '' || PHONE_PATTERN.test(value), t('validation.phone')),
-        status: z.enum(['ENABLED', 'DISABLED']),
-      }),
-    [isEdit, t],
-  )
-
-  type UserForm = z.infer<typeof schema>
+  const schema = useMemo(() => createUserFormSchema(t, isEdit), [isEdit, t])
 
   const {
     register,
@@ -126,8 +92,8 @@ export function UserFormDialog({ editing, onClose }: UserFormDialogProps) {
   })
 
   const onSubmit = handleSubmit(async (values) => {
-    if (submittingRef.current || saveMutation.isPending) return
-    submittingRef.current = true
+    if (submitting || saveMutation.isPending) return
+    setSubmitting(true)
     if (editing && values.status !== editing.status) {
       const disabling = values.status === 'DISABLED'
       const confirmed = await confirm({
@@ -144,13 +110,13 @@ export function UserFormDialog({ editing, onClose }: UserFormDialogProps) {
         ),
       })
       if (!confirmed) {
-        submittingRef.current = false
+        setSubmitting(false)
         return
       }
     }
     saveMutation.mutate(values, {
       onSettled: () => {
-        submittingRef.current = false
+        setSubmitting(false)
       },
     })
   })
@@ -170,7 +136,7 @@ export function UserFormDialog({ editing, onClose }: UserFormDialogProps) {
           </Button>
           <Button
             variant="primary"
-            loading={saveMutation.isPending}
+            loading={saveMutation.isPending || submitting}
             onClick={() => void onSubmit()}
           >
             {t('common.action.confirm')}
@@ -179,7 +145,7 @@ export function UserFormDialog({ editing, onClose }: UserFormDialogProps) {
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden disabled={saveMutation.isPending} />
+        <input type="submit" hidden disabled={saveMutation.isPending || submitting} />
         <FormField
           label={t('common.field.username')}
           htmlFor={`${idPrefix}-username`}

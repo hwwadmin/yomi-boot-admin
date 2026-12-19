@@ -2,34 +2,34 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PermissionDialog } from '@/features/system-permission-group/PermissionDialog'
-import { RoleGroupDialog } from '@/features/system-role/RoleGroupDialog'
+import { PermissionDialog } from '@/features/rbac/permission-group/PermissionDialog'
+import { RoleGroupDialog } from '@/features/rbac/role/RoleGroupDialog'
 import { UserRoleDialog } from '@/features/system-user/UserRoleDialog'
 import type { PermissionGroupItem, RoleDetail, RoleItem, UserItem } from '@/api/types'
 
-vi.mock('@/features/system-role/api', () => ({
+vi.mock('@/features/rbac/role/api', () => ({
   bindRoleGroups: vi.fn(),
   getRoleDetail: vi.fn(),
 }))
-vi.mock('@/features/system-permission-group', () => ({
-  listAllPermissionGroups: vi.fn(),
-}))
-vi.mock('@/features/system-permission', () => ({
-  listAllPermissions: vi.fn(),
-}))
-vi.mock('@/features/system-permission-group/api', () => ({
+vi.mock('@/features/rbac/permission-group/api', () => ({
   bindGroupPermissions: vi.fn(),
   getPermissionGroupDetail: vi.fn(),
+  listAllPermissionGroups: vi.fn(),
+}))
+vi.mock('@/features/rbac/permission/api', () => ({
+  listAllPermissions: vi.fn(),
 }))
 vi.mock('@/features/system-user/api', () => ({
   bindUserRoles: vi.fn(),
   getUserRoles: vi.fn(),
 }))
 
-import { getPermissionGroupDetail } from '@/features/system-permission-group/api'
-import { listAllPermissions } from '@/features/system-permission'
-import { listAllPermissionGroups } from '@/features/system-permission-group'
-import { getRoleDetail } from '@/features/system-role/api'
+import { listAllPermissions } from '@/features/rbac/permission/api'
+import {
+  getPermissionGroupDetail,
+  listAllPermissionGroups,
+} from '@/features/rbac/permission-group/api'
+import { getRoleDetail } from '@/features/rbac/role/api'
 import { getUserRoles } from '@/features/system-user/api'
 
 const role: RoleItem = {

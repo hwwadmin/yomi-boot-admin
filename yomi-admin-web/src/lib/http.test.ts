@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { reportApiError } from '@/app/error-reporter'
 import { ApiError } from '@/lib/apiError'
 import { request, requestPage } from '@/lib/http'
 import { useAuthStore } from '@/stores/auth'
@@ -78,13 +79,16 @@ describe('http client', () => {
     })
   })
 
-  it('clears session on token expired business codes', async () => {
+  it('throws session-expired business codes for the global error handler', async () => {
     useAuthStore.setState({ token: 'expired-token' })
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ code: 'TOKEN_REQUIRED', msg: 'login expired', timestamp: 1 }),
     )
-    await expect(request({ url: '/auth/profile', method: 'GET' })).rejects.toBeInstanceOf(ApiError)
+    const error = await request({ url: '/auth/profile', method: 'GET' }).catch((caught) => caught)
+    expect(error).toBeInstanceOf(ApiError)
+    reportApiError(error)
     expect(useAuthStore.getState().token).toBe('')
+    expect(useAuthStore.getState().sessionExpired).toBe(true)
   })
 
   it('rejects invalid response bodies', async () => {
@@ -105,9 +109,9 @@ describe('http client', () => {
 
     useAuthStore.setState({ token: 'expired-token' })
     fetchMock.mockResolvedValueOnce(jsonResponse({}, 401))
-    await expect(request({ url: '/auth/profile', method: 'GET' })).rejects.toMatchObject({
-      code: 'HTTP_401',
-    })
+    const error = await request({ url: '/auth/profile', method: 'GET' }).catch((caught) => caught)
+    expect(error).toMatchObject({ code: 'HTTP_401' })
+    reportApiError(error)
     expect(useAuthStore.getState().token).toBe('')
   })
 

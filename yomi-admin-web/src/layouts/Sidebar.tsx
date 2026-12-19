@@ -1,10 +1,11 @@
 import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router'
 
 import logoUrl from '@/assets/logo.png'
 import { IconButton } from '@/components/ui/button'
-import { usePermissions } from '@/hooks/usePermissions'
+import { usePermissions } from '@/features/auth'
 import { cn } from '@/lib/utils'
 import { groupMenuSections } from '@/lib/permissions'
 import { useAppStore } from '@/stores/app'
@@ -27,8 +28,8 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const collapsedStored = useAppStore((state) => state.sidebarCollapsed)
   const toggleSidebar = useAppStore((state) => state.toggleSidebar)
   const collapsed = mobile ? false : collapsedStored
-  const sections = groupMenuSections(menus)
-  const leaves = sections.flatMap((section) => section.items)
+  const sections = useMemo(() => groupMenuSections(menus), [menus])
+  const leaves = useMemo(() => sections.flatMap((section) => section.items), [sections])
 
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-linear-to-b from-surface via-surface to-primary-soft/60">

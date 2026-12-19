@@ -24,7 +24,7 @@ interface AuthState {
   sessionExpired: boolean
   setToken: (token: string) => void
   reset: () => void
-  expireSession: () => void
+  expireSession: () => boolean
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -39,9 +39,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ token: '', sessionExpired: false })
   },
   expireSession() {
-    if (!get().token) return
+    if (!get().token) return false
     writeToken('')
     set({ token: '', sessionExpired: true })
+    return true
   },
 }))
 

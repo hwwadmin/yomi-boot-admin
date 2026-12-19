@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
+import { FieldContext } from '@/components/ui/field-context'
 import { cn } from '@/lib/utils'
 
 export interface FormFieldProps {
@@ -21,6 +22,9 @@ export function FormField({
   className,
   children,
 }: FormFieldProps) {
+  const fieldId = useId()
+  const errorId = error ? `${fieldId}-error` : undefined
+  const hintId = hint ? `${fieldId}-hint` : undefined
   const labelClassName = 'text-sm font-medium text-fg'
   const labelContent = (
     <>
@@ -42,13 +46,17 @@ export function FormField({
       ) : (
         <span className={labelClassName}>{labelContent}</span>
       )}
-      {children}
+      <FieldContext.Provider value={{ errorId, hintId, invalid: Boolean(error) }}>
+        {children}
+      </FieldContext.Provider>
       {error ? (
-        <p className="text-xs text-danger" role="alert">
+        <p id={errorId} className="text-xs text-danger" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs leading-5 text-fg-subtle">{hint}</p>
+        <p id={hintId} className="text-xs leading-5 text-fg-subtle">
+          {hint}
+        </p>
       ) : null}
     </div>
   )

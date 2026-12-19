@@ -36,7 +36,7 @@ export class ApiError extends Error {
   }
 }
 
-/** 登录态失效：由请求层统一清会话并回到登录页，不弹通用错误 */
+/** 登录态失效业务码：由应用错误边界统一清理会话并回到登录页 */
 export const SESSION_EXPIRED_CODES = new Set([
   'TOKEN_REQUIRED',
   'TOKEN_VALIDATE_FAILED',

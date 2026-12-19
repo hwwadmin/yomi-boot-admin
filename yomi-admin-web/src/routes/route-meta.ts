@@ -1,30 +1,4 @@
-export type MenuIconName =
-  | 'Odometer'
-  | 'User'
-  | 'Avatar'
-  | 'Key'
-  | 'Grid'
-  | 'Tickets'
-  | 'Lock'
-  | 'Setting'
-  | 'Tools'
-  | 'Notebook'
-
-export type SidebarSection = 'main' | 'system' | 'audit'
-
-export interface AppRouteMeta {
-  titleKey: string
-  icon?: MenuIconName
-  hidden?: boolean
-  section?: SidebarSection
-}
-
-export interface AppRouteNode {
-  path: string
-  name?: string
-  meta?: AppRouteMeta
-  children?: AppRouteNode[]
-}
+import type { AppRouteNode } from '@/lib/route-types'
 
 /** 静态路由元数据；后端菜单只过滤可见性，不决定页面是否存在 */
 export const appRouteTree: AppRouteNode[] = [

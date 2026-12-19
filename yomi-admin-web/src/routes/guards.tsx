@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 
+import { FullPageLoading } from '@/components/admin/full-page-loading'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
-import { useProfile } from '@/features/auth'
-import { usePermissions } from '@/hooks/usePermissions'
+import { usePermissionModel, useProfile } from '@/features/auth'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { useAuthStore } from '@/stores/auth'
 
@@ -14,7 +13,7 @@ export function AuthGuard() {
   const token = useAuthStore((state) => state.token)
   const resetAuth = useAuthStore((state) => state.reset)
   const profileQuery = useProfile()
-  const { canAccess } = usePermissions()
+  const { canAccess } = usePermissionModel(profileQuery.data)
 
   if (!token) {
     const fullPath = `${location.pathname}${location.search}`
@@ -27,14 +26,7 @@ export function AuthGuard() {
     )
   }
 
-  if (profileQuery.isPending) {
-    return (
-      <div className="flex h-full items-center justify-center gap-2 bg-bg">
-        <Spinner />
-        <span className="text-sm text-fg-muted">{t('common.loading')}</span>
-      </div>
-    )
-  }
+  if (profileQuery.isPending) return <FullPageLoading />
 
   if (profileQuery.isError) {
     return (

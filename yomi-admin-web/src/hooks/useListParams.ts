@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 interface UpdateOptions {
@@ -11,6 +11,11 @@ export type ListParamParser<T> = (raw: string) => T | undefined
 
 export type ListParamParsers<T extends object> = {
   [K in keyof T]?: ListParamParser<T[K]>
+}
+
+interface PendingSearch {
+  base: URLSearchParams
+  next: URLSearchParams
 }
 
 function parseParams<T extends object>(
@@ -44,13 +49,7 @@ export function useListParams<T extends object>(
   parsers?: ListParamParsers<T>,
 ): readonly [T, (patch: Partial<T>, options?: UpdateOptions) => void] {
   const [searchParams, setSearchParams] = useSearchParams()
-  const latestSearchRef = useRef(searchParams)
-  const pendingSearchRef = useRef<URLSearchParams | null>(null)
-
-  useEffect(() => {
-    latestSearchRef.current = searchParams
-    pendingSearchRef.current = null
-  }, [searchParams])
+  const pendingRef = useRef<PendingSearch | null>(null)
 
   const params = useMemo(
     () => parseParams(searchParams, defaults, parsers),
@@ -59,7 +58,11 @@ export function useListParams<T extends object>(
 
   const update = useCallback(
     (patch: Partial<T>, options: UpdateOptions = {}) => {
-      const base = pendingSearchRef.current ?? new URLSearchParams(latestSearchRef.current)
+      const pending = pendingRef.current
+      const base =
+        pending?.base === searchParams
+          ? new URLSearchParams(pending.next)
+          : new URLSearchParams(searchParams)
       const next = new URLSearchParams(base)
       const current = parseParams(base, defaults, parsers)
       const merged: Record<string, unknown> = {
@@ -73,10 +76,10 @@ export function useListParams<T extends object>(
         if (value === undefined || value === '' || value === fallback) next.delete(key)
         else next.set(key, String(value))
       }
-      pendingSearchRef.current = next
+      pendingRef.current = { base: searchParams, next }
       setSearchParams(next, { replace: true })
     },
-    [defaults, parsers, setSearchParams],
+    [defaults, parsers, searchParams, setSearchParams],
   )
 
   return [params, update] as const

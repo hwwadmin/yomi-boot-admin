@@ -17,8 +17,16 @@ export function AdminLayout() {
   const [commandOpen, setCommandOpen] = useState(false)
 
   useEffect(() => {
-    setMobileNavOpen(false)
-  }, [location.pathname, setMobileNavOpen])
+    function closeMobileNav() {
+      setMobileNavOpen(false)
+    }
+    window.addEventListener('popstate', closeMobileNav)
+    window.addEventListener('hashchange', closeMobileNav)
+    return () => {
+      window.removeEventListener('popstate', closeMobileNav)
+      window.removeEventListener('hashchange', closeMobileNav)
+    }
+  }, [setMobileNavOpen])
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {

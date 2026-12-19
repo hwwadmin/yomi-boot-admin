@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { ConfirmProvider } from '@/components/admin/confirm-provider'
+import { PermissionsProvider } from '@/features/auth'
 import { Toaster } from '@/components/ui/toaster'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import i18n from '@/i18n'
@@ -27,14 +28,16 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Toast.Provider toastManager={toastManager} timeout={3000} limit={4}>
-        <TooltipProvider>
-          <ConfirmProvider>
-            {children}
-            <Toaster />
-          </ConfirmProvider>
-        </TooltipProvider>
-      </Toast.Provider>
+      <PermissionsProvider>
+        <Toast.Provider toastManager={toastManager} timeout={3000} limit={4}>
+          <TooltipProvider>
+            <ConfirmProvider>
+              {children}
+              <Toaster />
+            </ConfirmProvider>
+          </TooltipProvider>
+        </Toast.Provider>
+      </PermissionsProvider>
     </QueryClientProvider>
   )
 }

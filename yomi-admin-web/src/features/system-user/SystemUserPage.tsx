@@ -10,7 +10,7 @@ import { ListToolbar } from '@/components/admin/list-toolbar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { listAllRoles } from '@/features/system-role'
+import { listAllRoles } from '@/features/rbac'
 import { getUserPage } from '@/features/system-user/api'
 import { UserFormDialog } from '@/features/system-user/UserFormDialog'
 import { UserResetPasswordDialog } from '@/features/system-user/UserResetPasswordDialog'
@@ -20,7 +20,8 @@ import { createUserColumns } from '@/features/system-user/userColumns'
 import { useUserActions } from '@/features/system-user/useUserActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { usePermissions } from '@/hooks/usePermissions'
+import { usePageBounds } from '@/hooks/usePageBounds'
+import { usePermissions } from '@/features/auth'
 import { normalizeStatus, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
 import type { Status, UserItem } from '@/api/types'
@@ -88,6 +89,9 @@ export function SystemUserPage() {
 
   const items = usersQuery.data?.items ?? []
   const total = usersQuery.data?.total ?? 0
+  usePageBounds(params.page, usersQuery.isSuccess ? total : undefined, params.pageSize, (page) =>
+    updateParams({ page }),
+  )
 
   const { pendingStatusId, deletingId, handleToggleStatus, handleDelete } = useUserActions({
     items,

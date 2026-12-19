@@ -3,6 +3,8 @@ import { LoaderCircle } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
+import { useFieldAria } from './field-context'
+
 export interface SwitchProps {
   checked: boolean
   onCheckedChange: (checked: boolean) => void
@@ -10,6 +12,7 @@ export interface SwitchProps {
   pending?: boolean
   id?: string
   'aria-label'?: string
+  'aria-describedby'?: string
   className?: string
 }
 
@@ -20,8 +23,10 @@ export function Switch({
   pending = false,
   id,
   className,
-  ...props
+  'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
 }: SwitchProps) {
+  const fieldAria = useFieldAria({ 'aria-describedby': ariaDescribedBy })
   return (
     <SwitchPrimitive.Root
       id={id}
@@ -31,7 +36,9 @@ export function Switch({
         onCheckedChange(Boolean(value))
       }}
       disabled={disabled || pending}
-      aria-label={props['aria-label']}
+      aria-label={ariaLabel}
+      aria-invalid={fieldAria['aria-invalid']}
+      aria-describedby={fieldAria['aria-describedby']}
       className={cn(
         'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-border-strong p-0.5 transition-colors data-checked:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50',
         className,

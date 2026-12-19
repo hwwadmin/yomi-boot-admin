@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useMemo, useRef } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
@@ -26,7 +26,7 @@ export function ParamFormDialog({ editing, onClose }: ParamFormDialogProps) {
   const { t } = useTranslation()
   const idPrefix = useId()
   const idempotency = useIdempotencyKey()
-  const submittingRef = useRef(false)
+  const [submitting, setSubmitting] = useState(false)
   const isEdit = editing !== null
 
   const schema = useMemo(() => createParamSchema(t), [t])
@@ -94,11 +94,11 @@ export function ParamFormDialog({ editing, onClose }: ParamFormDialogProps) {
   })
 
   const onSubmit = handleSubmit((values) => {
-    if (submittingRef.current) return
-    submittingRef.current = true
+    if (submitting) return
+    setSubmitting(true)
     saveMutation.mutate(values, {
       onSettled: () => {
-        submittingRef.current = false
+        setSubmitting(false)
       },
     })
   })
@@ -118,7 +118,7 @@ export function ParamFormDialog({ editing, onClose }: ParamFormDialogProps) {
           </Button>
           <Button
             variant="primary"
-            loading={saveMutation.isPending}
+            loading={saveMutation.isPending || submitting}
             onClick={() => void onSubmit()}
           >
             {t('common.action.confirm')}
@@ -127,7 +127,7 @@ export function ParamFormDialog({ editing, onClose }: ParamFormDialogProps) {
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden disabled={saveMutation.isPending} />
+        <input type="submit" hidden disabled={saveMutation.isPending || submitting} />
         <FormField
           label={t('system.param.dialog.name')}
           htmlFor={`${idPrefix}-name`}

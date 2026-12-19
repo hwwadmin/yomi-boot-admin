@@ -5,11 +5,14 @@ import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group'
 
 import { cn } from '@/lib/utils'
 
+import { useFieldAria } from './field-context'
+
 export interface RadioGroupProps {
   value: string
   onValueChange: (value: string) => void
   disabled?: boolean
   className?: string
+  'aria-describedby'?: string
   children: ReactNode
 }
 
@@ -18,8 +21,10 @@ export function RadioGroup({
   onValueChange,
   disabled = false,
   className,
+  'aria-describedby': ariaDescribedBy,
   children,
 }: RadioGroupProps) {
+  const fieldAria = useFieldAria({ 'aria-describedby': ariaDescribedBy })
   return (
     <RadioGroupPrimitive
       value={value}
@@ -27,6 +32,8 @@ export function RadioGroup({
         if (next != null) onValueChange(String(next))
       }}
       disabled={disabled}
+      aria-invalid={fieldAria['aria-invalid']}
+      aria-describedby={fieldAria['aria-describedby']}
       className={cn('flex flex-wrap items-center gap-x-5 gap-y-2', className)}
     >
       {children}

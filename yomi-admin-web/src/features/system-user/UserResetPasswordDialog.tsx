@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useMemo, useRef } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { FormField } from '@/components/admin/form-field'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { PasswordInput } from '@/components/ui/password-input'
 import { resetUserPassword } from '@/features/system-user/api'
+import { createResetPasswordSchema, type ResetPasswordForm } from '@/features/system-user/schema'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import type { UserItem } from '@/api/types'
 
@@ -20,21 +20,9 @@ export interface UserResetPasswordDialogProps {
 export function UserResetPasswordDialog({ target, onClose }: UserResetPasswordDialogProps) {
   const { t } = useTranslation()
   const idPrefix = useId()
-  const submittingRef = useRef(false)
+  const [submitting, setSubmitting] = useState(false)
 
-  const schema = useMemo(
-    () =>
-      z.object({
-        newPassword: z
-          .string()
-          .min(1, t('system.user.validation.newPasswordRequired'))
-          .min(6, t('validation.passwordLength'))
-          .max(72, t('validation.passwordLength')),
-      }),
-    [t],
-  )
-
-  type ResetPasswordForm = z.infer<typeof schema>
+  const schema = useMemo(() => createResetPasswordSchema(t), [t])
 
   const {
     register,
@@ -54,11 +42,11 @@ export function UserResetPasswordDialog({ target, onClose }: UserResetPasswordDi
   })
 
   const onSubmit = handleSubmit((values) => {
-    if (submittingRef.current) return
-    submittingRef.current = true
+    if (submitting) return
+    setSubmitting(true)
     resetMutation.mutate(values, {
       onSettled: () => {
-        submittingRef.current = false
+        setSubmitting(false)
       },
     })
   })
@@ -78,7 +66,7 @@ export function UserResetPasswordDialog({ target, onClose }: UserResetPasswordDi
           </Button>
           <Button
             variant="primary"
-            loading={resetMutation.isPending}
+            loading={resetMutation.isPending || submitting}
             onClick={() => void onSubmit()}
           >
             {t('common.action.confirm')}
@@ -87,7 +75,7 @@ export function UserResetPasswordDialog({ target, onClose }: UserResetPasswordDi
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden disabled={resetMutation.isPending} />
+        <input type="submit" hidden disabled={resetMutation.isPending || submitting} />
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
           <span className="text-fg-muted">{t('system.user.resetPassword.userLabel')}</span>
           <span className="truncate font-medium text-fg">{target.nickname}</span>

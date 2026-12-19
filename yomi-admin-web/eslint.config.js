@@ -51,9 +51,7 @@ export default tseslint.config(
     },
     rules: {
       'no-restricted-syntax': noArbitrarySyntax,
-      // React Compiler 的副作用/引用规则会误报表单重置等常规同步逻辑，保留核心 hooks 规则
-      'react-hooks/set-state-in-effect': 'off',
-      'react-hooks/refs': 'off',
+      // React Hook Form 与 TanStack Table 的 API 不支持 React Compiler 记忆化，显式关闭该提示
       'react-hooks/incompatible-library': 'off',
       // 可滚动表格容器需要 tabIndex=0 才能键盘滚动（axe scrollable-region-focusable）
       'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['region'], tags: [] }],

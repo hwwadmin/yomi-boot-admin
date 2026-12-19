@@ -5,6 +5,7 @@ import { Check, ChevronDown } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
+import { useFieldAria } from './field-context'
 import { controlTriggerClass, popupPanelClass } from './styles'
 
 export interface SelectOption {
@@ -23,6 +24,7 @@ export interface SelectProps {
   className?: string
   invalid?: boolean
   'aria-label'?: string
+  'aria-describedby'?: string
 }
 
 export function Select({
@@ -35,7 +37,9 @@ export function Select({
   className,
   invalid = false,
   'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
 }: SelectProps) {
+  const fieldAria = useFieldAria({ 'aria-describedby': ariaDescribedBy })
   const hasEmptyOption = options.some((option) => option.value === '')
   const selectValue = value === '' && !hasEmptyOption ? null : value
 
@@ -49,7 +53,8 @@ export function Select({
       <SelectPrimitive.Trigger
         id={id}
         aria-label={ariaLabel}
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid || fieldAria['aria-invalid'] || undefined}
+        aria-describedby={fieldAria['aria-describedby']}
         className={cn(controlTriggerClass, invalid && 'border-danger', className)}
       >
         <span className="min-w-0 flex-1 truncate text-left">

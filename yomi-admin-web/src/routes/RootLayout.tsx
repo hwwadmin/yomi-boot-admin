@@ -3,13 +3,13 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 
-import { Spinner } from '@/components/ui/spinner'
+import { FullPageLoading } from '@/components/admin/full-page-loading'
 import { findRouteTitleKey } from '@/lib/permissions'
 import { appRouteTree } from '@/routes/route-meta'
 
 export function RootLayout() {
   const location = useLocation()
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const titleKey =
     findRouteTitleKey(appRouteTree, location.pathname) ??
     (location.pathname === '/design' && import.meta.env.DEV
@@ -17,21 +17,15 @@ export function RootLayout() {
       : location.pathname === '/'
         ? undefined
         : 'menu.notFound')
+  const pageTitle = titleKey ? i18n.t(titleKey) : undefined
 
   useEffect(() => {
-    const pageTitle = titleKey ? t(titleKey) : undefined
     document.title = pageTitle ? `${pageTitle} · Yomi Admin` : 'Yomi Admin'
-  }, [titleKey, t, i18n.language])
+  }, [pageTitle])
 
   return <Outlet />
 }
 
 export function RouteHydrateFallback() {
-  const { t } = useTranslation()
-  return (
-    <div className="flex h-full items-center justify-center gap-2 bg-bg">
-      <Spinner />
-      <span className="text-sm text-fg-muted">{t('common.loading')}</span>
-    </div>
-  )
+  return <FullPageLoading />
 }

@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import type { MenuIconName } from '@/routes/route-meta'
+import type { MenuIconName } from './route-types'
 
 export const menuIcons: Record<MenuIconName, LucideIcon> = {
   Odometer: Gauge,
