@@ -378,6 +378,20 @@ func (r *fakeRepo) ListRolesByUserIDs(_ context.Context, userIDs []int64) (map[i
 	return result, nil
 }
 
+func (r *fakeRepo) ListUserIDsByRoleID(_ context.Context, roleID int64) ([]int64, error) {
+	ids := make([]int64, 0)
+	for userID, roleIDs := range r.userRoles {
+		for _, id := range roleIDs {
+			if id == roleID {
+				ids = append(ids, userID)
+				break
+			}
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids, nil
+}
+
 func (r *fakeRepo) ReplaceUserRoles(_ context.Context, userID int64, rels []*entity.UserRoleRel, _ int64) error {
 	ids := make([]int64, 0, len(rels))
 	for _, rel := range rels {

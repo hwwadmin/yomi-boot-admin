@@ -1,13 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { reportApiError, resolveApiErrorMessage } from '@/app/error-reporter'
 import i18n from '@/i18n'
+import { toast } from '@/lib/toast'
 import {
   ApiError,
   bizApiError,
   httpApiError,
   invalidResponseError,
   networkApiError,
-  resolveApiErrorMessage,
   timeoutApiError,
 } from '@/lib/apiError'
 
@@ -50,5 +51,15 @@ describe('apiError', () => {
     expect(resolveApiErrorMessage(bizApiError('ADMIN_USER_NOT_FOUND', 'raw'))).toBe(
       'User not found',
     )
+  })
+
+  it('skips toast reporting for silent api errors', () => {
+    const errorSpy = vi.spyOn(toast, 'error').mockReturnValue({} as never)
+    reportApiError(bizApiError('SILENT_TEST_CODE', 'raw', { silent: true }))
+    expect(errorSpy).not.toHaveBeenCalled()
+
+    reportApiError(bizApiError('VISIBLE_TEST_CODE', 'raw'))
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    errorSpy.mockRestore()
   })
 })

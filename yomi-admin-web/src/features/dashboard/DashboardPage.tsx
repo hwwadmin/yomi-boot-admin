@@ -2,7 +2,7 @@ import { CalendarDays } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import logoMarkUrl from '@/assets/logo-mark.png'
-import { useAuthStore } from '@/stores/auth'
+import { useProfile } from '@/features/auth'
 
 function greetingKeyForHour(hour: number) {
   if (hour < 6) return 'dashboard.greeting.dawn'
@@ -14,7 +14,7 @@ function greetingKeyForHour(hour: number) {
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation()
-  const userInfo = useAuthStore((state) => state.userInfo)
+  const userInfo = useProfile().data
 
   const greeting = t(greetingKeyForHour(new Date().getHours()))
   const displayName = userInfo?.nickname || t('dashboard.adminFallback')

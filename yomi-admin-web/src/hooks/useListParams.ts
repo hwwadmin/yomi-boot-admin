@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 interface UpdateOptions {
@@ -7,49 +7,76 @@ interface UpdateOptions {
 
 type ParamValue = string | number | undefined
 
+export type ListParamParser<T> = (raw: string) => T | undefined
+
+export type ListParamParsers<T extends object> = {
+  [K in keyof T]?: ListParamParser<T[K]>
+}
+
+function parseParams<T extends object>(
+  searchParams: URLSearchParams,
+  defaults: T,
+  parsers?: ListParamParsers<T>,
+): T {
+  const result: Record<string, unknown> = { ...(defaults as Record<string, unknown>) }
+  for (const [key, fallback] of Object.entries(defaults)) {
+    const raw = searchParams.get(key)
+    if (raw === null) continue
+    const parser = parsers?.[key as keyof T] as ListParamParser<unknown> | undefined
+    if (parser) {
+      const parsed = parser(raw)
+      if (parsed !== undefined) result[key] = parsed
+      continue
+    }
+    if (typeof fallback === 'number') {
+      const parsed = Number(raw)
+      if (Number.isInteger(parsed) && parsed > 0) result[key] = parsed
+    } else {
+      result[key] = raw
+    }
+  }
+  return result as T
+}
+
 /** 列表筛选与分页同步到 URL query，刷新与回退不丢状态 */
 export function useListParams<T extends object>(
   defaults: T,
+  parsers?: ListParamParsers<T>,
 ): readonly [T, (patch: Partial<T>, options?: UpdateOptions) => void] {
   const [searchParams, setSearchParams] = useSearchParams()
+  const latestSearchRef = useRef(searchParams)
+  const pendingSearchRef = useRef<URLSearchParams | null>(null)
 
-  const params = useMemo(() => {
-    const result: Record<string, unknown> = { ...(defaults as Record<string, unknown>) }
-    for (const [key, fallback] of Object.entries(defaults)) {
-      const raw = searchParams.get(key)
-      if (raw === null) continue
-      if (typeof fallback === 'number') {
-        const parsed = Number(raw)
-        if (Number.isInteger(parsed) && parsed > 0) result[key] = parsed
-      } else {
-        result[key] = raw
-      }
-    }
-    return result as T
-  }, [defaults, searchParams])
+  useEffect(() => {
+    latestSearchRef.current = searchParams
+    pendingSearchRef.current = null
+  }, [searchParams])
+
+  const params = useMemo(
+    () => parseParams(searchParams, defaults, parsers),
+    [defaults, parsers, searchParams],
+  )
 
   const update = useCallback(
     (patch: Partial<T>, options: UpdateOptions = {}) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev)
-          const merged: Record<string, unknown> = {
-            ...(params as Record<string, unknown>),
-            ...(patch as Record<string, unknown>),
-          }
-          if (options.resetPage && 'page' in defaults) merged.page = 1
+      const base = pendingSearchRef.current ?? new URLSearchParams(latestSearchRef.current)
+      const next = new URLSearchParams(base)
+      const current = parseParams(base, defaults, parsers)
+      const merged: Record<string, unknown> = {
+        ...(current as Record<string, unknown>),
+        ...(patch as Record<string, unknown>),
+      }
+      if (options.resetPage && 'page' in defaults) merged.page = 1
 
-          for (const [key, fallback] of Object.entries(defaults)) {
-            const value = merged[key] as ParamValue
-            if (value === undefined || value === '' || value === fallback) next.delete(key)
-            else next.set(key, String(value))
-          }
-          return next
-        },
-        { replace: true },
-      )
+      for (const [key, fallback] of Object.entries(defaults)) {
+        const value = merged[key] as ParamValue
+        if (value === undefined || value === '' || value === fallback) next.delete(key)
+        else next.set(key, String(value))
+      }
+      pendingSearchRef.current = next
+      setSearchParams(next, { replace: true })
     },
-    [defaults, params, setSearchParams],
+    [defaults, parsers, setSearchParams],
   )
 
   return [params, update] as const

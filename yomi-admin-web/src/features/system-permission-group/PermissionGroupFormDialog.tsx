@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -12,26 +12,21 @@ import {
   createPermissionGroup,
   updatePermissionGroup,
 } from '@/features/system-permission-group/api'
+import { useApiMutation } from '@/hooks/useApiMutation'
 import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
-import { toast } from '@/lib/toast'
+import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionGroupItem } from '@/api/types'
 
 export interface PermissionGroupFormDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   editing: PermissionGroupItem | null
-  onSaved: () => void
+  onClose: () => void
 }
 
-export function PermissionGroupFormDialog({
-  open,
-  onOpenChange,
-  editing,
-  onSaved,
-}: PermissionGroupFormDialogProps) {
+export function PermissionGroupFormDialog({ editing, onClose }: PermissionGroupFormDialogProps) {
   const { t } = useTranslation()
   const idPrefix = useId()
   const idempotency = useIdempotencyKey()
+  const submittingRef = useRef(false)
   const isEdit = editing !== null
 
   const schema = useMemo(
@@ -58,56 +53,59 @@ export function PermissionGroupFormDialog({
   const {
     register,
     handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<GroupForm>({
     resolver: zodResolver(schema),
-    defaultValues: { code: '', name: '', remark: '' },
+    defaultValues: editing
+      ? { code: editing.code, name: editing.name, remark: editing.remark }
+      : { code: '', name: '', remark: '' },
     mode: 'onTouched',
   })
 
-  useEffect(() => {
-    if (!open) return
-    idempotency.reset()
-    reset(
-      editing
-        ? { code: editing.code, name: editing.name, remark: editing.remark }
-        : { code: '', name: '', remark: '' },
-    )
-  }, [open, editing, reset, idempotency])
-
-  const onSubmit = handleSubmit(async (values) => {
-    try {
+  const saveMutation = useApiMutation({
+    mutationFn: (values: GroupForm) => {
       if (editing) {
-        await updatePermissionGroup({
+        return updatePermissionGroup({
           id: editing.id,
           name: values.name.trim(),
           remark: values.remark.trim(),
         })
-        toast.success(t('system.permissionGroup.saveSuccess'))
-      } else {
-        await createPermissionGroup(
-          {
-            code: values.code.trim(),
-            name: values.name.trim(),
-            remark: values.remark.trim(),
-          },
-          idempotency.get(),
-        )
-        idempotency.clear()
-        toast.success(t('system.permissionGroup.createSuccess'))
       }
-      onOpenChange(false)
-      onSaved()
-    } catch {
-      // 失败保留弹窗内容与幂等键
-    }
+      return createPermissionGroup(
+        {
+          code: values.code.trim(),
+          name: values.name.trim(),
+          remark: values.remark.trim(),
+        },
+        idempotency.get(),
+      )
+    },
+    successMessage: t(
+      isEdit ? 'system.permissionGroup.saveSuccess' : 'system.permissionGroup.createSuccess',
+    ),
+    invalidateKeys: [queryKeys.permissionGroups.root, queryKeys.auth.profileRoot],
+    onSuccess: () => {
+      idempotency.clear()
+      onClose()
+    },
+  })
+
+  const onSubmit = handleSubmit((values) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    saveMutation.mutate(values, {
+      onSettled: () => {
+        submittingRef.current = false
+      },
+    })
   })
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t(
         isEdit
           ? 'system.permissionGroup.dialog.editTitle'
@@ -116,17 +114,21 @@ export function PermissionGroupFormDialog({
       size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={isSubmitting} onClick={() => void onSubmit()}>
+          <Button
+            variant="primary"
+            loading={saveMutation.isPending}
+            onClick={() => void onSubmit()}
+          >
             {t('common.action.confirm')}
           </Button>
         </>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden />
+        <input type="submit" hidden disabled={saveMutation.isPending} />
         <FormField
           label={t('system.permissionGroup.dialog.code')}
           htmlFor={`${idPrefix}-code`}

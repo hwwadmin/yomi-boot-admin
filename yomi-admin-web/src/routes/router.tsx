@@ -1,5 +1,7 @@
 import { createHashRouter, Navigate, type RouteObject } from 'react-router'
 
+import { RouteErrorPage } from '@/features/errors/RouteErrorPage'
+
 import { AuthGuard } from './guards'
 import { RootLayout, RouteHydrateFallback } from './RootLayout'
 
@@ -18,6 +20,7 @@ const designRoute: RouteObject[] = import.meta.env.DEV
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    errorElement: <RouteErrorPage />,
     HydrateFallback: RouteHydrateFallback,
     children: [
       {

@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
   KeyRound,
@@ -26,7 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip } from '@/components/ui/tooltip'
-import { logout as logoutApi } from '@/features/auth/api'
+import { logout as logoutApi, useProfile } from '@/features/auth'
 import { useFullscreen } from '@/hooks/useFullscreen'
 import { getLocale, setLocale } from '@/i18n'
 import { toast } from '@/lib/toast'
@@ -44,16 +43,14 @@ export interface NavbarProps {
 export function Navbar({ onOpenCommandPalette }: NavbarProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const confirm = useConfirm()
-  const userInfo = useAuthStore((state) => state.userInfo)
+  const userInfo = useProfile().data
   const resetAuth = useAuthStore((state) => state.reset)
   const theme = useAppStore((state) => state.theme)
   const toggleTheme = useAppStore((state) => state.toggleTheme)
   const setMobileNavOpen = useAppStore((state) => state.setMobileNavOpen)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
-  const [profileOpen, setProfileOpen] = useState(false)
-  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
+  const [dialog, setDialog] = useState<'profile' | 'change-password' | null>(null)
 
   const isZh = getLocale() === 'zh-CN'
   const isDark = theme === 'dark'
@@ -75,7 +72,6 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
       // 退出接口失败不阻塞本地登出
     }
     resetAuth()
-    queryClient.clear()
     toast.success(t('layout.logout.success'))
     navigate('/login', { replace: true })
   }
@@ -167,13 +163,13 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               icon={<UserRound className="size-4 text-fg-muted" aria-hidden="true" />}
-              onClick={() => setProfileOpen(true)}
+              onClick={() => setDialog('profile')}
             >
               {t('layout.menu.profile')}
             </DropdownMenuItem>
             <DropdownMenuItem
               icon={<KeyRound className="size-4 text-fg-muted" aria-hidden="true" />}
-              onClick={() => setChangePasswordOpen(true)}
+              onClick={() => setDialog('change-password')}
             >
               {t('layout.menu.changePassword')}
             </DropdownMenuItem>
@@ -188,8 +184,8 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
         </DropdownMenu>
       </div>
 
-      <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
-      <ChangePasswordDialog open={changePasswordOpen} onOpenChange={setChangePasswordOpen} />
+      {dialog === 'profile' && <ProfileDialog onClose={() => setDialog(null)} />}
+      {dialog === 'change-password' && <ChangePasswordDialog onClose={() => setDialog(null)} />}
     </div>
   )
 }

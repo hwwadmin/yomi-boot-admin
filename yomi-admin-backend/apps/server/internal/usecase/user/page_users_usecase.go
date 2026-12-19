@@ -15,7 +15,9 @@ import (
 // PageUsersInput HTTP 分页入参
 type PageUsersInput struct {
 	dto.PageInput
-	Keyword string `json:"keyword"`
+	Keyword string           `json:"keyword"`
+	RoleID  dto.JSONInt64    `json:"roleId"`
+	Status  enums.UserStatus `json:"status"`
 }
 
 // RoleBrief 用户列表中的角色摘要
@@ -53,8 +55,22 @@ func NewPageUsersUsecase(users service_contract.UserService, rbac rbaccontract.R
 func (uc *PageUsersUsecase) Execute(ctx context.Context, in *PageUsersInput) (dto.PageOutput[UserItem], error) {
 	in.ValiPage()
 
+	var filterUserIDs []int64
+	if roleID := in.RoleID.Int64(); roleID > 0 {
+		ids, err := uc.rbac.ListUserIDsByRoleID(ctx, roleID)
+		if err != nil {
+			return dto.PageOutput[UserItem]{}, err
+		}
+		if len(ids) == 0 {
+			return dto.NewPageOutput([]UserItem{}, 0), nil
+		}
+		filterUserIDs = ids
+	}
+
 	out, err := uc.users.Page(ctx, &userinput.PageUsersInput{
 		Keyword:  in.Keyword,
+		Status:   in.Status,
+		UserIDs:  filterUserIDs,
 		Page:     in.Page,
 		PageSize: in.PageSize,
 	})

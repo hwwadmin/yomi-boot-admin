@@ -10,20 +10,23 @@ import type {
 } from '@/api/types'
 
 /** 分页查询权限组 */
-export function getPermissionGroupPage(params: PermissionGroupQuery) {
+export function getPermissionGroupPage(params: PermissionGroupQuery, signal?: AbortSignal) {
   return requestPage<PermissionGroupItem>({
     url: '/system/permission-group',
     method: 'GET',
     params: { ...params },
+    signal,
   })
 }
 
 /** 拉取完整权限组列表 */
-export async function listAllPermissionGroups(): Promise<PermissionGroupItem[]> {
+export async function listAllPermissionGroups(
+  signal?: AbortSignal,
+): Promise<PermissionGroupItem[]> {
   const pageSize = 100
   const items: PermissionGroupItem[] = []
   for (let page = 1; ; page += 1) {
-    const { items: list, total } = await getPermissionGroupPage({ page, pageSize })
+    const { items: list, total } = await getPermissionGroupPage({ page, pageSize }, signal)
     items.push(...list)
     if (list.length === 0 || items.length >= total) break
   }
@@ -31,11 +34,15 @@ export async function listAllPermissionGroups(): Promise<PermissionGroupItem[]> 
 }
 
 /** 查询权限组详情 */
-export async function getPermissionGroupDetail(id: string): Promise<PermissionGroupDetail> {
+export async function getPermissionGroupDetail(
+  id: string,
+  signal?: AbortSignal,
+): Promise<PermissionGroupDetail> {
   const detail = await request<PermissionGroupDetail>({
     url: '/system/permission-group/detail',
     method: 'GET',
     params: { id },
+    signal,
   })
   return { ...detail, permissionIds: detail.permissionIds ?? [] }
 }

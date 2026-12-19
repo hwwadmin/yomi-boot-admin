@@ -1,6 +1,6 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { Languages, Search, SunMoon } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
@@ -9,7 +9,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { getLocale, setLocale } from '@/i18n'
 import { flattenMenuLeaves } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
-import { resolveMenuIcon } from '@/layouts/menu-icons'
+import { resolveMenuIcon } from '@/lib/menu-icons'
 import { useAppStore } from '@/stores/app'
 
 interface CommandEntry {
@@ -22,11 +22,10 @@ interface CommandEntry {
 }
 
 export interface CommandPaletteProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
 }
 
-export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+export function CommandPalette({ onClose }: CommandPaletteProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { menus } = usePermissions()
@@ -83,19 +82,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const pageEntries = filtered.filter((entry) => entry.group === 'pages')
   const actionEntries = filtered.filter((entry) => entry.group === 'actions')
 
-  useEffect(() => {
-    if (!open) return
-    setQuery('')
-    setActiveIndex(0)
-  }, [open])
-
-  useEffect(() => {
-    setActiveIndex(0)
-  }, [query])
-
   function execute(entry: CommandEntry | undefined) {
     if (!entry) return
-    onOpenChange(false)
+    onClose()
     entry.run()
   }
 
@@ -147,7 +136,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const activeEntry = filtered[activeIndex]
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className={backdropClass} />
         <DialogPrimitive.Viewport className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-24">
@@ -163,7 +157,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               <input
                 ref={inputRef}
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value)
+                  setActiveIndex(0)
+                }}
                 onKeyDown={handleKeyDown}
                 placeholder={t('layout.commandPalette.placeholder')}
                 role="combobox"

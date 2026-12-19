@@ -21,16 +21,27 @@ export function FormField({
   className,
   children,
 }: FormFieldProps) {
+  const labelClassName = 'text-sm font-medium text-fg'
+  const labelContent = (
+    <>
+      {label}
+      {required && (
+        <span className="ml-0.5 text-danger" aria-hidden="true">
+          *
+        </span>
+      )}
+    </>
+  )
+
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="text-sm font-medium text-fg">
-        {label}
-        {required && (
-          <span className="ml-0.5 text-danger" aria-hidden="true">
-            *
-          </span>
-        )}
-      </label>
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={labelClassName}>
+          {labelContent}
+        </label>
+      ) : (
+        <span className={labelClassName}>{labelContent}</span>
+      )}
       {children}
       {error ? (
         <p className="text-xs text-danger" role="alert">

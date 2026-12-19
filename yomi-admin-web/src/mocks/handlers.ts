@@ -222,12 +222,20 @@ export const handlers = [
     if (!user) return unauthorized()
     const query = new URL(request.url).searchParams
     const keyword = (query.get('keyword') ?? '').trim().toLowerCase()
-    const filtered = users.filter(
-      (item) =>
-        !keyword ||
-        item.username.toLowerCase().includes(keyword) ||
-        item.nickname.toLowerCase().includes(keyword),
-    )
+    const roleId = (query.get('roleId') ?? '').trim()
+    const status = (query.get('status') ?? '').trim()
+    const filtered = users.filter((item) => {
+      if (
+        keyword &&
+        !item.username.toLowerCase().includes(keyword) &&
+        !item.nickname.toLowerCase().includes(keyword)
+      ) {
+        return false
+      }
+      if (roleId && !item.roleIds.includes(roleId)) return false
+      if (status && item.status !== status) return false
+      return true
+    })
     return ok(pageOf(filtered.map(userView), query))
   }),
 

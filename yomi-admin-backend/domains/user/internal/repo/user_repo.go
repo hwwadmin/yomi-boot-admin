@@ -7,6 +7,7 @@ import (
 	"time"
 	"yomi-admin-backend/domains/user/internal/repo_contract"
 	"yomi-admin-backend/domains/user/pkg/shared/entity"
+	"yomi-admin-backend/domains/user/pkg/shared/enums"
 	"yomi-admin-backend/persist/orm"
 
 	yomidb "github.com/hwwadmin/yomi-boot/component/common/db"
@@ -112,11 +113,17 @@ func (r *UserRepo) ExistsByUsername(ctx context.Context, username string) (bool,
 }
 
 // Page 分页查询用户
-func (r *UserRepo) Page(ctx context.Context, keyword string, page, pageSize int) ([]*entity.User, int64, error) {
+func (r *UserRepo) Page(ctx context.Context, keyword string, status enums.UserStatus, userIDs []int64, page, pageSize int) ([]*entity.User, int64, error) {
 	query := tx.Exec(ctx, r.DB).Model(&userModel{})
 	if keyword = strings.TrimSpace(keyword); keyword != "" {
 		like := orm.LikeFull(keyword)
 		query = query.Where("username LIKE ? OR nickname LIKE ?", like, like)
+	}
+	if status != "" {
+		query = query.Where("status = ?", status)
+	}
+	if len(userIDs) > 0 {
+		query = query.Where("id IN ?", userIDs)
 	}
 
 	var rows []*userModel

@@ -96,6 +96,8 @@ type RbacRepo interface {
 	ListRoleIDsByUserID(ctx context.Context, userID int64) ([]int64, error)
 	// ListRolesByUserIDs 按用户批量查询已绑角色
 	ListRolesByUserIDs(ctx context.Context, userIDs []int64) (map[int64][]*entity.Role, error)
+	// ListUserIDsByRoleID 列出角色已绑用户 ID
+	ListUserIDsByRoleID(ctx context.Context, roleID int64) ([]int64, error)
 	// ReplaceUserRoles 覆盖用户角色绑定
 	ReplaceUserRoles(ctx context.Context, userID int64, rels []*entity.UserRoleRel, operatorID int64) error
 

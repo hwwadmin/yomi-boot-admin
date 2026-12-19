@@ -190,6 +190,16 @@ paths:
         - { $ref: '#/components/parameters/Page' }
         - { $ref: '#/components/parameters/PageSize' }
         - { $ref: '#/components/parameters/Keyword' }
+        - name: status
+          in: query
+          required: false
+          description: 按账号状态过滤，缺省查全部
+          schema: { $ref: '#/components/schemas/Status' }
+        - name: roleId
+          in: query
+          required: false
+          description: 按已绑角色 ID 过滤，缺省查全部
+          schema: { type: string, description: 角色雪花 ID }
       responses:
         '200':
           description: 业务结果（恒 200，code 判定成败）

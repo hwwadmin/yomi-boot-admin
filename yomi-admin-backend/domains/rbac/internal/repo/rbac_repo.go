@@ -660,6 +660,19 @@ func (r *RbacRepo) ListRoleIDsByUserID(ctx context.Context, userID int64) ([]int
 	return ids, nil
 }
 
+// ListUserIDsByRoleID 列出角色已绑用户 ID
+func (r *RbacRepo) ListUserIDsByRoleID(ctx context.Context, roleID int64) ([]int64, error) {
+	var ids []int64
+	if err := tx.Exec(ctx, r.DB).
+		Model(&userRoleRelModel{}).
+		Where("role_id = ?", roleID).
+		Order("user_id ASC").
+		Pluck("user_id", &ids).Error; err != nil {
+		return nil, errors.Wrap(err, "查询角色用户失败")
+	}
+	return ids, nil
+}
+
 // ListRolesByUserIDs 按用户批量查询已绑角色
 func (r *RbacRepo) ListRolesByUserIDs(ctx context.Context, userIDs []int64) (map[int64][]*entity.Role, error) {
 	result := make(map[int64][]*entity.Role, len(userIDs))

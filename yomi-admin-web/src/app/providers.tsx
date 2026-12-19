@@ -2,17 +2,28 @@ import type { ReactNode } from 'react'
 
 import { Toast } from '@base-ui/react/toast'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { ConfirmProvider } from '@/components/admin/confirm-provider'
 import { Toaster } from '@/components/ui/toaster'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { toastManager } from '@/lib/toast'
+import i18n from '@/i18n'
+import { toast, toastManager } from '@/lib/toast'
+import { useAuthStore } from '@/stores/auth'
 
 import { createQueryClient } from './query-client'
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient)
+
+  useEffect(() => {
+    return useAuthStore.subscribe((state, prev) => {
+      if (prev.token && !state.token) queryClient.clear()
+      if (state.sessionExpired && !prev.sessionExpired) {
+        toast.error(i18n.t('errors.sessionExpired'))
+      }
+    })
+  }, [queryClient])
 
   return (
     <QueryClientProvider client={queryClient}>

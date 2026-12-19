@@ -69,7 +69,7 @@ export function AdminLayout() {
         </main>
       </div>
 
-      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+      {commandOpen && <CommandPalette onClose={() => setCommandOpen(false)} />}
     </div>
   )
 }

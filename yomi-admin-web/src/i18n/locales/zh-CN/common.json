@@ -8,7 +8,8 @@
     "confirm": "确定",
     "close": "关闭",
     "clear": "清除",
-    "apply": "应用"
+    "apply": "应用",
+    "retry": "重试"
   },
   "status": {
     "enabled": "启用",
@@ -35,6 +36,8 @@
   "confirmTitle": "请确认",
   "loading": "加载中",
   "empty": "暂无数据",
+  "loadFailed": "加载失败",
+  "loadFailedHint": "数据加载失败，请稍后重试或检查网络连接",
   "none": "-",
   "unit": {
     "ms": "ms"

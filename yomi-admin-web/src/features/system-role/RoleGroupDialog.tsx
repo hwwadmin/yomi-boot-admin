@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
@@ -7,54 +7,43 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
+import { QueryErrorState } from '@/components/admin/query-error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getRoleDetail, bindRoleGroups } from '@/features/system-role/api'
-import { listAllPermissionGroups } from '@/features/system-permission-group/api'
-import { listAllPermissions } from '@/features/system-permission/api'
-import { toast } from '@/lib/toast'
+import { listAllPermissionGroups } from '@/features/system-permission-group'
+import { listAllPermissions } from '@/features/system-permission'
+import { useApiMutation } from '@/hooks/useApiMutation'
+import { queryKeys } from '@/lib/queryKeys'
 import type { RoleItem } from '@/api/types'
 
 export interface RoleGroupDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  role: RoleItem | null
-  onSaved: () => void
+  role: RoleItem
+  onClose: () => void
 }
 
-export function RoleGroupDialog({ open, onOpenChange, role, onSaved }: RoleGroupDialogProps) {
+export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
   const { t } = useTranslation()
-  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([])
-  const [saving, setSaving] = useState(false)
+  const [selection, setSelection] = useState<{ roleId: string; ids: string[] } | null>(null)
 
   const query = useQuery({
-    queryKey: ['role-assignment', role?.id],
-    queryFn: async () => {
+    queryKey: queryKeys.roles.assignment(role.id),
+    queryFn: async ({ signal }) => {
       const [detail, groups, permissions] = await Promise.all([
-        getRoleDetail(role?.id ?? ''),
-        listAllPermissionGroups(),
-        listAllPermissions(),
+        getRoleDetail(role.id, signal),
+        listAllPermissionGroups(signal),
+        listAllPermissions(signal),
       ])
       return { detail, groups, permissions }
     },
-    enabled: open && role !== null,
     staleTime: 0,
   })
-
-  useEffect(() => {
-    if (!open) return
-    setSelectedGroupIds([])
-  }, [open, role?.id])
-
-  useEffect(() => {
-    if (!open || !query.data) return
-    if (query.data.detail.id !== role?.id) return
-    setSelectedGroupIds(query.data.detail.groupIds ?? [])
-  }, [open, query.data, role?.id])
 
   const loading = query.isPending
   const detail = query.data?.detail
   const groups = query.data?.groups ?? []
   const permissions = query.data?.permissions ?? []
+  const detailGroupIds = detail?.groupIds ?? []
+  const selectedGroupIds = selection?.roleId === role.id ? selection.ids : detailGroupIds
   const permissionIds = detail?.permissionIds ?? []
   const effectiveIds = detail?.effectivePermissionIds ?? []
   const aggregatedPermissions = permissions.filter((item) => permissionIds.includes(item.id))
@@ -62,43 +51,46 @@ export function RoleGroupDialog({ open, onOpenChange, role, onSaved }: RoleGroup
     (item) => !effectiveIds.includes(item.id),
   ).length
 
-  function toggleGroup(id: string, checked: boolean) {
-    setSelectedGroupIds((current) =>
-      checked
-        ? current.includes(id)
-          ? current
-          : [...current, id]
-        : current.filter((item) => item !== id),
-    )
-  }
+  const saveMutation = useApiMutation({
+    mutationFn: () => bindRoleGroups(role.id, selectedGroupIds),
+    successMessage: t('system.role.groupDialog.saved'),
+    invalidateKeys: [
+      queryKeys.roles.root,
+      queryKeys.roles.assignment(role.id),
+      queryKeys.auth.profileRoot,
+    ],
+    onSuccess: onClose,
+  })
 
-  async function handleSave() {
-    if (!role) return
-    setSaving(true)
-    try {
-      await bindRoleGroups(role.id, selectedGroupIds)
-      toast.success(t('system.role.groupDialog.saved'))
-      onOpenChange(false)
-      onSaved()
-    } catch {
-      // 失败提示由请求层处理
-    } finally {
-      setSaving(false)
-    }
+  function toggleGroup(id: string, checked: boolean) {
+    const base = selection?.roleId === role.id ? selection.ids : detailGroupIds
+    const ids = checked
+      ? base.includes(id)
+        ? base
+        : [...base, id]
+      : base.filter((item) => item !== id)
+    setSelection({ roleId: role.id, ids })
   }
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t('system.role.groupDialog.title')}
       size="2xl"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={saving} onClick={() => void handleSave()}>
+          <Button
+            variant="primary"
+            disabled={!query.isSuccess}
+            loading={saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+          >
             {t('common.action.save')}
           </Button>
         </>
@@ -106,11 +98,17 @@ export function RoleGroupDialog({ open, onOpenChange, role, onSaved }: RoleGroup
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
         <span className="text-fg-muted">{t('system.role.groupDialog.roleLabel')}</span>
-        <span className="truncate font-medium text-fg">{role?.name}</span>
-        <span className="truncate font-mono text-xs text-fg-subtle">{role?.code}</span>
+        <span className="truncate font-medium text-fg">{role.name}</span>
+        <span className="truncate font-mono text-xs text-fg-subtle">{role.code}</span>
       </div>
 
-      {loading ? (
+      {query.isError ? (
+        <QueryErrorState
+          className="mt-4 border-0 bg-transparent px-0 py-8 shadow-none"
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      ) : loading ? (
         <div className="mt-4 flex flex-col gap-2">
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} className="h-8 w-full" />

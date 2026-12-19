@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { groupMenuSections } from '@/lib/permissions'
 import { useAppStore } from '@/stores/app'
 
-import { resolveMenuIcon } from './menu-icons'
+import { resolveMenuIcon } from '@/lib/menu-icons'
 
 export interface SidebarProps {
   mobile?: boolean

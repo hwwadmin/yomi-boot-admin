@@ -11,16 +11,34 @@ import type {
 } from '@/api/types'
 
 /** 分页查询角色 */
-export function getRolePage(params: RoleQuery) {
-  return requestPage<RoleItem>({ url: '/system/role', method: 'GET', params: { ...params } })
+export function getRolePage(params: RoleQuery, signal?: AbortSignal) {
+  return requestPage<RoleItem>({
+    url: '/system/role',
+    method: 'GET',
+    params: { ...params },
+    signal,
+  })
+}
+
+/** 拉取完整角色列表 */
+export async function listAllRoles(signal?: AbortSignal): Promise<RoleItem[]> {
+  const pageSize = 100
+  const items: RoleItem[] = []
+  for (let page = 1; ; page += 1) {
+    const { items: list, total } = await getRolePage({ page, pageSize, keyword: '' }, signal)
+    items.push(...list)
+    if (list.length === 0 || items.length >= total) break
+  }
+  return items
 }
 
 /** 查询角色详情 */
-export async function getRoleDetail(id: string): Promise<RoleDetail> {
+export async function getRoleDetail(id: string, signal?: AbortSignal): Promise<RoleDetail> {
   const detail = await request<RoleDetail>({
     url: '/system/role/detail',
     method: 'GET',
     params: { id },
+    signal,
   })
   return {
     ...detail,

@@ -21,7 +21,6 @@ export function RootLayout() {
   useEffect(() => {
     const pageTitle = titleKey ? t(titleKey) : undefined
     document.title = pageTitle ? `${pageTitle} · Yomi Admin` : 'Yomi Admin'
-    document.documentElement.lang = i18n.language
   }, [titleKey, t, i18n.language])
 
   return <Outlet />

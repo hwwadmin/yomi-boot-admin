@@ -6,6 +6,7 @@ import (
 	"yomi-admin-backend/apps/server/internal/support/audit"
 	rbacusecase "yomi-admin-backend/apps/server/internal/usecase/rbac"
 	userusecase "yomi-admin-backend/apps/server/internal/usecase/user"
+	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 
 	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
@@ -67,6 +68,8 @@ func (h *UserHandler) page(c *gin.Context) {
 	in := &userusecase.PageUsersInput{
 		PageInput: dto.PageInput{Page: queryInt(c, "page", 1), PageSize: queryInt(c, "pageSize", 10)},
 		Keyword:   c.Query("keyword"),
+		RoleID:    dto.JSONInt64(queryInt64(c, "roleId", 0)),
+		Status:    userenums.UserStatus(c.Query("status")),
 	}
 	handle(c, func(ctx context.Context) (dto.PageOutput[userusecase.UserItem], error) {
 		return h.pageUC.Execute(ctx, in)

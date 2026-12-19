@@ -28,24 +28,27 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<PendingConfirm | null>(null)
   const [open, setOpen] = useState(false)
   const settledRef = useRef(false)
+  const pendingRef = useRef<PendingConfirm | null>(null)
 
   const confirm = useCallback<ConfirmFn>((options) => {
+    pendingRef.current?.resolve(false)
     return new Promise<boolean>((resolve) => {
       settledRef.current = false
-      setPending({ options, resolve })
+      const next = { options, resolve }
+      pendingRef.current = next
+      setPending(next)
       setOpen(true)
     })
   }, [])
 
-  const finish = useCallback(
-    (result: boolean) => {
-      if (settledRef.current) return
-      settledRef.current = true
-      pending?.resolve(result)
-      setOpen(false)
-    },
-    [pending],
-  )
+  const finish = useCallback((result: boolean) => {
+    if (settledRef.current) return
+    settledRef.current = true
+    const current = pendingRef.current
+    pendingRef.current = null
+    current?.resolve(result)
+    setOpen(false)
+  }, [])
 
   const tone = pending?.options.tone ?? 'default'
 
@@ -58,7 +61,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           if (!next) finish(false)
         }}
         onOpenChangeComplete={(nextOpen) => {
-          if (!nextOpen) setPending(null)
+          if (!nextOpen && !pendingRef.current) setPending(null)
         }}
       >
         <AlertDialog.Portal>

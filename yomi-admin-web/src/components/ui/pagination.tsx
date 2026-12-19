@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { PAGE_SIZE_OPTIONS } from '@/lib/listParsers'
 import { cn } from '@/lib/utils'
 
 import { IconButton } from './button'
@@ -39,7 +40,7 @@ export function Pagination({
   pageSize,
   onPageChange,
   onPageSizeChange,
-  pageSizes = [10, 20, 50],
+  pageSizes = PAGE_SIZE_OPTIONS,
 }: PaginationProps) {
   const { t } = useTranslation()
   const totalPages = Math.max(1, Math.ceil(total / pageSize))

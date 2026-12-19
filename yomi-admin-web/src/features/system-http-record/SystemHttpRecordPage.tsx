@@ -1,23 +1,30 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
-import { Eye, Search } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DescriptionItem, DescriptionList } from '@/components/admin/description-list'
 import { DataTable } from '@/components/admin/data-table'
+import { QueryErrorState } from '@/components/admin/query-error-state'
 import { ListToolbar } from '@/components/admin/list-toolbar'
-import { RowActions } from '@/components/admin/row-actions'
-import { Badge, type Tone } from '@/components/ui/badge'
 import { DateTimeRangePicker } from '@/components/ui/date-range-picker'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getHttpRecordDetail, getHttpRecordPage } from '@/features/system-http-record/api'
-import { useListParams } from '@/hooks/useListParams'
-import { formatDateTime, todayRange } from '@/lib/datetime'
-import type { HttpRecordDetail, HttpRecordItem } from '@/api/types'
+import { HttpRecordDetailContent } from '@/features/system-http-record/HttpRecordDetailContent'
+import { createHttpRecordColumns } from '@/features/system-http-record/httpRecordColumns'
+import {
+  METHODS,
+  STATUS_CLASSES,
+  STATUS_CLASS_LABEL_KEYS,
+} from '@/features/system-http-record/httpRecordMeta'
+import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
+import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
+import { todayRange } from '@/lib/datetime'
+import { queryKeys } from '@/lib/queryKeys'
+import { createEnumParamParser, parsePageSizeParam } from '@/lib/listParsers'
+import type { HttpRecordItem } from '@/api/types'
 
 type HttpRecordListParams = {
   page: number
@@ -29,53 +36,13 @@ type HttpRecordListParams = {
   endTime: number
 }
 
-interface HttpRecordFilters {
-  keyword: string
-  method: string
-  statusClass: string
-  timeRange: [Date, Date]
-}
+const parseHttpMethod = createEnumParamParser(METHODS)
+const parseStatusClass = createEnumParamParser(STATUS_CLASSES)
 
-const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] as const
-const STATUS_CLASSES = ['2xx', '3xx', '4xx', '5xx'] as const
-
-const STATUS_CLASS_LABEL_KEYS: Record<string, string> = {
-  '2xx': 'system.httpRecord.statusClass.success',
-  '3xx': 'system.httpRecord.statusClass.redirect',
-  '4xx': 'system.httpRecord.statusClass.clientError',
-  '5xx': 'system.httpRecord.statusClass.serverError',
-}
-
-const METHOD_TONES: Record<string, Tone> = {
-  GET: 'success',
-  POST: 'primary',
-  PUT: 'warning',
-  DELETE: 'danger',
-}
-
-function methodTone(method: string): Tone {
-  return METHOD_TONES[method] ?? 'neutral'
-}
-
-function statusTone(statusCode: number): Tone {
-  if (statusCode >= 500) return 'danger'
-  if (statusCode >= 400) return 'warning'
-  if (statusCode >= 300) return 'info'
-  return 'success'
-}
-
-function recordResultTone(row: HttpRecordItem): Tone {
-  if (row.bizCode && row.bizCode !== 'OK') return 'danger'
-  return statusTone(row.statusCode)
-}
-
-function prettyJSON(value: string): string {
-  if (!value) return ''
-  try {
-    return JSON.stringify(JSON.parse(value), null, 2)
-  } catch {
-    return value
-  }
+const HTTP_RECORD_PARSERS: ListParamParsers<HttpRecordListParams> = {
+  pageSize: parsePageSizeParam,
+  method: parseHttpMethod,
+  statusClass: parseStatusClass,
 }
 
 export function SystemHttpRecordPage() {
@@ -93,102 +60,56 @@ export function SystemHttpRecordPage() {
     }),
     [initialRange],
   )
-  const [params, updateParams] = useListParams<HttpRecordListParams>(defaults)
-  const [filters, setFilters] = useState<HttpRecordFilters>(() => ({
-    keyword: params.keyword,
-    method: params.method,
-    statusClass: params.statusClass,
-    timeRange: [new Date(params.startTime), new Date(params.endTime)],
-  }))
-  const [detailOpen, setDetailOpen] = useState(false)
+  const [params, updateParams] = useListParams<HttpRecordListParams>(defaults, HTTP_RECORD_PARSERS)
+  const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
+    updateParams({ keyword: value }, { resetPage: true }),
+  )
+  const timeRange = useMemo<[Date, Date]>(
+    () => [new Date(params.startTime), new Date(params.endTime)],
+    [params.startTime, params.endTime],
+  )
   const [detailId, setDetailId] = useState<string | null>(null)
 
-  useEffect(() => {
-    setFilters({
-      keyword: params.keyword,
-      method: params.method,
-      statusClass: params.statusClass,
-      timeRange: [new Date(params.startTime), new Date(params.endTime)],
-    })
-  }, [params.keyword, params.method, params.statusClass, params.startTime, params.endTime])
-
-  useEffect(() => {
-    const keyword = filters.keyword.trim()
-    if (keyword === params.keyword) return
-    const timer = window.setTimeout(() => {
-      updateParams({ keyword }, { resetPage: true })
-    }, 300)
-    return () => window.clearTimeout(timer)
-  }, [filters.keyword, params.keyword, updateParams])
-
   const query = useQuery({
-    queryKey: ['http-records', params],
-    queryFn: () =>
-      getHttpRecordPage({
-        page: params.page,
-        pageSize: params.pageSize,
-        keyword: params.keyword || undefined,
-        method: params.method || undefined,
-        statusClass: params.statusClass || undefined,
-        startTime: params.startTime,
-        endTime: params.endTime,
-      }),
+    queryKey: queryKeys.httpRecords.list(params),
+    queryFn: ({ signal }) =>
+      getHttpRecordPage(
+        {
+          page: params.page,
+          pageSize: params.pageSize,
+          keyword: params.keyword || undefined,
+          method: params.method || undefined,
+          statusClass: params.statusClass || undefined,
+          startTime: params.startTime,
+          endTime: params.endTime,
+        },
+        signal,
+      ),
     placeholderData: keepPreviousData,
   })
   const detailQuery = useQuery({
-    queryKey: ['http-record-detail', detailId],
-    queryFn: () => getHttpRecordDetail(detailId ?? ''),
-    enabled: detailOpen && detailId !== null,
+    queryKey: queryKeys.httpRecords.detail(detailId),
+    queryFn: ({ signal }) => getHttpRecordDetail(detailId ?? '', signal),
+    enabled: detailId !== null,
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
 
-  function applyFilters(next: HttpRecordFilters) {
-    const nextValues = {
-      keyword: next.keyword.trim(),
-      method: next.method,
-      statusClass: next.statusClass,
-      startTime: next.timeRange[0].getTime(),
-      endTime: next.timeRange[1].getTime(),
-    }
-    const unchanged =
-      nextValues.keyword === params.keyword &&
-      nextValues.method === params.method &&
-      nextValues.statusClass === params.statusClass &&
-      nextValues.startTime === params.startTime &&
-      nextValues.endTime === params.endTime
-    if (unchanged && params.page === 1) {
-      void query.refetch()
-      return
-    }
-    updateParams(nextValues, { resetPage: true })
-  }
-
-  function applyFilterPatch(patch: Partial<HttpRecordFilters>) {
-    const next = { ...filters, keyword: filters.keyword.trim(), ...patch }
-    setFilters(next)
-    applyFilters(next)
-  }
-
-  function handleSearch() {
-    applyFilters({ ...filters, keyword: filters.keyword.trim() })
-  }
-
   function handleReset() {
-    const empty: HttpRecordFilters = {
-      keyword: '',
-      method: '',
-      statusClass: '',
-      timeRange: todayRange(),
-    }
-    setFilters(empty)
-    applyFilters(empty)
+    keywordFilter.setValue('')
+    updateParams(
+      {
+        keyword: '',
+        method: '',
+        statusClass: '',
+        startTime: defaults.startTime,
+        endTime: defaults.endTime,
+      },
+      { resetPage: true },
+    )
   }
 
-  function openDetail(row: HttpRecordItem) {
-    setDetailId(row.id)
-    setDetailOpen(true)
-  }
+  const handleOpenDetail = useCallback((row: HttpRecordItem) => setDetailId(row.id), [])
 
   const methodOptions: SelectOption[] = [
     { value: '', label: t('system.httpRecord.allMethods') },
@@ -202,177 +123,12 @@ export function SystemHttpRecordPage() {
     })),
   ]
 
-  const columns: ColumnDef<HttpRecordItem>[] = [
-    {
-      id: 'requestAt',
-      header: t('system.httpRecord.columns.requestAt'),
-      meta: { width: 180, cellClassName: 'text-xs whitespace-nowrap text-fg-muted tabular-nums' },
-      cell: ({ row }) => formatDateTime(row.original.requestAt),
-    },
-    {
-      id: 'method',
-      header: t('system.httpRecord.columns.method'),
-      meta: { width: 84, align: 'center' },
-      cell: ({ row }) => (
-        <Badge tone={methodTone(row.original.method)} className="font-mono">
-          {row.original.method}
-        </Badge>
-      ),
-    },
-    {
-      id: 'path',
-      header: t('system.httpRecord.columns.path'),
-      meta: { minWidth: 200 },
-      cell: ({ row }) => (
-        <span
-          className="block max-w-72 truncate font-mono text-xs text-fg-muted"
-          title={row.original.path}
-        >
-          {row.original.path}
-        </span>
-      ),
-    },
-    {
-      id: 'result',
-      header: t('system.httpRecord.columns.result'),
-      meta: { width: 170, align: 'center' },
-      cell: ({ row }) => (
-        <Badge
-          tone={recordResultTone(row.original)}
-          className="max-w-full text-left break-all whitespace-normal"
-        >
-          {row.original.bizCode || row.original.statusCode}
-        </Badge>
-      ),
-    },
-    {
-      id: 'duration',
-      header: t('system.httpRecord.columns.duration'),
-      meta: {
-        width: 90,
-        align: 'right',
-        cellClassName: 'whitespace-nowrap text-xs text-fg-muted tabular-nums',
-      },
-      cell: ({ row }) => `${row.original.durationMs} ${t('common.unit.ms')}`,
-    },
-    {
-      id: 'userId',
-      header: t('system.httpRecord.columns.userId'),
-      meta: { width: 160, cellClassName: 'whitespace-nowrap font-mono text-xs text-fg-muted' },
-      cell: ({ row }) => (row.original.userId === '0' ? t('common.none') : row.original.userId),
-    },
-    {
-      id: 'actions',
-      header: t('system.httpRecord.columns.actions'),
-      meta: { width: 80, cellClassName: 'whitespace-nowrap' },
-      cell: ({ row }) => (
-        <RowActions
-          actions={[
-            {
-              key: 'detail',
-              label: t('system.httpRecord.detail'),
-              icon: <Eye className="size-4" aria-hidden="true" />,
-              onClick: () => openDetail(row.original),
-            },
-          ]}
-        />
-      ),
-    },
-  ]
+  const columns = useMemo(
+    () => createHttpRecordColumns({ t, onOpenDetail: handleOpenDetail }),
+    [t, handleOpenDetail],
+  )
 
   const detail = detailQuery.data
-
-  function renderSection(title: string, truncated: boolean, content: string) {
-    return (
-      <section className="mt-5">
-        <div className="mb-2 flex items-center gap-2">
-          <h3 className="text-sm font-medium text-fg">{title}</h3>
-          {truncated && <Badge tone="warning">{t('system.httpRecord.dialog.truncated')}</Badge>}
-        </div>
-        <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-surface-muted p-3.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-fg">
-          {prettyJSON(content) || t('system.httpRecord.dialog.empty')}
-        </pre>
-      </section>
-    )
-  }
-
-  function renderDetail(data: HttpRecordDetail) {
-    return (
-      <div>
-        <DescriptionList>
-          <DescriptionItem label={t('system.httpRecord.dialog.requestAt')}>
-            {formatDateTime(data.requestAt)}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.duration')}>
-            {data.durationMs} {t('common.unit.ms')}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.service')}>
-            {data.serviceType}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.version')}>
-            {data.serviceVersion || t('common.none')}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.method')}>
-            <Badge tone={methodTone(data.method)} className="font-mono">
-              {data.method}
-            </Badge>
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.statusCode')}>
-            <Badge tone={statusTone(data.statusCode)}>{data.statusCode}</Badge>
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.bizCode')}>
-            {data.bizCode || t('common.none')}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.bizMsg')}>
-            {data.bizMsg || t('common.none')}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.clientIp')}>
-            {data.clientIp || t('common.none')}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.clientType')}>
-            {data.clientType || t('common.none')}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.userId')}>
-            {data.userId === '0' ? t('system.httpRecord.dialog.anonymous') : data.userId}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.createdAt')}>
-            {formatDateTime(data.createTime)}
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.traceParent')} full>
-            <span className="font-mono text-xs break-all">
-              {data.traceParent || t('common.none')}
-            </span>
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.path')} full>
-            <span className="font-mono text-xs break-all">{data.path}</span>
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.route')} full>
-            <span className="font-mono text-xs break-all">{data.route || t('common.none')}</span>
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.query')} full>
-            <span className="font-mono text-xs break-all">{data.query || t('common.none')}</span>
-          </DescriptionItem>
-          <DescriptionItem label={t('system.httpRecord.dialog.userAgent')} full>
-            <span className="font-mono text-xs break-all">
-              {data.userAgent || t('common.none')}
-            </span>
-          </DescriptionItem>
-        </DescriptionList>
-
-        {renderSection(t('system.httpRecord.dialog.requestHeaders'), false, data.requestHeaders)}
-        {renderSection(
-          t('system.httpRecord.dialog.requestBody'),
-          data.requestBodyTruncated,
-          data.requestBody,
-        )}
-        {renderSection(
-          t('system.httpRecord.dialog.responseBody'),
-          data.responseBodyTruncated,
-          data.responseBody,
-        )}
-      </div>
-    )
-  }
 
   return (
     <div>
@@ -382,60 +138,75 @@ export function SystemHttpRecordPage() {
           clearable
           leadingIcon={<Search className="size-4" aria-hidden="true" />}
           placeholder={t('system.httpRecord.searchPlaceholder')}
-          value={filters.keyword}
-          onChange={(event) =>
-            setFilters((current) => ({ ...current, keyword: event.target.value }))
-          }
+          value={keywordFilter.value}
+          onChange={(event) => keywordFilter.setValue(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') handleSearch()
+            if (event.key === 'Enter') keywordFilter.submit()
           }}
-          onClear={() => {
-            const next = { ...filters, keyword: '' }
-            setFilters(next)
-            applyFilters(next)
-          }}
+          onClear={keywordFilter.clear}
         />
         <Select
           aria-label={t('system.httpRecord.columns.method')}
           className="w-36"
-          value={filters.method}
-          onValueChange={(value) => applyFilterPatch({ method: value })}
+          value={params.method}
+          onValueChange={(value) =>
+            updateParams({ method: parseHttpMethod(value) ?? '' }, { resetPage: true })
+          }
           options={methodOptions}
         />
         <Select
           aria-label={t('common.field.status')}
           className="w-36"
-          value={filters.statusClass}
-          onValueChange={(value) => applyFilterPatch({ statusClass: value })}
+          value={params.statusClass}
+          onValueChange={(value) =>
+            updateParams({ statusClass: parseStatusClass(value) ?? '' }, { resetPage: true })
+          }
           options={statusClassOptions}
         />
         <DateTimeRangePicker
-          value={filters.timeRange}
-          onChange={(range) => applyFilterPatch({ timeRange: range })}
+          value={timeRange}
+          onChange={(range) =>
+            updateParams(
+              { startTime: range[0].getTime(), endTime: range[1].getTime() },
+              { resetPage: true },
+            )
+          }
         />
       </ListToolbar>
 
-      <DataTable
-        columns={columns}
-        data={items}
-        loading={query.isFetching}
-        getRowId={(row) => row.id}
-        pagination={{
-          total,
-          page: params.page,
-          pageSize: params.pageSize,
-          onPageChange: (page) => updateParams({ page }),
-          onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
-        }}
-      />
+      {query.isError ? (
+        <QueryErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={items}
+          loading={query.isFetching}
+          getRowId={(row) => row.id}
+          pagination={{
+            total,
+            page: params.page,
+            pageSize: params.pageSize,
+            onPageChange: (page) => updateParams({ page }),
+            onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
+          }}
+        />
+      )}
 
       <Dialog
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
+        open={detailId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDetailId(null)
+        }}
         title={t('system.httpRecord.dialog.title')}
         size="3xl"
       >
-        {detailQuery.isPending ? (
+        {detailQuery.isError ? (
+          <QueryErrorState
+            className="border-0 bg-transparent px-0 py-8 shadow-none"
+            onRetry={() => void detailQuery.refetch()}
+            retrying={detailQuery.isFetching}
+          />
+        ) : detailQuery.isPending ? (
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-4">
               {Array.from({ length: 8 }, (_, index) => (
@@ -449,7 +220,7 @@ export function SystemHttpRecordPage() {
             <Skeleton className="h-32 w-full" />
           </div>
         ) : detail ? (
-          renderDetail(detail)
+          <HttpRecordDetailContent detail={detail} />
         ) : null}
       </Dialog>
     </div>

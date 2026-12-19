@@ -35,6 +35,10 @@ export function getLocale(): LocaleCode {
   return isLocaleCode(i18n.language) ? i18n.language : 'zh-CN'
 }
 
+function applyDocumentLang(locale: string) {
+  document.documentElement.lang = locale
+}
+
 export function setLocale(locale: LocaleCode) {
   void i18n.changeLanguage(locale)
   try {
@@ -42,7 +46,9 @@ export function setLocale(locale: LocaleCode) {
   } catch {
     // 无法持久化时仅本次生效
   }
-  document.documentElement.lang = locale
 }
+
+i18n.on('languageChanged', applyDocumentLang)
+applyDocumentLang(initialLocale)
 
 export default i18n

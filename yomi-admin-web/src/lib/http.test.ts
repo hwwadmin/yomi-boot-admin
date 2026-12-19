@@ -24,16 +24,7 @@ describe('http client', () => {
   })
 
   it('unwraps success envelope and sends auth and query params', async () => {
-    useAuthStore.getState().setSession('token-1', {
-      id: '1',
-      username: 'admin',
-      nickname: 'Admin',
-      email: '',
-      phone: '',
-      roles: [],
-      permissions: [],
-      menus: [],
-    })
+    useAuthStore.getState().setToken('token-1')
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ code: 'OK', msg: 'success', timestamp: 1, data: { id: 'u1' } }),
     )
@@ -165,6 +156,68 @@ describe('http client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it('retries POST immediately after a failed attempt', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ code: 'ADMIN_INVALID_INPUT', msg: 'bad input', timestamp: 1 }),
+    )
+    await expect(
+      request({
+        url: '/system/role/create',
+        method: 'POST',
+        data: { code: 'retry', name: 'Retry' },
+        silent: true,
+      }),
+    ).rejects.toMatchObject({ code: 'ADMIN_INVALID_INPUT' })
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ code: 'OK', msg: 'success', timestamp: 1, data: { id: 'r1' } }),
+    )
+    await expect(
+      request({
+        url: '/system/role/create',
+        method: 'POST',
+        data: { code: 'retry', name: 'Retry' },
+        silent: true,
+      }),
+    ).resolves.toEqual({ id: 'r1' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not share POST dedup across auth tokens', async () => {
+    let resolveFirst: (value: Response) => void = () => undefined
+    let resolveSecond: (value: Response) => void = () => undefined
+    useAuthStore.getState().setToken('token-a')
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFirst = resolve
+        }),
+    )
+    const first = request<{ id: string }>({
+      url: '/system/role/create',
+      method: 'POST',
+      data: { code: 'ops', name: 'Ops' },
+    })
+
+    useAuthStore.getState().setToken('token-b')
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveSecond = resolve
+        }),
+    )
+    const second = request<{ id: string }>({
+      url: '/system/role/create',
+      method: 'POST',
+      data: { code: 'ops', name: 'Ops' },
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    resolveFirst(jsonResponse({ code: 'OK', msg: 'success', timestamp: 1, data: { id: 'r1' } }))
+    resolveSecond(jsonResponse({ code: 'OK', msg: 'success', timestamp: 1, data: { id: 'r2' } }))
+    await expect(Promise.all([first, second])).resolves.toEqual([{ id: 'r1' }, { id: 'r2' }])
+  })
+
   it('does not deduplicate GET requests', async () => {
     fetchMock.mockImplementation(async () =>
       jsonResponse({ code: 'OK', msg: 'success', timestamp: 1, data: null }),
@@ -174,5 +227,26 @@ describe('http client', () => {
       request({ url: '/system/role', method: 'GET' }),
     ])
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('forwards caller abort signal to fetch', async () => {
+    const abortError = new DOMException('Aborted', 'AbortError')
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(abortError))
+        }),
+    )
+
+    const controller = new AbortController()
+    const pending = request({
+      url: '/system/user',
+      method: 'GET',
+      silent: true,
+      signal: controller.signal,
+    })
+    controller.abort()
+
+    await expect(pending).rejects.toBe(abortError)
   })
 })

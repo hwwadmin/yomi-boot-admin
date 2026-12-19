@@ -15,9 +15,6 @@ export function useIdempotencyKey() {
       clear() {
         keyRef.current = ''
       },
-      reset() {
-        keyRef.current = ''
-      },
     }),
     [],
   )

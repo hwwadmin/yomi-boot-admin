@@ -665,6 +665,11 @@ func (s *RbacAdminService) ListRolesByUserIDs(ctx context.Context, userIDs []int
 	return s.repo.ListRolesByUserIDs(ctx, userIDs)
 }
 
+// ListUserIDsByRoleID 列出角色已绑用户 ID
+func (s *RbacAdminService) ListUserIDsByRoleID(ctx context.Context, roleID int64) ([]int64, error) {
+	return s.repo.ListUserIDsByRoleID(ctx, roleID)
+}
+
 // ResolveBindingRoles 供编排层在超管策略检查前取得待绑定的角色。
 // 规则与 BindUserRoles 完全一致：ID 去重、角色必须存在且处于启用态。
 func (s *RbacAdminService) ResolveBindingRoles(ctx context.Context, ids []int64) ([]*entity.Role, error) {

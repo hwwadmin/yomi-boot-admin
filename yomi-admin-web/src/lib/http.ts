@@ -4,8 +4,6 @@ import {
   httpApiError,
   invalidResponseError,
   networkApiError,
-  reportApiError,
-  type ApiError,
   SESSION_EXPIRED_CODES,
   timeoutApiError,
 } from '@/lib/apiError'
@@ -71,7 +69,7 @@ function buildUrl(url: string, params?: Record<string, QueryValue>): string {
   return `${API_BASE_URL}${url}${query ? `?${query}` : ''}`
 }
 
-/** POST 去重键：方法 + 地址 + 请求体（同址同参才视为重复） */
+/** POST 去重键：鉴权身份 + 请求头 + 地址 + 请求体（同址同参才视为重复） */
 function postKey(config: RequestConfig): string {
   const body =
     config.data == null
@@ -79,7 +77,12 @@ function postKey(config: RequestConfig): string {
       : typeof config.data === 'string'
         ? config.data
         : JSON.stringify(config.data)
-  return `POST ${config.url} ${body}`
+  const token = getAuthToken()
+  const headers = Object.entries(config.headers ?? {})
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([key, value]) => `${key.toLowerCase()}=${value}`)
+    .join('&')
+  return `POST ${config.url} ${token} ${headers} ${body}`
 }
 
 /**
@@ -111,17 +114,24 @@ function send<T>(config: RequestConfig): Promise<T> {
   }
 
   const state = { settled: false, settledAt: 0 }
-  const promise = execute<unknown>(config).finally(() => {
-    state.settled = true
-    state.settledAt = Date.now()
-  })
+  const promise = execute<unknown>(config).then(
+    (data) => {
+      state.settled = true
+      state.settledAt = Date.now()
+      return data
+    },
+    (error: unknown) => {
+      postRecords.delete(key)
+      throw error
+    },
+  )
   postRecords.set(key, { promise, state })
   return promise as Promise<T>
 }
 
 async function execute<T>(config: RequestConfig): Promise<T> {
   const method = (config.method ?? 'GET').toUpperCase()
-  const meta = { method, url: config.url }
+  const meta = { method, url: config.url, silent: config.silent }
   const token = getAuthToken()
   const hasBody = config.data !== undefined
 
@@ -132,8 +142,9 @@ async function execute<T>(config: RequestConfig): Promise<T> {
     controller.abort()
   }, REQUEST_TIMEOUT_MS)
 
-  const onAbort = () => controller.abort()
-  config.signal?.addEventListener('abort', onAbort, { once: true })
+  const signal = config.signal
+    ? AbortSignal.any([controller.signal, config.signal])
+    : controller.signal
 
   try {
     let response: Response
@@ -147,63 +158,60 @@ async function execute<T>(config: RequestConfig): Promise<T> {
           ...config.headers,
         },
         body: hasBody ? JSON.stringify(config.data) : undefined,
-        signal: controller.signal,
+        signal,
       })
     } catch (reason) {
       // 调用方主动取消时不提示、不包装
       if (config.signal?.aborted) throw reason
 
-      const error: ApiError = timedOut
+      throw timedOut
         ? timeoutApiError(meta)
         : networkApiError(reason instanceof Error ? reason.message : 'network error', meta)
-      reportApiError(error, { silent: config.silent })
-      throw error
     }
 
     if (response.status === 401) {
-      const error = httpApiError(401, 'unauthorized', meta)
-      reportApiError(error, { silent: true })
+      const hadToken = Boolean(token)
+      const error = httpApiError(401, 'unauthorized', {
+        ...meta,
+        silent: Boolean(meta.silent) || hadToken,
+      })
       expireSession()
       throw error
     }
 
     if (!response.ok) {
-      const error = httpApiError(response.status, response.statusText, meta)
-      reportApiError(error, { silent: config.silent })
-      throw error
+      throw httpApiError(response.status, response.statusText, meta)
     }
 
     let body: unknown
     try {
       body = await response.json()
     } catch {
-      const error = invalidResponseError(meta, response.status)
-      reportApiError(error, { silent: config.silent })
-      throw error
+      throw invalidResponseError(meta, response.status)
     }
 
     if (!isEnvelope(body)) {
-      const error = invalidResponseError(meta, response.status)
-      reportApiError(error, { silent: config.silent })
-      throw error
+      throw invalidResponseError(meta, response.status)
     }
 
     if (body.code === SUCCESS_CODE) {
       return body.data as T
     }
 
-    const error = bizApiError(body.code, body.msg ?? '', meta, response.status)
     if (SESSION_EXPIRED_CODES.has(body.code)) {
-      reportApiError(error, { silent: true })
+      const error = bizApiError(
+        body.code,
+        body.msg ?? '',
+        { ...meta, silent: true },
+        response.status,
+      )
       expireSession()
       throw error
     }
 
-    reportApiError(error, { silent: config.silent })
-    throw error
+    throw bizApiError(body.code, body.msg ?? '', meta, response.status)
   } finally {
     clearTimeout(timer)
-    config.signal?.removeEventListener('abort', onAbort)
   }
 }
 

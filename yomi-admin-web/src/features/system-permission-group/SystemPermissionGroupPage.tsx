@@ -1,30 +1,25 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
-import { KeyRound, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Plus, Search } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useConfirm } from '@/components/admin/confirm-provider'
 import { DataTable } from '@/components/admin/data-table'
+import { QueryErrorState } from '@/components/admin/query-error-state'
 import { ListToolbar } from '@/components/admin/list-toolbar'
 import { Can } from '@/components/admin/can'
-import { RowActions } from '@/components/admin/row-actions'
-import { StatusDot } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
-import {
-  deletePermissionGroup,
-  getPermissionGroupPage,
-  setPermissionGroupStatus,
-} from '@/features/system-permission-group/api'
+import { getPermissionGroupPage } from '@/features/system-permission-group/api'
 import { PermissionDialog } from '@/features/system-permission-group/PermissionDialog'
 import { PermissionGroupFormDialog } from '@/features/system-permission-group/PermissionGroupFormDialog'
+import { createPermissionGroupColumns } from '@/features/system-permission-group/permissionGroupColumns'
+import { usePermissionGroupActions } from '@/features/system-permission-group/usePermissionGroupActions'
+import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
+import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
 import { usePermissions } from '@/hooks/usePermissions'
-import { useListParams } from '@/hooks/useListParams'
-import { formatDateTime } from '@/lib/datetime'
-import { toast } from '@/lib/toast'
+import { normalizeStatus, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
+import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionGroupItem, Status } from '@/api/types'
 
 type GroupListParams = {
@@ -41,118 +36,63 @@ const DEFAULT_PARAMS: GroupListParams = {
   status: '',
 }
 
-interface FilterValues {
-  keyword: string
-  status: Status | ''
+const GROUP_PARSERS: ListParamParsers<GroupListParams> = {
+  pageSize: parsePageSizeParam,
+  status: parseStatusParam,
 }
+
+type GroupDialogState =
+  | { type: 'form'; group: PermissionGroupItem | null }
+  | { type: 'permissions'; group: PermissionGroupItem }
+  | null
 
 export function SystemPermissionGroupPage() {
   const { t } = useTranslation()
-  const confirm = useConfirm()
-  const queryClient = useQueryClient()
   const { can } = usePermissions()
-  const [params, updateParams] = useListParams<GroupListParams>(DEFAULT_PARAMS)
-  const [filters, setFilters] = useState<FilterValues>({
-    keyword: params.keyword,
-    status: params.status,
-  })
-  const [formOpen, setFormOpen] = useState(false)
-  const [editing, setEditing] = useState<PermissionGroupItem | null>(null)
-  const [permissionOpen, setPermissionOpen] = useState(false)
-  const [permissionTarget, setPermissionTarget] = useState<PermissionGroupItem | null>(null)
-  const [pendingStatusId, setPendingStatusId] = useState<string | null>(null)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [params, updateParams] = useListParams<GroupListParams>(DEFAULT_PARAMS, GROUP_PARSERS)
+  const [dialog, setDialog] = useState<GroupDialogState>(null)
 
-  useEffect(() => {
-    setFilters({ keyword: params.keyword, status: params.status })
-  }, [params.keyword, params.status])
-
-  useEffect(() => {
-    const trimmed = filters.keyword.trim()
-    if (trimmed === params.keyword) return
-    const timer = window.setTimeout(() => {
-      updateParams({ keyword: trimmed }, { resetPage: true })
-    }, 300)
-    return () => window.clearTimeout(timer)
-  }, [filters.keyword, params.keyword, updateParams])
+  const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
+    updateParams({ keyword: value }, { resetPage: true }),
+  )
 
   const query = useQuery({
-    queryKey: ['permission-groups', params],
-    queryFn: () => getPermissionGroupPage(params),
+    queryKey: queryKeys.permissionGroups.list(params),
+    queryFn: ({ signal }) =>
+      getPermissionGroupPage(
+        {
+          page: params.page,
+          pageSize: params.pageSize,
+          keyword: params.keyword || undefined,
+          status: params.status || undefined,
+        },
+        signal,
+      ),
     placeholderData: keepPreviousData,
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
 
-  function applyFilters(next: FilterValues) {
-    const unchanged = next.keyword === params.keyword && next.status === params.status
-    if (unchanged && params.page === 1) {
-      void query.refetch()
-      return
-    }
-    updateParams(next, { resetPage: true })
-  }
-
-  function handleSearch() {
-    applyFilters({ ...filters, keyword: filters.keyword.trim() })
-  }
+  const { pendingStatusId, deletingId, handleStatusChange, handleDelete } =
+    usePermissionGroupActions({
+      items,
+      page: params.page,
+      onPageChange: (page) => updateParams({ page }),
+    })
 
   function handleReset() {
-    const empty: FilterValues = { keyword: '', status: '' }
-    setFilters(empty)
-    applyFilters(empty)
+    keywordFilter.setValue('')
+    updateParams({ keyword: '', status: '' }, { resetPage: true })
   }
 
-  async function handleStatusChange(row: PermissionGroupItem, next: Status) {
-    const disabling = next === 'DISABLED'
-    const confirmed = await confirm({
-      title: t(
-        disabling
-          ? 'system.permissionGroup.statusConfirm.disableTitle'
-          : 'system.permissionGroup.statusConfirm.enableTitle',
-      ),
-      message: t(
-        disabling
-          ? 'system.permissionGroup.statusConfirm.disableMessage'
-          : 'system.permissionGroup.statusConfirm.enableMessage',
-        { name: row.name },
-      ),
-    })
-    if (!confirmed) return
-    setPendingStatusId(row.id)
-    try {
-      await setPermissionGroupStatus(row.id, next)
-      toast.success(t('system.permissionGroup.statusUpdated'))
-      await queryClient.invalidateQueries({ queryKey: ['permission-groups'] })
-    } catch {
-      // 失败提示由请求层处理
-    } finally {
-      setPendingStatusId(null)
-    }
-  }
-
-  async function handleDelete(row: PermissionGroupItem) {
-    const confirmed = await confirm({
-      title: t('system.permissionGroup.deleteConfirm.title'),
-      message: t('system.permissionGroup.deleteConfirm.message', { name: row.name }),
-      confirmText: t('system.permissionGroup.deleteConfirm.confirm'),
-      tone: 'danger',
-    })
-    if (!confirmed) return
-    setDeletingId(row.id)
-    try {
-      await deletePermissionGroup(row.id)
-      toast.success(t('system.permissionGroup.deleteSuccess'))
-      if (items.length === 1 && params.page > 1) {
-        updateParams({ page: params.page - 1 })
-      }
-      await queryClient.invalidateQueries({ queryKey: ['permission-groups'] })
-    } catch {
-      // 失败提示由请求层处理
-    } finally {
-      setDeletingId(null)
-    }
-  }
+  const handleEdit = useCallback(
+    (group: PermissionGroupItem) => setDialog({ type: 'form', group }),
+    [],
+  )
+  const handleAssignPermissions = useCallback(
+    (group: PermissionGroupItem) => setDialog({ type: 'permissions', group }),
+    [],
+  )
 
   const statusOptions: SelectOption[] = [
     { value: '', label: t('system.permissionGroup.allStatus') },
@@ -160,111 +100,29 @@ export function SystemPermissionGroupPage() {
     { value: 'DISABLED', label: t('common.status.disabled') },
   ]
 
-  const columns: ColumnDef<PermissionGroupItem>[] = [
-    {
-      id: 'name',
-      header: t('system.permissionGroup.columns.name'),
-      meta: { minWidth: 170 },
-      cell: ({ row }) => (
-        <span className="font-medium text-fg" title={row.original.name}>
-          {row.original.name}
-        </span>
-      ),
-    },
-    {
-      id: 'code',
-      header: t('system.permissionGroup.columns.code'),
-      meta: { minWidth: 160, cellClassName: 'font-mono text-xs text-fg-muted' },
-      cell: ({ row }) => (
-        <span className="block max-w-44 truncate" title={row.original.code}>
-          {row.original.code}
-        </span>
-      ),
-    },
-    {
-      id: 'status',
-      header: t('common.field.status'),
-      meta: { width: 90, align: 'center' },
-      cell: ({ row }) => {
-        const status = row.original.status
-        if (!can('system:permission-group:status')) {
-          return (
-            <StatusDot tone={status === 'ENABLED' ? 'success' : 'neutral'}>
-              {t(status === 'ENABLED' ? 'common.status.enabled' : 'common.status.disabled')}
-            </StatusDot>
-          )
-        }
-        return (
-          <Switch
-            checked={status === 'ENABLED'}
-            pending={pendingStatusId === row.original.id}
-            aria-label={t('common.field.status')}
-            onCheckedChange={(checked) =>
-              void handleStatusChange(row.original, checked ? 'ENABLED' : 'DISABLED')
-            }
-          />
-        )
-      },
-    },
-    {
-      id: 'remark',
-      header: t('common.field.remark'),
-      meta: { minWidth: 180 },
-      cell: ({ row }) => (
-        <span className="block max-w-60 truncate text-fg-muted" title={row.original.remark}>
-          {row.original.remark || t('common.none')}
-        </span>
-      ),
-    },
-    {
-      id: 'createTime',
-      header: t('common.field.createdAt'),
-      meta: { width: 180, cellClassName: 'text-xs whitespace-nowrap text-fg-muted tabular-nums' },
-      cell: ({ row }) => formatDateTime(row.original.createTime),
-    },
-    {
-      id: 'actions',
-      header: t('common.field.actions'),
-      meta: { width: 140, cellClassName: 'whitespace-nowrap' },
-      cell: ({ row }) => (
-        <RowActions
-          actions={[
-            {
-              key: 'edit',
-              label: t('system.permissionGroup.actions.edit'),
-              icon: <Pencil className="size-4" aria-hidden="true" />,
-              permission: 'system:permission-group:update',
-              disabled: deletingId === row.original.id,
-              onClick: () => {
-                setEditing(row.original)
-                setFormOpen(true)
-              },
-            },
-            {
-              key: 'assign-permissions',
-              label: t('system.permissionGroup.actions.assignPermissions'),
-              icon: <KeyRound className="size-4" aria-hidden="true" />,
-              permission: 'system:permission-group:bind-permission',
-              disabled: deletingId === row.original.id,
-              onClick: () => {
-                setPermissionTarget(row.original)
-                setPermissionOpen(true)
-              },
-            },
-            {
-              key: 'delete',
-              label: t('system.permissionGroup.actions.delete'),
-              icon: <Trash2 className="size-4" aria-hidden="true" />,
-              permission: 'system:permission-group:delete',
-              destructive: true,
-              disabled: deletingId === row.original.id,
-              onClick: () => void handleDelete(row.original),
-            },
-          ]}
-        />
-      ),
-    },
-  ]
+  const columns = useMemo(
+    () =>
+      createPermissionGroupColumns({
+        t,
+        can,
+        pendingStatusId,
+        deletingId,
+        onStatusChange: handleStatusChange,
+        onEdit: handleEdit,
+        onAssignPermissions: handleAssignPermissions,
+        onDelete: handleDelete,
+      }),
+    [
+      t,
+      can,
+      pendingStatusId,
+      deletingId,
+      handleStatusChange,
+      handleEdit,
+      handleAssignPermissions,
+      handleDelete,
+    ],
+  )
 
   return (
     <div>
@@ -273,13 +131,7 @@ export function SystemPermissionGroupPage() {
         actions={
           <>
             <Can permission="system:permission-group:create">
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setEditing(null)
-                  setFormOpen(true)
-                }}
-              >
+              <Button variant="primary" onClick={() => setDialog({ type: 'form', group: null })}>
                 <Plus className="size-4" aria-hidden="true" />
                 {t('system.permissionGroup.add')}
               </Button>
@@ -292,66 +144,48 @@ export function SystemPermissionGroupPage() {
           clearable
           leadingIcon={<Search className="size-4" aria-hidden="true" />}
           placeholder={t('system.permissionGroup.searchPlaceholder')}
-          value={filters.keyword}
-          onChange={(event) =>
-            setFilters((current) => ({ ...current, keyword: event.target.value }))
-          }
+          value={keywordFilter.value}
+          onChange={(event) => keywordFilter.setValue(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') handleSearch()
+            if (event.key === 'Enter') keywordFilter.submit()
           }}
-          onClear={() => {
-            const next = { ...filters, keyword: '' }
-            setFilters(next)
-            applyFilters(next)
-          }}
+          onClear={keywordFilter.clear}
         />
         <Select
           aria-label={t('common.field.status')}
           className="w-40"
-          value={filters.status}
-          onValueChange={(value) => {
-            const next = {
-              ...filters,
-              keyword: filters.keyword.trim(),
-              status: value as Status | '',
-            }
-            setFilters(next)
-            applyFilters(next)
-          }}
+          value={params.status}
+          onValueChange={(value) =>
+            updateParams({ status: normalizeStatus(value) }, { resetPage: true })
+          }
           options={statusOptions}
         />
       </ListToolbar>
 
-      <DataTable
-        columns={columns}
-        data={items}
-        loading={query.isFetching}
-        getRowId={(row) => row.id}
-        pagination={{
-          total,
-          page: params.page,
-          pageSize: params.pageSize,
-          onPageChange: (page) => updateParams({ page }),
-          onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
-        }}
-      />
+      {query.isError ? (
+        <QueryErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={items}
+          loading={query.isFetching}
+          getRowId={(row) => row.id}
+          pagination={{
+            total,
+            page: params.page,
+            pageSize: params.pageSize,
+            onPageChange: (page) => updateParams({ page }),
+            onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
+          }}
+        />
+      )}
 
-      <PermissionGroupFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        editing={editing}
-        onSaved={() => void queryClient.invalidateQueries({ queryKey: ['permission-groups'] })}
-      />
-
-      <PermissionDialog
-        open={permissionOpen}
-        onOpenChange={setPermissionOpen}
-        group={permissionTarget}
-        onSaved={() => {
-          void queryClient.invalidateQueries({ queryKey: ['permission-group-detail'] })
-          void queryClient.invalidateQueries({ queryKey: ['role-assignment'] })
-        }}
-      />
+      {dialog?.type === 'form' && (
+        <PermissionGroupFormDialog editing={dialog.group} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === 'permissions' && (
+        <PermissionDialog group={dialog.group} onClose={() => setDialog(null)} />
+      )}
     </div>
   )
 }

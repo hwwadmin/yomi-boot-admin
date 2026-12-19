@@ -6,5 +6,9 @@
   "notFound": {
     "message": "Sorry, the page you are looking for does not exist.",
     "backHome": "Back to home"
+  },
+  "routeError": {
+    "message": "Something went wrong while loading this page.",
+    "backHome": "Back to home"
   }
 }

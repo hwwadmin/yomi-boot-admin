@@ -1,39 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
-
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 
+import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { getProfile } from '@/features/auth/api'
+import { useProfile } from '@/features/auth'
 import { usePermissions } from '@/hooks/usePermissions'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { useAuthStore } from '@/stores/auth'
-
-type BootPhase = 'idle' | 'loading' | 'ready' | 'failed'
 
 export function AuthGuard() {
   const { t } = useTranslation()
   const location = useLocation()
   const token = useAuthStore((state) => state.token)
-  const userInfo = useAuthStore((state) => state.userInfo)
-  const setUserInfo = useAuthStore((state) => state.setUserInfo)
+  const resetAuth = useAuthStore((state) => state.reset)
+  const profileQuery = useProfile()
   const { canAccess } = usePermissions()
-  const [phase, setPhase] = useState<BootPhase>(() => (userInfo ? 'ready' : 'idle'))
-  const startedRef = useRef(false)
-
-  useEffect(() => {
-    if (!token || userInfo || startedRef.current) return
-    startedRef.current = true
-    setPhase('loading')
-    getProfile()
-      .then((profile) => {
-        setUserInfo(profile)
-        setPhase('ready')
-      })
-      .catch(() => {
-        setPhase(useAuthStore.getState().token ? 'failed' : 'idle')
-      })
-  }, [token, userInfo, setUserInfo])
 
   if (!token) {
     const fullPath = `${location.pathname}${location.search}`
@@ -46,12 +27,27 @@ export function AuthGuard() {
     )
   }
 
-  if (!userInfo) {
-    if (phase === 'failed') return <AdminLayout />
+  if (profileQuery.isPending) {
     return (
       <div className="flex h-full items-center justify-center gap-2 bg-bg">
         <Spinner />
         <span className="text-sm text-fg-muted">{t('common.loading')}</span>
+      </div>
+    )
+  }
+
+  if (profileQuery.isError) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 bg-bg px-4 text-center">
+        <p className="text-sm text-fg-muted">{t('auth.profileLoadFailed')}</p>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" onClick={() => void profileQuery.refetch()}>
+            {t('common.action.retry')}
+          </Button>
+          <Button variant="ghost" onClick={resetAuth}>
+            {t('layout.menu.logout')}
+          </Button>
+        </div>
       </div>
     )
   }

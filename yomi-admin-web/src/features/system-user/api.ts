@@ -11,22 +11,13 @@ import type {
 } from '@/api/types'
 
 /** 分页查询用户 */
-export function getUserPage(params: UserQuery) {
-  return requestPage<UserItem>({ url: '/system/user', method: 'GET', params: { ...params } })
-}
-
-/** 查询全部用户（用于前端筛选与分页） */
-export async function getAllUsers(): Promise<UserItem[]> {
-  const pageSize = 100
-  const first = await getUserPage({ page: 1, pageSize, keyword: '' })
-  const total = first.total ?? 0
-  const items = [...(first.items ?? [])]
-  const pageCount = Math.ceil(total / pageSize)
-  for (let page = 2; page <= pageCount; page += 1) {
-    const next = await getUserPage({ page, pageSize, keyword: '' })
-    items.push(...(next.items ?? []))
-  }
-  return items
+export function getUserPage(params: UserQuery, signal?: AbortSignal) {
+  return requestPage<UserItem>({
+    url: '/system/user',
+    method: 'GET',
+    params: { ...params },
+    signal,
+  })
 }
 
 /** 创建用户 */
@@ -55,11 +46,15 @@ export function resetUserPassword(data: ResetPasswordPayload) {
 }
 
 /** 查询用户在线会话 */
-export async function getUserSessions(userId: string): Promise<UserSessionItem[]> {
+export async function getUserSessions(
+  userId: string,
+  signal?: AbortSignal,
+): Promise<UserSessionItem[]> {
   const sessions = await request<UserSessionItem[] | null>({
     url: '/system/user/session',
     method: 'GET',
     params: { userId },
+    signal,
   })
   return sessions ?? []
 }
@@ -83,11 +78,12 @@ export function revokeUserSessions(userId: string) {
 }
 
 /** 查询用户角色绑定 */
-export async function getUserRoles(userId: string): Promise<UserRoleBinding> {
+export async function getUserRoles(userId: string, signal?: AbortSignal): Promise<UserRoleBinding> {
   const binding = await request<UserRoleBinding>({
     url: '/system/user/role',
     method: 'GET',
     params: { userId },
+    signal,
   })
   return {
     roles: binding.roles ?? [],

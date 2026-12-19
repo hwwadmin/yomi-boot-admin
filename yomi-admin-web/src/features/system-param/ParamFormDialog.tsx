@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { FormField } from '@/components/admin/form-field'
 import { Button } from '@/components/ui/button'
@@ -11,134 +10,50 @@ import { Input, Textarea } from '@/components/ui/input'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 import { createParam, updateParam } from '@/features/system-param/api'
+import { createParamSchema, type ParamForm } from '@/features/system-param/schema'
 import { PARAM_VALUE_TYPES, PARAM_VALUE_TYPE_KEYS } from '@/features/system-param/constants'
+import { useApiMutation } from '@/hooks/useApiMutation'
 import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
-import { toast } from '@/lib/toast'
+import { queryKeys } from '@/lib/queryKeys'
 import type { ParamItem, ParamValueType } from '@/api/types'
 
-const INT64_MAX = 2n ** 63n - 1n
-const INT64_MIN = -(2n ** 63n)
-
 export interface ParamFormDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   editing: ParamItem | null
-  onSaved: () => void
+  onClose: () => void
 }
 
-export function ParamFormDialog({ open, onOpenChange, editing, onSaved }: ParamFormDialogProps) {
+export function ParamFormDialog({ editing, onClose }: ParamFormDialogProps) {
   const { t } = useTranslation()
   const idPrefix = useId()
   const idempotency = useIdempotencyKey()
+  const submittingRef = useRef(false)
   const isEdit = editing !== null
 
-  const schema = useMemo(
-    () =>
-      z
-        .object({
-          name: z
-            .string()
-            .trim()
-            .min(1, t('system.param.validation.nameRequired'))
-            .max(64, t('validation.tooLong')),
-          key: z
-            .string()
-            .trim()
-            .min(1, t('system.param.validation.keyRequired'))
-            .max(128, t('validation.tooLong'))
-            .regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/, t('validation.paramKeyPattern')),
-          valueType: z.enum(PARAM_VALUE_TYPES),
-          value: z.string(),
-          remark: z.string().max(255, t('validation.tooLong')),
-        })
-        .superRefine((values, ctx) => {
-          const raw = values.value
-          if ([...raw].length > 2048) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['value'],
-              message: t('validation.param.stringMax'),
-            })
-            return
-          }
-          if (values.valueType === 'BOOL') {
-            if (raw !== 'true' && raw !== 'false') {
-              ctx.addIssue({
-                code: 'custom',
-                path: ['value'],
-                message: t('validation.param.bool'),
-              })
-            }
-            return
-          }
-          if (values.valueType === 'INT') {
-            if (!/^-?\d+$/.test(raw)) {
-              ctx.addIssue({
-                code: 'custom',
-                path: ['value'],
-                message: t('validation.param.int'),
-              })
-              return
-            }
-            const parsed = BigInt(raw)
-            if (parsed < INT64_MIN || parsed > INT64_MAX) {
-              ctx.addIssue({
-                code: 'custom',
-                path: ['value'],
-                message: t('validation.param.intRange'),
-              })
-            }
-            return
-          }
-          if (values.valueType === 'JSON') {
-            try {
-              JSON.parse(raw)
-            } catch {
-              ctx.addIssue({
-                code: 'custom',
-                path: ['value'],
-                message: t('validation.param.json'),
-              })
-            }
-          }
-        }),
-    [t],
-  )
-
-  type ParamForm = z.infer<typeof schema>
+  const schema = useMemo(() => createParamSchema(t), [t])
 
   const {
     register,
     handleSubmit,
-    reset,
     setValue,
     clearErrors,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ParamForm>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', key: '', valueType: 'STRING', value: '', remark: '' },
+    defaultValues: editing
+      ? {
+          name: editing.name,
+          key: editing.key,
+          valueType: editing.valueType,
+          value: editing.value,
+          remark: editing.remark,
+        }
+      : { name: '', key: '', valueType: 'STRING', value: '', remark: '' },
     mode: 'onTouched',
   })
 
   const valueType = watch('valueType')
   const value = watch('value')
-
-  useEffect(() => {
-    if (!open) return
-    idempotency.reset()
-    reset(
-      editing
-        ? {
-            name: editing.name,
-            key: editing.key,
-            valueType: editing.valueType,
-            value: editing.value,
-            remark: editing.remark,
-          }
-        : { name: '', key: '', valueType: 'STRING', value: '', remark: '' },
-    )
-  }, [open, editing, reset, idempotency])
 
   function handleValueTypeChange(next: string) {
     const nextType = next as ParamValueType
@@ -149,56 +64,70 @@ export function ParamFormDialog({ open, onOpenChange, editing, onSaved }: ParamF
     }
   }
 
-  const onSubmit = handleSubmit(async (values) => {
-    try {
+  const saveMutation = useApiMutation({
+    mutationFn: (values: ParamForm) => {
       if (editing) {
-        await updateParam({
+        return updateParam({
           id: editing.id,
           value: values.value,
           name: values.name.trim(),
           remark: values.remark.trim(),
         })
-        toast.success(t('system.param.saveSuccess'))
-      } else {
-        await createParam(
-          {
-            key: values.key.trim(),
-            value: values.value,
-            valueType: values.valueType,
-            name: values.name.trim(),
-            remark: values.remark.trim(),
-          },
-          idempotency.get(),
-        )
-        idempotency.clear()
-        toast.success(t('system.param.createSuccess'))
       }
-      onOpenChange(false)
-      onSaved()
-    } catch {
-      // 失败保留弹窗内容与幂等键
-    }
+      return createParam(
+        {
+          key: values.key.trim(),
+          value: values.value,
+          valueType: values.valueType,
+          name: values.name.trim(),
+          remark: values.remark.trim(),
+        },
+        idempotency.get(),
+      )
+    },
+    successMessage: t(isEdit ? 'system.param.saveSuccess' : 'system.param.createSuccess'),
+    invalidateKeys: [queryKeys.params.root],
+    onSuccess: () => {
+      idempotency.clear()
+      onClose()
+    },
+  })
+
+  const onSubmit = handleSubmit((values) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    saveMutation.mutate(values, {
+      onSettled: () => {
+        submittingRef.current = false
+      },
+    })
   })
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t(isEdit ? 'system.param.dialog.editTitle' : 'system.param.dialog.createTitle')}
       size="xl"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={isSubmitting} onClick={() => void onSubmit()}>
+          <Button
+            variant="primary"
+            loading={saveMutation.isPending}
+            onClick={() => void onSubmit()}
+          >
             {t('common.action.confirm')}
           </Button>
         </>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden />
+        <input type="submit" hidden disabled={saveMutation.isPending} />
         <FormField
           label={t('system.param.dialog.name')}
           htmlFor={`${idPrefix}-name`}

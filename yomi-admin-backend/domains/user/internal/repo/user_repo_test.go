@@ -53,7 +53,7 @@ func TestUserRepoCRUD(t *testing.T) {
 		t.Fatalf("密码哈希不匹配: %s", cred.PasswordHash)
 	}
 
-	items, total, err := repo.Page(ctx, "adm", 1, 10)
+	items, total, err := repo.Page(ctx, "adm", "", nil, 1, 10)
 	if err != nil {
 		t.Fatalf("分页查询失败: %v", err)
 	}
@@ -72,6 +72,19 @@ func TestUserRepoCRUD(t *testing.T) {
 	}
 	if updated.Nickname != "新昵称" || updated.Status != enums.UserStatusDisabled {
 		t.Fatalf("更新未生效: %+v", updated)
+	}
+
+	if _, total, err := repo.Page(ctx, "", enums.UserStatusEnabled, nil, 1, 10); err != nil || total != 0 {
+		t.Fatalf("启用状态过滤不符: total=%d err=%v", total, err)
+	}
+	if items, total, err := repo.Page(ctx, "", enums.UserStatusDisabled, nil, 1, 10); err != nil || total != 1 || len(items) != 1 {
+		t.Fatalf("停用状态过滤不符: total=%d items=%d err=%v", total, len(items), err)
+	}
+	if _, total, err := repo.Page(ctx, "", "", []int64{user.ID}, 1, 10); err != nil || total != 1 {
+		t.Fatalf("用户 ID 过滤不符: total=%d err=%v", total, err)
+	}
+	if _, total, err := repo.Page(ctx, "", "", []int64{user.ID + 1}, 1, 10); err != nil || total != 0 {
+		t.Fatalf("不匹配用户 ID 应为空: total=%d err=%v", total, err)
 	}
 
 	duplicate := &entity.User{ID: 100000000000000002, Username: "admin", Nickname: "重复", Status: enums.UserStatusEnabled}

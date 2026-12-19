@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -12,25 +12,23 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { createUser, updateUser } from '@/features/system-user/api'
+import { useApiMutation } from '@/hooks/useApiMutation'
 import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
-import { toast } from '@/lib/toast'
+import { queryKeys } from '@/lib/queryKeys'
+import { EMAIL_PATTERN, PHONE_PATTERN } from '@/lib/validation'
 import type { UserItem } from '@/api/types'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_PATTERN = /^1\d{10}$/
-
 export interface UserFormDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   editing: UserItem | null
-  onSaved: () => void
+  onClose: () => void
 }
 
-export function UserFormDialog({ open, onOpenChange, editing, onSaved }: UserFormDialogProps) {
+export function UserFormDialog({ editing, onClose }: UserFormDialogProps) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const idPrefix = useId()
   const idempotency = useIdempotencyKey()
+  const submittingRef = useRef(false)
   const isEdit = editing !== null
 
   const schema = useMemo(
@@ -71,48 +69,65 @@ export function UserFormDialog({ open, onOpenChange, editing, onSaved }: UserFor
   const {
     register,
     handleSubmit,
-    reset,
     watch,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<UserForm>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      username: '',
-      password: '',
-      nickname: '',
-      email: '',
-      phone: '',
-      status: 'ENABLED',
-    },
+    defaultValues: editing
+      ? {
+          username: editing.username,
+          password: '',
+          nickname: editing.nickname,
+          email: editing.email,
+          phone: editing.phone,
+          status: editing.status,
+        }
+      : {
+          username: '',
+          password: '',
+          nickname: '',
+          email: '',
+          phone: '',
+          status: 'ENABLED',
+        },
     mode: 'onTouched',
   })
 
-  useEffect(() => {
-    if (!open) return
-    idempotency.reset()
-    reset(
-      editing
-        ? {
-            username: editing.username,
-            password: '',
-            nickname: editing.nickname,
-            email: editing.email,
-            phone: editing.phone,
-            status: editing.status,
-          }
-        : {
-            username: '',
-            password: '',
-            nickname: '',
-            email: '',
-            phone: '',
-            status: 'ENABLED',
-          },
-    )
-  }, [open, editing, reset, idempotency])
+  const saveMutation = useApiMutation({
+    mutationFn: (values: UserForm) => {
+      if (editing) {
+        return updateUser({
+          id: editing.id,
+          nickname: values.nickname.trim(),
+          email: values.email.trim(),
+          phone: values.phone.trim(),
+          status: values.status,
+        })
+      }
+      return createUser(
+        {
+          username: values.username.trim(),
+          password: values.password,
+          nickname: values.nickname.trim(),
+          email: values.email.trim(),
+          phone: values.phone.trim(),
+          status: values.status,
+        },
+        idempotency.get(),
+      )
+    },
+    successMessage: t(isEdit ? 'system.user.saveSuccess' : 'system.user.createSuccess'),
+    invalidateKeys: [queryKeys.users.root, queryKeys.auth.profileRoot],
+    onSuccess: () => {
+      idempotency.clear()
+      onClose()
+    },
+  })
 
   const onSubmit = handleSubmit(async (values) => {
+    if (submittingRef.current || saveMutation.isPending) return
+    submittingRef.current = true
     if (editing && values.status !== editing.status) {
       const disabling = values.status === 'DISABLED'
       const confirmed = await confirm({
@@ -128,60 +143,43 @@ export function UserFormDialog({ open, onOpenChange, editing, onSaved }: UserFor
           { name: values.nickname.trim() },
         ),
       })
-      if (!confirmed) return
-    }
-
-    try {
-      if (editing) {
-        await updateUser({
-          id: editing.id,
-          nickname: values.nickname.trim(),
-          email: values.email.trim(),
-          phone: values.phone.trim(),
-          status: values.status,
-        })
-        toast.success(t('system.user.saveSuccess'))
-      } else {
-        await createUser(
-          {
-            username: values.username.trim(),
-            password: values.password,
-            nickname: values.nickname.trim(),
-            email: values.email.trim(),
-            phone: values.phone.trim(),
-            status: values.status,
-          },
-          idempotency.get(),
-        )
-        idempotency.clear()
-        toast.success(t('system.user.createSuccess'))
+      if (!confirmed) {
+        submittingRef.current = false
+        return
       }
-      onOpenChange(false)
-      onSaved()
-    } catch {
-      // 失败保留弹窗内容与幂等键
     }
+    saveMutation.mutate(values, {
+      onSettled: () => {
+        submittingRef.current = false
+      },
+    })
   })
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t(isEdit ? 'system.user.dialog.editTitle' : 'system.user.dialog.createTitle')}
       size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={isSubmitting} onClick={() => void onSubmit()}>
+          <Button
+            variant="primary"
+            loading={saveMutation.isPending}
+            onClick={() => void onSubmit()}
+          >
             {t('common.action.confirm')}
           </Button>
         </>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden />
+        <input type="submit" hidden disabled={saveMutation.isPending} />
         <FormField
           label={t('common.field.username')}
           htmlFor={`${idPrefix}-username`}

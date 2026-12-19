@@ -1,4 +1,4 @@
-import type { components } from './schema'
+import type { components, operations } from './schema'
 
 export type Schemas = components['schemas']
 
@@ -57,46 +57,17 @@ export interface PageQuery {
   pageSize: number
 }
 
-export interface UserQuery extends PageQuery {
-  keyword?: string
-}
+type OperationQuery<T extends keyof operations> = NonNullable<
+  operations[T]['parameters'] extends { query?: infer Q } ? Q : never
+>
 
-export interface RoleQuery extends PageQuery {
-  keyword?: string
-  status?: Status | ''
-}
+type ListQuery<T extends keyof operations> = PageQuery &
+  Omit<OperationQuery<T>, 'page' | 'pageSize'>
 
-export interface PermissionQuery extends PageQuery {
-  keyword?: string
-  type?: PermissionType | ''
-  status?: Status | ''
-}
-
-export interface PermissionGroupQuery extends PageQuery {
-  keyword?: string
-  status?: Status | ''
-}
-
-export interface ParamQuery extends PageQuery {
-  keyword?: string
-  valueType?: ParamValueType | ''
-  status?: Status | ''
-}
-
-export interface AuditLogQuery extends PageQuery {
-  keyword?: string
-  eventCode?: string
-  phase?: AuditLogPhase | ''
-  result?: AuditLogResult | ''
-  auditId?: string
-  startTime?: number
-  endTime?: number
-}
-
-export interface HttpRecordQuery extends PageQuery {
-  keyword?: string
-  method?: string
-  statusClass?: string
-  startTime?: number
-  endTime?: number
-}
+export type UserQuery = ListQuery<'pageUsers'>
+export type RoleQuery = ListQuery<'pageRoles'>
+export type PermissionQuery = ListQuery<'pagePermissions'>
+export type PermissionGroupQuery = ListQuery<'pagePermissionGroups'>
+export type ParamQuery = ListQuery<'pageParams'>
+export type AuditLogQuery = ListQuery<'pageAuditLogs'>
+export type HttpRecordQuery = ListQuery<'pageHttpRecords'>

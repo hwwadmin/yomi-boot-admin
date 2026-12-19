@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, KeyRound, LockKeyhole, UserRound } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 
 import logoUrl from '@/assets/logo.png'
@@ -12,6 +13,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { getCaptcha, getLoginConfig, login as loginApi } from '@/features/auth/api'
+import { profileQueryKey } from '@/features/auth/queries'
+import { queryKeys } from '@/lib/queryKeys'
 import { toast } from '@/lib/toast'
 import { useAuthStore } from '@/stores/auth'
 
@@ -29,13 +32,27 @@ export function LoginPage() {
     [searchParams],
   )
   const token = useAuthStore((state) => state.token)
-  const setSession = useAuthStore((state) => state.setSession)
-
-  const [captchaRequired, setCaptchaRequired] = useState(true)
-  const [captcha, setCaptcha] = useState<{ id: string; image: string } | null>(null)
-  const [captchaLoading, setCaptchaLoading] = useState(false)
+  const setToken = useAuthStore((state) => state.setToken)
+  const queryClient = useQueryClient()
   const [captchaStale, setCaptchaStale] = useState(false)
-  const captchaLoadingRef = useRef(false)
+
+  const configQuery = useQuery({
+    queryKey: queryKeys.auth.config,
+    queryFn: ({ signal }) => getLoginConfig(signal),
+    staleTime: Infinity,
+    retry: false,
+  })
+  const captchaRequired = configQuery.data?.captchaRequired ?? true
+  const captchaQuery = useQuery({
+    queryKey: queryKeys.auth.captcha,
+    queryFn: ({ signal }) => getCaptcha({ signal }),
+    enabled: captchaRequired,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+  const captcha = captchaQuery.data ?? null
+  const captchaLoading = captchaQuery.isFetching
 
   const schema = useMemo(
     () =>
@@ -55,70 +72,42 @@ export function LoginPage() {
     register,
     handleSubmit,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(schema),
     defaultValues: { username: '', password: '', captchaCode: '' },
     mode: 'onTouched',
   })
 
-  const refreshCaptcha = useCallback(async (silent = false) => {
-    if (captchaLoadingRef.current) return
-    captchaLoadingRef.current = true
-    setCaptchaLoading(true)
-    try {
-      const challenge = await getCaptcha({ silent })
-      setCaptcha({ id: challenge.id, image: challenge.image })
-      setCaptchaStale(false)
-    } catch {
-      // 失败提示由请求层统一处理，保留当前图片
-    } finally {
-      captchaLoadingRef.current = false
-      setCaptchaLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const config = await getLoginConfig()
-        if (cancelled) return
-        setCaptchaRequired(config.captchaRequired)
-        if (config.captchaRequired) await refreshCaptcha()
-      } catch {
-        if (cancelled) return
-        setCaptchaRequired(true)
-        await refreshCaptcha()
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [refreshCaptcha])
-
-  useEffect(() => {
-    if (token) navigate(redirectTarget, { replace: true })
-  }, [token, navigate, redirectTarget])
-
-  const onSubmit = handleSubmit(async (values) => {
-    const requireCaptcha = captchaRequired
-    try {
-      const result = await loginApi({
-        username: values.username.trim(),
-        password: values.password,
-        captchaId: requireCaptcha ? (captcha?.id ?? '') : '',
-        captchaCode: requireCaptcha ? values.captchaCode.trim() : '',
-      })
-      setSession(result.token, result.user)
+  const loginMutation = useMutation({
+    mutationFn: loginApi,
+    onSuccess: (result) => {
+      setToken(result.token)
+      queryClient.setQueryData(profileQueryKey(result.token), result.user)
       toast.success(t('auth.success'))
       navigate(redirectTarget, { replace: true })
-    } catch {
+    },
+    onError: () => {
       setValue('captchaCode', '')
       setCaptchaStale(true)
-      if (requireCaptcha) await refreshCaptcha(true)
-    }
+    },
   })
+
+  const onSubmit = handleSubmit((values) => {
+    loginMutation.mutate({
+      username: values.username.trim(),
+      password: values.password,
+      captchaId: captchaRequired ? (captcha?.id ?? '') : '',
+      captchaCode: captchaRequired ? values.captchaCode.trim() : '',
+    })
+  })
+
+  function refreshCaptcha() {
+    setCaptchaStale(false)
+    void captchaQuery.refetch()
+  }
+
+  if (token) return <Navigate to={redirectTarget} replace />
 
   const showMockTip = import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true'
   const inputClassName = 'rounded-xl'
@@ -209,7 +198,7 @@ export function LoginPage() {
                     aria-label={t('auth.captchaRefreshTitle')}
                     title={t('auth.captchaRefreshTitle')}
                     className="relative flex h-10 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-muted text-xs text-fg-subtle transition-colors hover:border-border-strong disabled:cursor-wait"
-                    onClick={() => void refreshCaptcha()}
+                    onClick={refreshCaptcha}
                   >
                     {captcha ? (
                       <img
@@ -238,11 +227,11 @@ export function LoginPage() {
               type="submit"
               variant="primary"
               size="lg"
-              loading={isSubmitting}
+              loading={loginMutation.isPending}
               className="mt-2 w-full rounded-xl"
             >
               {t('auth.submit')}
-              {!isSubmitting && <ArrowRight className="size-4" aria-hidden="true" />}
+              {!loginMutation.isPending && <ArrowRight className="size-4" aria-hidden="true" />}
             </Button>
           </form>
 

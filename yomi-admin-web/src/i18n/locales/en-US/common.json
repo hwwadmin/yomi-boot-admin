@@ -8,7 +8,8 @@
     "confirm": "OK",
     "close": "Close",
     "clear": "Clear",
-    "apply": "Apply"
+    "apply": "Apply",
+    "retry": "Retry"
   },
   "status": {
     "enabled": "Enabled",
@@ -35,6 +36,8 @@
   "confirmTitle": "Please confirm",
   "loading": "Loading",
   "empty": "No data",
+  "loadFailed": "Failed to load",
+  "loadFailedHint": "Failed to load data. Please try again or check your connection.",
   "none": "-",
   "unit": {
     "ms": "ms"

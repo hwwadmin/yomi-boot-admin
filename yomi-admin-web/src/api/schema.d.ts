@@ -1630,6 +1630,10 @@ export interface operations {
                 pageSize?: components["parameters"]["PageSize"];
                 /** @description 模糊匹配关键字 */
                 keyword?: components["parameters"]["Keyword"];
+                /** @description 按账号状态过滤，缺省查全部 */
+                status?: components["schemas"]["Status"];
+                /** @description 按已绑角色 ID 过滤，缺省查全部 */
+                roleId?: string;
             };
             header?: never;
             path?: never;

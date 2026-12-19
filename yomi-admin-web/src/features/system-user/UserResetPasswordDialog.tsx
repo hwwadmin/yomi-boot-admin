@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -9,22 +9,18 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { PasswordInput } from '@/components/ui/password-input'
 import { resetUserPassword } from '@/features/system-user/api'
-import { toast } from '@/lib/toast'
+import { useApiMutation } from '@/hooks/useApiMutation'
 import type { UserItem } from '@/api/types'
 
 export interface UserResetPasswordDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  target: UserItem | null
+  target: UserItem
+  onClose: () => void
 }
 
-export function UserResetPasswordDialog({
-  open,
-  onOpenChange,
-  target,
-}: UserResetPasswordDialogProps) {
+export function UserResetPasswordDialog({ target, onClose }: UserResetPasswordDialogProps) {
   const { t } = useTranslation()
   const idPrefix = useId()
+  const submittingRef = useRef(false)
 
   const schema = useMemo(
     () =>
@@ -43,53 +39,59 @@ export function UserResetPasswordDialog({
   const {
     register,
     handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ResetPasswordForm>({
     resolver: zodResolver(schema),
     defaultValues: { newPassword: '' },
     mode: 'onTouched',
   })
 
-  useEffect(() => {
-    if (!open) return
-    reset({ newPassword: '' })
-  }, [open, target?.id, reset])
+  const resetMutation = useApiMutation({
+    mutationFn: (values: ResetPasswordForm) =>
+      resetUserPassword({ id: target.id, newPassword: values.newPassword }),
+    successMessage: t('system.user.resetPassword.success'),
+    onSuccess: onClose,
+  })
 
-  const onSubmit = handleSubmit(async (values) => {
-    if (!target) return
-    try {
-      await resetUserPassword({ id: target.id, newPassword: values.newPassword })
-      toast.success(t('system.user.resetPassword.success'))
-      onOpenChange(false)
-    } catch {
-      // 失败保留弹窗内容
-    }
+  const onSubmit = handleSubmit((values) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    resetMutation.mutate(values, {
+      onSettled: () => {
+        submittingRef.current = false
+      },
+    })
   })
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t('system.user.resetPassword.title')}
       size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={isSubmitting} onClick={() => void onSubmit()}>
+          <Button
+            variant="primary"
+            loading={resetMutation.isPending}
+            onClick={() => void onSubmit()}
+          >
             {t('common.action.confirm')}
           </Button>
         </>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden />
+        <input type="submit" hidden disabled={resetMutation.isPending} />
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
           <span className="text-fg-muted">{t('system.user.resetPassword.userLabel')}</span>
-          <span className="truncate font-medium text-fg">{target?.nickname}</span>
-          <span className="truncate font-mono text-xs text-fg-subtle">@{target?.username}</span>
+          <span className="truncate font-medium text-fg">{target.nickname}</span>
+          <span className="truncate font-mono text-xs text-fg-subtle">@{target.username}</span>
         </div>
         <FormField
           label={t('system.user.resetPassword.newPassword')}

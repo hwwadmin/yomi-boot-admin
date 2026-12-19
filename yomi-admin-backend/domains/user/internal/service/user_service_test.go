@@ -70,12 +70,25 @@ func (r *fakeUserRepo) ExistsByUsername(_ context.Context, username string) (boo
 	return ok, nil
 }
 
-func (r *fakeUserRepo) Page(_ context.Context, keyword string, page, pageSize int) ([]*entity.User, int64, error) {
+func (r *fakeUserRepo) Page(_ context.Context, keyword string, status enums.UserStatus, userIDs []int64, page, pageSize int) ([]*entity.User, int64, error) {
+	allowed := make(map[int64]struct{}, len(userIDs))
+	for _, id := range userIDs {
+		allowed[id] = struct{}{}
+	}
 	items := make([]*entity.User, 0, len(r.users))
 	for _, user := range r.users {
-		if keyword == "" || strings.Contains(user.Username, keyword) {
-			items = append(items, user)
+		if keyword != "" && !strings.Contains(user.Username, keyword) {
+			continue
 		}
+		if status != "" && user.Status != status {
+			continue
+		}
+		if len(allowed) > 0 {
+			if _, ok := allowed[user.ID]; !ok {
+				continue
+			}
+		}
+		items = append(items, user)
 	}
 	start := (page - 1) * pageSize
 	if start >= len(items) {

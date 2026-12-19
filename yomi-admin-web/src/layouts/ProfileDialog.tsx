@@ -1,31 +1,30 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
-import { useEffect, useMemo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { FormField } from '@/components/admin/form-field'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { FormField } from '@/components/admin/form-field'
-import { updateProfile } from '@/features/auth/api'
-import { toast } from '@/lib/toast'
+import { profileQueryKey, updateProfile, useProfile } from '@/features/auth'
+import { EMAIL_PATTERN, PHONE_PATTERN } from '@/lib/validation'
+import { useApiMutation } from '@/hooks/useApiMutation'
 import { useAuthStore } from '@/stores/auth'
 
 export interface ProfileDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_PATTERN = /^1\d{10}$/
-
-export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
+export function ProfileDialog({ onClose }: ProfileDialogProps) {
   const { t } = useTranslation()
-  const userInfo = useAuthStore((state) => state.userInfo)
-  const setUserInfo = useAuthStore((state) => state.setUserInfo)
+  const token = useAuthStore((state) => state.token)
+  const queryClient = useQueryClient()
+  const userInfo = useProfile().data
+  const submittingRef = useRef(false)
 
   const schema = useMemo(
     () =>
@@ -52,58 +51,59 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
   const {
     register,
     handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ProfileForm>({
     resolver: zodResolver(schema),
-    defaultValues: { nickname: '', email: '', phone: '' },
-    mode: 'onTouched',
-  })
-
-  useEffect(() => {
-    if (!open) return
-    reset({
+    defaultValues: {
       nickname: userInfo?.nickname ?? '',
       email: userInfo?.email ?? '',
       phone: userInfo?.phone ?? '',
-    })
-  }, [open, userInfo, reset])
+    },
+    mode: 'onTouched',
+  })
 
-  const mutation = useMutation({
+  const mutation = useApiMutation({
     mutationFn: updateProfile,
+    successMessage: t('layout.profile.success'),
     onSuccess: (data) => {
-      setUserInfo(data)
-      toast.success(t('layout.profile.success'))
-      onOpenChange(false)
+      if (token) queryClient.setQueryData(profileQueryKey(token), data)
+      onClose()
     },
   })
 
-  const onSubmit = handleSubmit(async (values) => {
-    await mutation.mutateAsync({
-      nickname: values.nickname.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-    })
+  const onSubmit = handleSubmit((values) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    mutation.mutate(
+      {
+        nickname: values.nickname.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
+      },
+      {
+        onSettled: () => {
+          submittingRef.current = false
+        },
+      },
+    )
   })
 
   const roles = userInfo?.roles ?? []
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t('layout.profile.title')}
       size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button
-            variant="primary"
-            loading={isSubmitting || mutation.isPending}
-            onClick={() => void onSubmit()}
-          >
+          <Button variant="primary" loading={mutation.isPending} onClick={() => void onSubmit()}>
             {t('common.action.save')}
           </Button>
         </>
@@ -125,7 +125,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       </div>
 
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden />
+        <input type="submit" hidden disabled={mutation.isPending} />
         <FormField
           label={t('common.field.nickname')}
           htmlFor="profile-nickname"

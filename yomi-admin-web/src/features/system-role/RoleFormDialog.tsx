@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -9,21 +9,21 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Input, Textarea } from '@/components/ui/input'
 import { createRole, updateRole } from '@/features/system-role/api'
+import { useApiMutation } from '@/hooks/useApiMutation'
 import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
-import { toast } from '@/lib/toast'
+import { queryKeys } from '@/lib/queryKeys'
 import type { RoleItem } from '@/api/types'
 
 export interface RoleFormDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   editing: RoleItem | null
-  onSaved: () => void
+  onClose: () => void
 }
 
-export function RoleFormDialog({ open, onOpenChange, editing, onSaved }: RoleFormDialogProps) {
+export function RoleFormDialog({ editing, onClose }: RoleFormDialogProps) {
   const { t } = useTranslation()
   const idPrefix = useId()
   const idempotency = useIdempotencyKey()
+  const submittingRef = useRef(false)
   const isEdit = editing !== null
 
   const schema = useMemo(
@@ -50,71 +50,76 @@ export function RoleFormDialog({ open, onOpenChange, editing, onSaved }: RoleFor
   const {
     register,
     handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<RoleForm>({
     resolver: zodResolver(schema),
-    defaultValues: { code: '', name: '', remark: '' },
+    defaultValues: editing
+      ? { code: editing.code, name: editing.name, remark: editing.remark }
+      : { code: '', name: '', remark: '' },
     mode: 'onTouched',
   })
 
-  useEffect(() => {
-    if (!open) return
-    idempotency.reset()
-    reset(
-      editing
-        ? { code: editing.code, name: editing.name, remark: editing.remark }
-        : { code: '', name: '', remark: '' },
-    )
-  }, [open, editing, reset, idempotency])
-
-  const onSubmit = handleSubmit(async (values) => {
-    try {
+  const saveMutation = useApiMutation({
+    mutationFn: (values: RoleForm) => {
       if (editing) {
-        await updateRole({
+        return updateRole({
           id: editing.id,
           name: values.name.trim(),
           remark: values.remark.trim(),
         })
-        toast.success(t('system.role.saveSuccess'))
-      } else {
-        await createRole(
-          {
-            code: values.code.trim(),
-            name: values.name.trim(),
-            remark: values.remark.trim(),
-          },
-          idempotency.get(),
-        )
-        idempotency.clear()
-        toast.success(t('system.role.createSuccess'))
       }
-      onOpenChange(false)
-      onSaved()
-    } catch {
-      // 失败保留弹窗内容与幂等键
-    }
+      return createRole(
+        {
+          code: values.code.trim(),
+          name: values.name.trim(),
+          remark: values.remark.trim(),
+        },
+        idempotency.get(),
+      )
+    },
+    successMessage: t(isEdit ? 'system.role.saveSuccess' : 'system.role.createSuccess'),
+    invalidateKeys: [queryKeys.roles.root, queryKeys.auth.profileRoot],
+    onSuccess: () => {
+      idempotency.clear()
+      onClose()
+    },
+  })
+
+  const onSubmit = handleSubmit((values) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    saveMutation.mutate(values, {
+      onSettled: () => {
+        submittingRef.current = false
+      },
+    })
   })
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t(isEdit ? 'system.role.dialog.editTitle' : 'system.role.dialog.createTitle')}
       size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={isSubmitting} onClick={() => void onSubmit()}>
+          <Button
+            variant="primary"
+            loading={saveMutation.isPending}
+            onClick={() => void onSubmit()}
+          >
             {t('common.action.confirm')}
           </Button>
         </>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden />
+        <input type="submit" hidden disabled={saveMutation.isPending} />
         <FormField
           label={t('system.role.dialog.code')}
           htmlFor={`${idPrefix}-code`}

@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -10,22 +9,21 @@ import { FormField } from '@/components/admin/form-field'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { PasswordInput } from '@/components/ui/password-input'
-import { changePassword } from '@/features/auth/api'
-import { newIdempotencyKey } from '@/lib/idempotency'
-import { toast } from '@/lib/toast'
+import { changePassword } from '@/features/auth'
+import { useApiMutation } from '@/hooks/useApiMutation'
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
 import { useAuthStore } from '@/stores/auth'
 
 export interface ChangePasswordDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
 }
 
-export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialogProps) {
+export function ChangePasswordDialog({ onClose }: ChangePasswordDialogProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const resetAuth = useAuthStore((state) => state.reset)
-  const keyRef = useRef('')
+  const idempotency = useIdempotencyKey()
+  const submittingRef = useRef(false)
 
   const schema = useMemo(
     () =>
@@ -51,57 +49,63 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
   const {
     register,
     handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ChangePasswordForm>({
     resolver: zodResolver(schema),
     defaultValues: { oldPassword: '', newPassword: '', confirmPassword: '' },
     mode: 'onTouched',
   })
 
-  useEffect(() => {
-    if (!open) return
-    reset({ oldPassword: '', newPassword: '', confirmPassword: '' })
-    keyRef.current = ''
-  }, [open, reset])
-
-  const onSubmit = handleSubmit(async (values) => {
-    if (!keyRef.current) keyRef.current = newIdempotencyKey()
-    try {
-      await changePassword(
+  const changeMutation = useApiMutation({
+    mutationFn: (values: ChangePasswordForm) =>
+      changePassword(
         { oldPassword: values.oldPassword, newPassword: values.newPassword },
-        keyRef.current,
-      )
-      keyRef.current = ''
-      toast.success(t('layout.changePassword.success'))
-      onOpenChange(false)
+        idempotency.get(),
+      ),
+    successMessage: t('layout.changePassword.success'),
+    onSuccess: () => {
+      idempotency.clear()
+      onClose()
       resetAuth()
-      queryClient.clear()
       navigate('/login', { replace: true })
-    } catch {
-      // 失败保留幂等键用于重试
-    }
+    },
+  })
+
+  const onSubmit = handleSubmit((values) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    changeMutation.mutate(values, {
+      onSettled: () => {
+        submittingRef.current = false
+      },
+    })
   })
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t('layout.changePassword.title')}
       size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={isSubmitting} onClick={() => void onSubmit()}>
+          <Button
+            variant="primary"
+            loading={changeMutation.isPending}
+            onClick={() => void onSubmit()}
+          >
             {t('common.action.confirm')}
           </Button>
         </>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden />
+        <input type="submit" hidden disabled={changeMutation.isPending} />
         <FormField
           label={t('layout.changePassword.oldPassword')}
           htmlFor="change-password-old"

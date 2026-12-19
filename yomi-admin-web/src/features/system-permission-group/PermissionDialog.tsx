@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { QueryErrorState } from '@/components/admin/query-error-state'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -15,15 +16,14 @@ import {
   bindGroupPermissions,
   getPermissionGroupDetail,
 } from '@/features/system-permission-group/api'
-import { listAllPermissions } from '@/features/system-permission/api'
-import { toast } from '@/lib/toast'
+import { listAllPermissions } from '@/features/system-permission'
+import { useApiMutation } from '@/hooks/useApiMutation'
+import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionGroupItem, PermissionItem } from '@/api/types'
 
 export interface PermissionDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  group: PermissionGroupItem | null
-  onSaved: () => void
+  group: PermissionGroupItem
+  onClose: () => void
 }
 
 type PermissionTab = 'MENU' | 'API'
@@ -36,40 +36,27 @@ function matchPermission(item: PermissionItem, keyword: string): boolean {
   )
 }
 
-export function PermissionDialog({ open, onOpenChange, group, onSaved }: PermissionDialogProps) {
+export function PermissionDialog({ group, onClose }: PermissionDialogProps) {
   const { t } = useTranslation()
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [selection, setSelection] = useState<{ groupId: string; ids: string[] } | null>(null)
   const [tab, setTab] = useState<PermissionTab>('MENU')
   const [keyword, setKeyword] = useState('')
-  const [saving, setSaving] = useState(false)
 
   const detailQuery = useQuery({
-    queryKey: ['permission-group-detail', group?.id],
-    queryFn: () => getPermissionGroupDetail(group?.id ?? ''),
-    enabled: open && group !== null,
+    queryKey: queryKeys.permissionGroups.detail(group.id),
+    queryFn: ({ signal }) => getPermissionGroupDetail(group.id, signal),
     staleTime: 0,
   })
   const permissionsQuery = useQuery({
-    queryKey: ['permissions-all'],
-    queryFn: listAllPermissions,
-    enabled: open && group !== null,
+    queryKey: queryKeys.permissions.all,
+    queryFn: ({ signal }) => listAllPermissions(signal),
     staleTime: 0,
   })
 
-  useEffect(() => {
-    if (!open) return
-    setTab('MENU')
-    setKeyword('')
-    setSelectedIds([])
-  }, [open, group?.id])
-
-  useEffect(() => {
-    if (!open || !detailQuery.data) return
-    if (detailQuery.data.id !== group?.id) return
-    setSelectedIds(detailQuery.data.permissionIds ?? [])
-  }, [open, detailQuery.data, group?.id])
-
+  const selectedIds =
+    selection?.groupId === group.id ? selection.ids : (detailQuery.data?.permissionIds ?? [])
   const loading = detailQuery.isPending || permissionsQuery.isPending
+  const hasError = detailQuery.isError || permissionsQuery.isError
   const permissions = permissionsQuery.data ?? []
   const menuPermissions = permissions.filter(
     (item) => item.type === 'MENU' && matchPermission(item, keyword),
@@ -78,32 +65,42 @@ export function PermissionDialog({ open, onOpenChange, group, onSaved }: Permiss
     (item) => item.type === 'API' && matchPermission(item, keyword),
   )
 
-  function togglePermission(id: string, checked: boolean) {
-    setSelectedIds((current) =>
-      checked
-        ? current.includes(id)
-          ? current
-          : [...current, id]
-        : current.filter((item) => item !== id),
-    )
-  }
+  const saveMutation = useApiMutation({
+    mutationFn: () => bindGroupPermissions(group.id, selectedIds),
+    successMessage: t('system.permissionGroup.permissionDialog.saved'),
+    invalidateKeys: [
+      queryKeys.permissionGroups.root,
+      queryKeys.permissionGroups.detail(group.id),
+      queryKeys.roles.assignments,
+      queryKeys.auth.profileRoot,
+    ],
+    onSuccess: onClose,
+  })
 
-  async function handleSave() {
-    if (!group) return
-    setSaving(true)
-    try {
-      await bindGroupPermissions(group.id, selectedIds)
-      toast.success(t('system.permissionGroup.permissionDialog.saved'))
-      onOpenChange(false)
-      onSaved()
-    } catch {
-      // 失败提示由请求层处理
-    } finally {
-      setSaving(false)
-    }
+  function togglePermission(id: string, checked: boolean) {
+    const base =
+      selection?.groupId === group.id ? selection.ids : (detailQuery.data?.permissionIds ?? [])
+    const ids = checked
+      ? base.includes(id)
+        ? base
+        : [...base, id]
+      : base.filter((item) => item !== id)
+    setSelection({ groupId: group.id, ids })
   }
 
   function renderPermissionList(items: PermissionItem[], emptyTitle: string) {
+    if (hasError) {
+      return (
+        <QueryErrorState
+          className="border-0 bg-transparent px-0 py-8 shadow-none"
+          onRetry={() => {
+            void detailQuery.refetch()
+            void permissionsQuery.refetch()
+          }}
+          retrying={detailQuery.isFetching || permissionsQuery.isFetching}
+        />
+      )
+    }
     if (loading) {
       return (
         <div className="flex flex-col gap-2 py-2">
@@ -146,16 +143,23 @@ export function PermissionDialog({ open, onOpenChange, group, onSaved }: Permiss
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t('system.permissionGroup.permissionDialog.title')}
       size="2xl"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={saving} onClick={() => void handleSave()}>
+          <Button
+            variant="primary"
+            disabled={!detailQuery.isSuccess || !permissionsQuery.isSuccess}
+            loading={saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+          >
             {t('common.action.save')}
           </Button>
         </>
@@ -166,8 +170,8 @@ export function PermissionDialog({ open, onOpenChange, group, onSaved }: Permiss
           <span className="shrink-0 text-fg-muted">
             {t('system.permissionGroup.permissionDialog.groupLabel')}
           </span>
-          <span className="truncate font-medium text-fg">{group?.name}</span>
-          <span className="truncate font-mono text-xs text-fg-subtle">{group?.code}</span>
+          <span className="truncate font-medium text-fg">{group.name}</span>
+          <span className="truncate font-mono text-xs text-fg-subtle">{group.code}</span>
         </div>
         <span className="shrink-0 text-xs text-fg-muted">
           {t('system.permissionGroup.permissionDialog.selected', {

@@ -182,6 +182,10 @@ func TestRbacRepoCRUDAndAuthQueries(t *testing.T) {
 	if err != nil || len(roleIDs) != 1 || roleIDs[0] != 2 {
 		t.Fatalf("查询用户角色失败: ids=%v err=%v", roleIDs, err)
 	}
+	roleUserIDs, err := r.ListUserIDsByRoleID(ctx, 2)
+	if err != nil || len(roleUserIDs) != 1 || roleUserIDs[0] != 7 {
+		t.Fatalf("查询角色用户失败: ids=%v err=%v", roleUserIDs, err)
+	}
 	rolesByUser, err := r.ListRolesByUserIDs(ctx, []int64{7, 8})
 	if err != nil {
 		t.Fatalf("批量查询用户角色失败: %v", err)

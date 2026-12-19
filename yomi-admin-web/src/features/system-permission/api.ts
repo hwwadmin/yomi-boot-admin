@@ -9,20 +9,21 @@ import type {
 } from '@/api/types'
 
 /** 分页查询权限 */
-export function getPermissionPage(params: PermissionQuery) {
+export function getPermissionPage(params: PermissionQuery, signal?: AbortSignal) {
   return requestPage<PermissionItem>({
     url: '/system/permission',
     method: 'GET',
     params: { ...params },
+    signal,
   })
 }
 
 /** 拉取完整权限目录 */
-export async function listAllPermissions(): Promise<PermissionItem[]> {
+export async function listAllPermissions(signal?: AbortSignal): Promise<PermissionItem[]> {
   const pageSize = 100
   const items: PermissionItem[] = []
   for (let page = 1; ; page += 1) {
-    const { items: list, total } = await getPermissionPage({ page, pageSize })
+    const { items: list, total } = await getPermissionPage({ page, pageSize }, signal)
     items.push(...list)
     if (list.length === 0 || items.length >= total) break
   }

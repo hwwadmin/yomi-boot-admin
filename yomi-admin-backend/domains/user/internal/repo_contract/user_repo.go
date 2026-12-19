@@ -4,6 +4,7 @@ package repo_contract
 import (
 	"context"
 	"yomi-admin-backend/domains/user/pkg/shared/entity"
+	"yomi-admin-backend/domains/user/pkg/shared/enums"
 )
 
 // UserCredential 登录验密凭证（含密码哈希，不进入对外实体）
@@ -25,7 +26,7 @@ type UserRepo interface {
 	// ExistsByUsername 判断用户名是否存在（包含已软删除记录）
 	ExistsByUsername(ctx context.Context, username string) (bool, error)
 	// Page 分页查询用户
-	Page(ctx context.Context, keyword string, page, pageSize int) ([]*entity.User, int64, error)
+	Page(ctx context.Context, keyword string, status enums.UserStatus, userIDs []int64, page, pageSize int) ([]*entity.User, int64, error)
 	// Create 创建用户（主键由领域服务生成雪花 ID）
 	Create(ctx context.Context, user *entity.User, passwordHash string, operatorID int64) error
 	// Update 更新用户资料与状态

@@ -1,0 +1,1 @@
+export { listAllPermissions } from './api'

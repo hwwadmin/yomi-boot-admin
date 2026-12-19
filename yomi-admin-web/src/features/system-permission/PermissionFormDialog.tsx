@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { FormField } from '@/components/admin/form-field'
 import { Button } from '@/components/ui/button'
@@ -11,208 +10,134 @@ import { Input, Textarea } from '@/components/ui/input'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Select } from '@/components/ui/select'
 import { createPermission, updatePermission } from '@/features/system-permission/api'
+import { createPermissionSchema, type PermissionForm } from '@/features/system-permission/schema'
+import { useApiMutation } from '@/hooks/useApiMutation'
 import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
-import { toast } from '@/lib/toast'
+import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionItem } from '@/api/types'
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] as const
 
 export interface PermissionFormDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   editing: PermissionItem | null
-  onSaved: () => void
+  onClose: () => void
 }
 
-export function PermissionFormDialog({
-  open,
-  onOpenChange,
-  editing,
-  onSaved,
-}: PermissionFormDialogProps) {
+export function PermissionFormDialog({ editing, onClose }: PermissionFormDialogProps) {
   const { t } = useTranslation()
   const idPrefix = useId()
   const idempotency = useIdempotencyKey()
+  const submittingRef = useRef(false)
   const isEdit = editing !== null
 
-  const schema = useMemo(
-    () =>
-      z
-        .object({
-          type: z.enum(['MENU', 'API']),
-          code: z
-            .string()
-            .trim()
-            .min(1, t('system.permission.validation.codeRequired'))
-            .min(3, t('validation.permissionCodePattern'))
-            .max(96, t('validation.tooLong'))
-            .regex(/^[a-z][a-z0-9_]*(?::[a-z][a-z0-9_]*)*$/, t('validation.permissionCodePattern')),
-          name: z
-            .string()
-            .trim()
-            .min(1, t('system.permission.validation.nameRequired'))
-            .max(32, t('validation.tooLong')),
-          uiPath: z
-            .string()
-            .trim()
-            .max(191, t('validation.tooLong'))
-            .refine((value) => !/\s/.test(value), t('validation.noWhitespace')),
-          httpMethod: z.string(),
-          httpPath: z
-            .string()
-            .trim()
-            .max(191, t('validation.tooLong'))
-            .refine((value) => !/\s/.test(value), t('validation.noWhitespace')),
-          remark: z.string().max(255, t('validation.tooLong')),
-        })
-        .superRefine((values, ctx) => {
-          if (values.type === 'MENU') {
-            if (!values.uiPath) {
-              ctx.addIssue({
-                code: 'custom',
-                path: ['uiPath'],
-                message: t('system.permission.validation.uiPathRequired'),
-              })
-            } else if (!values.uiPath.startsWith('/')) {
-              ctx.addIssue({
-                code: 'custom',
-                path: ['uiPath'],
-                message: t('system.permission.validation.uiPathPrefix'),
-              })
-            }
-            return
-          }
-          if (!values.httpMethod) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['httpMethod'],
-              message: t('system.permission.validation.httpMethodRequired'),
-            })
-          }
-          if (!values.httpPath) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['httpPath'],
-              message: t('system.permission.validation.httpPathRequired'),
-            })
-          } else if (!values.httpPath.startsWith('/')) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['httpPath'],
-              message: t('system.permission.validation.httpPathPrefix'),
-            })
-          }
-        }),
-    [t],
-  )
-
-  type PermissionForm = z.infer<typeof schema>
+  const schema = useMemo(() => createPermissionSchema(t), [t])
 
   const {
     register,
     handleSubmit,
-    reset,
     setValue,
     clearErrors,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<PermissionForm>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      type: 'MENU',
-      code: '',
-      name: '',
-      uiPath: '',
-      httpMethod: 'GET',
-      httpPath: '',
-      remark: '',
-    },
+    defaultValues: editing
+      ? {
+          type: editing.type,
+          code: editing.code,
+          name: editing.name,
+          uiPath: editing.uiPath ?? '',
+          httpMethod: editing.httpMethod || 'GET',
+          httpPath: editing.httpPath ?? '',
+          remark: editing.remark,
+        }
+      : {
+          type: 'MENU',
+          code: '',
+          name: '',
+          uiPath: '',
+          httpMethod: 'GET',
+          httpPath: '',
+          remark: '',
+        },
     mode: 'onTouched',
   })
 
   const type = watch('type')
-
-  useEffect(() => {
-    if (!open) return
-    idempotency.reset()
-    reset(
-      editing
-        ? {
-            type: editing.type,
-            code: editing.code,
-            name: editing.name,
-            uiPath: editing.uiPath ?? '',
-            httpMethod: editing.httpMethod || 'GET',
-            httpPath: editing.httpPath ?? '',
-            remark: editing.remark,
-          }
-        : {
-            type: 'MENU',
-            code: '',
-            name: '',
-            uiPath: '',
-            httpMethod: 'GET',
-            httpPath: '',
-            remark: '',
-          },
-    )
-  }, [open, editing, reset, idempotency])
 
   function handleTypeChange(next: string) {
     setValue('type', next as 'MENU' | 'API')
     clearErrors(['uiPath', 'httpMethod', 'httpPath'])
   }
 
-  const onSubmit = handleSubmit(async (values) => {
-    const resource =
-      values.type === 'MENU'
-        ? { uiPath: values.uiPath.trim(), httpMethod: '', httpPath: '' }
-        : { uiPath: '', httpMethod: values.httpMethod, httpPath: values.httpPath.trim() }
-    const payload = {
-      name: values.name.trim(),
-      ...resource,
-      remark: values.remark.trim(),
-    }
-    try {
-      if (editing) {
-        await updatePermission({ id: editing.id, ...payload })
-        toast.success(t('system.permission.saveSuccess'))
-      } else {
-        await createPermission(
-          { code: values.code.trim(), type: values.type, ...payload },
-          idempotency.get(),
-        )
-        idempotency.clear()
-        toast.success(t('system.permission.createSuccess'))
+  const saveMutation = useApiMutation({
+    mutationFn: (values: PermissionForm) => {
+      const resource =
+        values.type === 'MENU'
+          ? { uiPath: values.uiPath.trim(), httpMethod: '', httpPath: '' }
+          : { uiPath: '', httpMethod: values.httpMethod, httpPath: values.httpPath.trim() }
+      const payload = {
+        name: values.name.trim(),
+        ...resource,
+        remark: values.remark.trim(),
       }
-      onOpenChange(false)
-      onSaved()
-    } catch {
-      // 失败保留弹窗内容与幂等键
-    }
+      if (editing) {
+        return updatePermission({ id: editing.id, ...payload })
+      }
+      return createPermission(
+        { code: values.code.trim(), type: values.type, ...payload },
+        idempotency.get(),
+      )
+    },
+    successMessage: t(isEdit ? 'system.permission.saveSuccess' : 'system.permission.createSuccess'),
+    invalidateKeys: [
+      queryKeys.permissions.root,
+      queryKeys.permissions.all,
+      queryKeys.auth.profileRoot,
+    ],
+    onSuccess: () => {
+      idempotency.clear()
+      onClose()
+    },
+  })
+
+  const onSubmit = handleSubmit((values) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    saveMutation.mutate(values, {
+      onSettled: () => {
+        submittingRef.current = false
+      },
+    })
   })
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t(
         isEdit ? 'system.permission.dialog.editTitle' : 'system.permission.dialog.createTitle',
       )}
       size="xl"
       footer={
         <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.action.cancel')}
           </Button>
-          <Button variant="primary" loading={isSubmitting} onClick={() => void onSubmit()}>
+          <Button
+            variant="primary"
+            loading={saveMutation.isPending}
+            onClick={() => void onSubmit()}
+          >
             {t('common.action.confirm')}
           </Button>
         </>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden />
+        <input type="submit" hidden disabled={saveMutation.isPending} />
         <FormField label={t('system.permission.dialog.type')} required>
           <RadioGroup value={type} onValueChange={handleTypeChange} disabled={isEdit}>
             <RadioOption value="MENU" disabled={isEdit} label={t('system.permission.type.menu')} />

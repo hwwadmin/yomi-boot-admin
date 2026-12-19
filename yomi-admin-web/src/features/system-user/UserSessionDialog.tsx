@@ -1,71 +1,74 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
 import { RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useConfirm } from '@/components/admin/confirm-provider'
 import { DataTable } from '@/components/admin/data-table'
-import { Badge } from '@/components/ui/badge'
+import { QueryErrorState } from '@/components/admin/query-error-state'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Tooltip } from '@/components/ui/tooltip'
 import { getUserSessions, revokeUserSession, revokeUserSessions } from '@/features/system-user/api'
+import { useApiMutation } from '@/hooks/useApiMutation'
 import { usePermissions } from '@/hooks/usePermissions'
-import { formatDateTime } from '@/lib/datetime'
-import { toast } from '@/lib/toast'
+import { createUserSessionColumns } from '@/features/system-user/userSessionColumns'
+import { queryKeys } from '@/lib/queryKeys'
 import type { UserItem, UserSessionItem } from '@/api/types'
 
 export interface UserSessionDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  user: UserItem | null
+  user: UserItem
+  onClose: () => void
 }
 
-export function UserSessionDialog({ open, onOpenChange, user }: UserSessionDialogProps) {
+export function UserSessionDialog({ user, onClose }: UserSessionDialogProps) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const { can } = usePermissions()
-  const [kickingId, setKickingId] = useState<string | null>(null)
-  const [revokingAllSessions, setRevokingAllSessions] = useState(false)
 
   const query = useQuery({
-    queryKey: ['user-sessions', user?.id],
-    queryFn: () => getUserSessions(user?.id ?? ''),
-    enabled: open && user !== null,
+    queryKey: queryKeys.users.sessions(user.id),
+    queryFn: ({ signal }) => getUserSessions(user.id, signal),
     staleTime: 0,
   })
 
+  const revokeMutation = useApiMutation({
+    mutationFn: (sessionId: string) => revokeUserSession(user.id, sessionId),
+    successMessage: t('system.user.session.revoked'),
+    invalidateKeys: [queryKeys.users.sessions(user.id)],
+  })
+  const revokeAllMutation = useApiMutation({
+    mutationFn: () => revokeUserSessions(user.id),
+    successMessage: t('system.user.session.revokedAll'),
+    invalidateKeys: [queryKeys.users.sessions(user.id)],
+  })
+
+  const { mutate: mutateRevoke } = revokeMutation
+  const { mutate: mutateRevokeAll } = revokeAllMutation
   const sessions = query.data ?? []
   const hasCurrentSession = sessions.some((session) => session.current)
-  const displayName = user?.nickname || user?.username || ''
+  const displayName = user.nickname || user.username || ''
 
-  async function handleRevoke(session: UserSessionItem) {
-    if (!user || session.current) return
-    const confirmed = await confirm({
-      title: t('system.user.session.revokeConfirm.title'),
-      message: t('system.user.session.revokeConfirm.message', {
-        name: displayName,
-        ip: session.loginIp || '-',
-      }),
-      confirmText: t('system.user.session.revokeConfirm.confirm'),
-      tone: 'danger',
-    })
-    if (!confirmed) return
-    setKickingId(session.sessionId)
-    try {
-      await revokeUserSession(user.id, session.sessionId)
-      toast.success(t('system.user.session.revoked'))
-      await query.refetch()
-    } catch {
-      // 失败提示由请求层处理
-    } finally {
-      setKickingId(null)
-    }
-  }
+  const handleRevoke = useCallback(
+    async (session: UserSessionItem) => {
+      if (session.current) return
+      const confirmed = await confirm({
+        title: t('system.user.session.revokeConfirm.title'),
+        message: t('system.user.session.revokeConfirm.message', {
+          name: displayName,
+          ip: session.loginIp || '-',
+        }),
+        confirmText: t('system.user.session.revokeConfirm.confirm'),
+        tone: 'danger',
+      })
+      if (!confirmed) return
+      mutateRevoke(session.sessionId)
+    },
+    [confirm, displayName, mutateRevoke, t],
+  )
 
-  async function handleRevokeAll() {
-    if (!user || !sessions.length || hasCurrentSession) return
+  const handleRevokeAll = useCallback(async () => {
+    if (!sessions.length || hasCurrentSession) return
     const confirmed = await confirm({
       title: t('system.user.session.revokeAllConfirm.title'),
       message: t('system.user.session.revokeAllConfirm.message', {
@@ -76,85 +79,29 @@ export function UserSessionDialog({ open, onOpenChange, user }: UserSessionDialo
       tone: 'danger',
     })
     if (!confirmed) return
-    setRevokingAllSessions(true)
-    try {
-      await revokeUserSessions(user.id)
-      toast.success(t('system.user.session.revokedAll'))
-      await query.refetch()
-    } catch {
-      // 失败提示由请求层处理
-    } finally {
-      setRevokingAllSessions(false)
-    }
-  }
+    mutateRevokeAll()
+  }, [confirm, displayName, hasCurrentSession, mutateRevokeAll, sessions.length, t])
 
-  const columns: ColumnDef<UserSessionItem>[] = [
-    {
-      id: 'loginIp',
-      header: t('system.user.session.columns.loginIp'),
-      meta: { minWidth: 150, cellClassName: 'whitespace-nowrap' },
-      cell: ({ row }) => (
-        <div className="flex items-center gap-1.5">
-          <span className="text-sm text-fg">{row.original.loginIp || '-'}</span>
-          {row.original.current && <Badge tone="success">{t('system.user.session.current')}</Badge>}
-        </div>
-      ),
-    },
-    {
-      id: 'userAgent',
-      header: t('system.user.session.columns.client'),
-      meta: { minWidth: 180 },
-      cell: ({ row }) => (
-        <span
-          className="block max-w-56 truncate text-xs text-fg-muted"
-          title={row.original.userAgent}
-        >
-          {row.original.userAgent || '-'}
-        </span>
-      ),
-    },
-    {
-      id: 'loginAt',
-      header: t('system.user.session.columns.loginAt'),
-      meta: { width: 165, cellClassName: 'whitespace-nowrap text-xs text-fg-muted tabular-nums' },
-      cell: ({ row }) => formatDateTime(row.original.loginAt),
-    },
-    {
-      id: 'expireAt',
-      header: t('system.user.session.columns.expireAt'),
-      meta: { width: 165, cellClassName: 'whitespace-nowrap text-xs text-fg-muted tabular-nums' },
-      cell: ({ row }) => formatDateTime(row.original.expireAt),
-    },
-    {
-      id: 'actions',
-      header: t('common.field.actions'),
-      meta: { width: 80, align: 'center' },
-      cell: ({ row }) => {
-        if (!can('system:user:session:revoke')) return null
-        const session = row.original
-        return (
-          <Button
-            variant="danger-ghost"
-            size="sm"
-            className="h-7 px-2 text-xs"
-            disabled={session.current || revokingAllSessions}
-            loading={kickingId === session.sessionId}
-            onClick={() => void handleRevoke(session)}
-          >
-            {t('system.user.session.revoke')}
-          </Button>
-        )
-      },
-    },
-  ]
+  const kickingId = revokeMutation.isPending ? (revokeMutation.variables ?? null) : null
+  const columns = useMemo(
+    () =>
+      createUserSessionColumns({
+        t,
+        can,
+        kickingId,
+        revokingAll: revokeAllMutation.isPending,
+        onRevoke: handleRevoke,
+      }),
+    [t, can, kickingId, revokeAllMutation.isPending, handleRevoke],
+  )
 
   const revokeAllButton = (
     <Button
       variant="secondary"
       size="sm"
       className="text-danger hover:bg-danger-soft hover:text-danger"
-      disabled={!sessions.length || hasCurrentSession || revokingAllSessions}
-      loading={revokingAllSessions}
+      disabled={!sessions.length || hasCurrentSession || revokeAllMutation.isPending}
+      loading={revokeAllMutation.isPending}
       onClick={() => void handleRevokeAll()}
     >
       {t('system.user.session.revokeAll')}
@@ -163,45 +110,55 @@ export function UserSessionDialog({ open, onOpenChange, user }: UserSessionDialo
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
       title={t('system.user.session.title', { name: displayName })}
       size="3xl"
     >
-      <DataTable
-        className="border-0 p-0 shadow-none"
-        columns={columns}
-        data={sessions}
-        loading={query.isFetching}
-        getRowId={(row) => row.sessionId}
-        emptyTitle={t('system.user.session.empty')}
-        toolbar={
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={query.isFetching}
-                onClick={() => void query.refetch()}
-              >
-                <RefreshCw className="size-3.5" aria-hidden="true" />
-                {t('system.user.session.refresh')}
-              </Button>
-              {can('system:user:session:revoke-all') &&
-                (hasCurrentSession ? (
-                  <Tooltip content={t('system.user.session.currentHint')}>
-                    <span className="inline-flex">{revokeAllButton}</span>
-                  </Tooltip>
-                ) : (
-                  revokeAllButton
-                ))}
+      {query.isError ? (
+        <QueryErrorState
+          className="border-0 bg-transparent px-0 py-8 shadow-none"
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      ) : (
+        <DataTable
+          className="border-0 p-0 shadow-none"
+          columns={columns}
+          data={sessions}
+          loading={query.isFetching}
+          getRowId={(row) => row.sessionId}
+          emptyTitle={t('system.user.session.empty')}
+          toolbar={
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={query.isFetching}
+                  onClick={() => void query.refetch()}
+                >
+                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                  {t('system.user.session.refresh')}
+                </Button>
+                {can('system:user:session:revoke-all') &&
+                  (hasCurrentSession ? (
+                    <Tooltip content={t('system.user.session.currentHint')}>
+                      <span className="inline-flex">{revokeAllButton}</span>
+                    </Tooltip>
+                  ) : (
+                    revokeAllButton
+                  ))}
+              </div>
+              <span className="text-xs text-fg-subtle">
+                {t('system.user.session.count', { count: sessions.length })}
+              </span>
             </div>
-            <span className="text-xs text-fg-subtle">
-              {t('system.user.session.count', { count: sessions.length })}
-            </span>
-          </div>
-        }
-      />
+          }
+        />
+      )}
     </Dialog>
   )
 }

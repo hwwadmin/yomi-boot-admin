@@ -9,8 +9,13 @@ import type {
 } from '@/api/types'
 
 /** 分页查询系统参数 */
-export function getParamPage(params: ParamQuery) {
-  return requestPage<ParamItem>({ url: '/system/param', method: 'GET', params: { ...params } })
+export function getParamPage(params: ParamQuery, signal?: AbortSignal) {
+  return requestPage<ParamItem>({
+    url: '/system/param',
+    method: 'GET',
+    params: { ...params },
+    signal,
+  })
 }
 
 /** 创建系统参数 */
