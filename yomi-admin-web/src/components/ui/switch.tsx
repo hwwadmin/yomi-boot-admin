@@ -40,13 +40,13 @@ export function Switch({
       aria-invalid={fieldAria['aria-invalid']}
       aria-describedby={fieldAria['aria-describedby']}
       className={cn(
-        'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-border-strong p-0.5 transition-colors data-checked:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50',
+        'relative inline-flex h-4.75 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-border-strong px-0.5 transition-colors data-checked:bg-primary data-checked:bg-linear-to-r data-checked:from-brand-blue data-checked:to-brand-sky data-disabled:cursor-not-allowed data-disabled:opacity-50',
         className,
       )}
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          'block size-4 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-4',
+          'block size-3.5 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-4',
           pending && 'opacity-0',
         )}
       />

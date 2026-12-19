@@ -123,18 +123,20 @@ export function UserRoleDialog({ user, onClose }: UserRoleDialogProps) {
           className="py-8"
         />
       ) : (
-        <div className="mt-3 flex max-h-72 flex-col gap-0.5 overflow-y-auto rounded-lg border border-border p-1.5">
+        <div className="mt-3 flex max-h-72 flex-col gap-0.5 overflow-y-auto rounded-xl border border-border p-1.25">
           {filteredRoles.map((role) => (
             <Checkbox
               key={role.id}
-              className="w-full rounded-md px-2 py-2 hover:bg-surface-muted"
+              className="w-full gap-3 rounded-lg px-3 py-2.5 hover:bg-surface-muted has-checked:bg-primary-soft has-checked:font-semibold has-checked:text-primary-text"
               checked={selectedRoleIds.includes(role.id)}
               disabled={role.status === 'DISABLED' && !selectedRoleIds.includes(role.id)}
               onCheckedChange={(checked) => toggleRole(role.id, checked)}
             >
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="text-sm text-fg">{role.name}</span>
-                <span className="font-mono text-xs text-fg-subtle">{role.code}</span>
+                <span className="text-sm wrap-anywhere">{role.name}</span>
+                <span className="ml-auto font-mono text-caption font-normal wrap-anywhere text-fg-subtle">
+                  {role.code}
+                </span>
                 {role.status === 'DISABLED' && (
                   <Badge tone="neutral">{t('system.user.roleDialog.disabledSuffix')}</Badge>
                 )}

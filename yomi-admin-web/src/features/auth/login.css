@@ -1,0 +1,105 @@
+.login-page {
+  color-scheme: dark;
+  --app-fg-muted: #c0cfe4;
+  --app-fg: #e1e9f8;
+  --app-fg-subtle: #a6bcda;
+  --app-surface-muted: #284065;
+  --app-danger: #ffabae;
+  --app-ring: #75ccff;
+  --app-primary-gradient: linear-gradient(110deg, #2464fb, #106bec 53%, #007bbf);
+  --app-shadow-primary: 0 6px 23px -6px #067dff61, inset 0 1px #ffffff57;
+  background:
+    radial-gradient(ellipse 33% 65% at 51% 40%, #4176d23b, transparent 96%),
+    linear-gradient(#04122718, #0615342b),
+    #07162d url('../../assets/yomi-glass.webp') center / cover no-repeat;
+}
+
+.login-card {
+  position: relative;
+  max-width: 462px;
+  border-radius: 26px;
+  background:
+    linear-gradient(125deg, #ffffff0d, #ffffff01 56%, #5f93f310),
+    linear-gradient(165deg, #162f50c9, #0a1933cf 58%, #0d1f3cda);
+  border: 1px solid #cedfff35;
+  box-shadow:
+    0 30px 70px -18px #000915b0,
+    inset 0 1px #ffffff14,
+    inset 0 0 38px #6194c507;
+  backdrop-filter: blur(32px);
+}
+
+.login-card::before {
+  position: absolute;
+  content: '';
+  inset: -1px 10% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b3e5fc9c 50%, transparent);
+}
+
+.login-card > img {
+  filter: drop-shadow(0 6px 14px #2eb9ff47);
+}
+
+.login-card label {
+  margin-bottom: 3px;
+}
+
+.login-card label [aria-hidden] {
+  color: #75ccff;
+  margin-left: 4px;
+}
+
+.login-captcha {
+  background-color: #e6f1fb;
+  color: #365271;
+}
+
+.login-input {
+  height: 48px;
+  border-radius: 10px;
+  border-color: #bccfee50;
+  background: #08172e94;
+  box-shadow:
+    0 1px #e1ebff08,
+    inset 0 2px 3px #08122824;
+  color: white;
+  padding-left: 42px;
+}
+
+.login-input::placeholder {
+  color: #98acc8;
+}
+
+.login-input:focus {
+  border-color: var(--app-ring);
+}
+
+.login-input[aria-invalid='true'] {
+  border-color: var(--app-danger);
+}
+
+.login-input:autofill {
+  -webkit-text-fill-color: white;
+  box-shadow: inset 0 0 0 60px #0e213e;
+}
+
+@media (width < 40rem) {
+  .login-page {
+    background-size:
+      auto,
+      auto,
+      136% 100%;
+  }
+  .login-card {
+    border-radius: 23px;
+    background: linear-gradient(145deg, #203957cb, #071730d6);
+  }
+  .login-card label {
+    margin-bottom: 1px;
+    font-size: 13px;
+  }
+  .login-input {
+    height: 46px;
+  }
+}

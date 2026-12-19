@@ -21,7 +21,7 @@ export function createHttpRecordColumns({
     {
       id: 'requestAt',
       header: t('system.httpRecord.columns.requestAt'),
-      meta: { width: 180, cellClassName: 'text-xs whitespace-nowrap text-fg-muted tabular-nums' },
+      meta: { width: 180, cellClassName: 'text-sm whitespace-nowrap tabular-nums' },
       cell: ({ row }) => formatDateTime(row.original.requestAt),
     },
     {
@@ -29,7 +29,7 @@ export function createHttpRecordColumns({
       header: t('system.httpRecord.columns.method'),
       meta: { width: 84, align: 'center' },
       cell: ({ row }) => (
-        <Badge tone={methodTone(row.original.method)} className="font-mono">
+        <Badge tone={methodTone(row.original.method)} className="font-mono font-semibold">
           {row.original.method}
         </Badge>
       ),
@@ -39,10 +39,7 @@ export function createHttpRecordColumns({
       header: t('system.httpRecord.columns.path'),
       meta: { minWidth: 200 },
       cell: ({ row }) => (
-        <span
-          className="block max-w-72 truncate font-mono text-xs text-fg-muted"
-          title={row.original.path}
-        >
+        <span className="block max-w-72 truncate font-mono text-sm" title={row.original.path}>
           {row.original.path}
         </span>
       ),
@@ -73,7 +70,7 @@ export function createHttpRecordColumns({
     {
       id: 'userId',
       header: t('system.httpRecord.columns.userId'),
-      meta: { width: 160, cellClassName: 'whitespace-nowrap font-mono text-xs text-fg-muted' },
+      meta: { width: 160, cellClassName: 'whitespace-nowrap font-mono text-caption text-fg-muted' },
       cell: ({ row }) => (row.original.userId === '0' ? t('common.none') : row.original.userId),
     },
     {

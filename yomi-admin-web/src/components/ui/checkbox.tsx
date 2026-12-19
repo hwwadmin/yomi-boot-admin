@@ -35,7 +35,7 @@ export function Checkbox({
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(Boolean(value))}
         disabled={disabled}
-        className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-primary-foreground transition-colors data-checked:border-primary data-checked:bg-primary"
+        className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-md border border-border-strong bg-surface text-primary-foreground transition-colors data-checked:border-primary data-checked:bg-primary"
       >
         <CheckboxPrimitive.Indicator className="flex items-center justify-center data-unchecked:hidden">
           <Check className="size-3" strokeWidth={3} aria-hidden="true" />

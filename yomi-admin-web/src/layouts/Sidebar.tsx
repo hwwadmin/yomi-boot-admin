@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router'
 
-import logoUrl from '@/assets/logo.png'
+import logoUrl from '@/assets/logo-mark.png'
 import { IconButton } from '@/components/ui/button'
 import { usePermissions } from '@/app/permissions'
 import { cn } from '@/lib/utils'
@@ -11,6 +11,8 @@ import { groupMenuSections } from '@/lib/permissions'
 import { useAppStore } from '@/stores/app'
 
 import { resolveMenuIcon } from '@/lib/menu-icons'
+
+import './sidebar.css'
 
 export interface SidebarProps {
   mobile?: boolean
@@ -32,33 +34,16 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const leaves = useMemo(() => sections.flatMap((section) => section.items), [sections])
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-linear-to-b from-surface via-surface to-primary-soft/60">
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-48 w-full text-primary-soft/80"
-        viewBox="0 0 240 180"
-        preserveAspectRatio="none"
-      >
-        <path
-          d="M0 120 C48 70 92 82 132 108 C168 131 204 112 240 82 L240 180 L0 180 Z"
-          fill="currentColor"
-        />
-        <path
-          d="M0 152 C52 120 108 132 154 150 C188 163 214 150 240 136 L240 180 L0 180 Z"
-          fill="currentColor"
-          className="opacity-60"
-        />
-      </svg>
-
+    <div className="sidebar relative flex h-full min-h-0 flex-col overflow-hidden">
       <div
         className={cn(
-          'relative z-10 flex h-16 shrink-0 items-center border-b border-border/70',
-          collapsed ? 'justify-center px-2' : 'gap-3 px-4',
+          'relative flex h-19.5 shrink-0 items-center',
+          collapsed ? 'justify-center px-2' : 'gap-3 px-6',
         )}
       >
-        <img src={logoUrl} alt="" className="size-10 shrink-0" aria-hidden="true" />
+        <img src={logoUrl} alt="" className="h-8.25 w-9 shrink-0" aria-hidden="true" />
         {!collapsed && (
-          <span className="min-w-0 flex-1 truncate text-base leading-tight font-semibold tracking-tight text-fg">
+          <span className="min-w-0 flex-1 truncate font-display text-xl leading-tight font-heading tracking-tight text-white">
             Yomi Admin
           </span>
         )}
@@ -67,7 +52,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
             type="button"
             aria-label={t('common.action.close')}
             onClick={onNavigate}
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg"
+            className="flex size-7 shrink-0 items-center justify-center rounded-md text-blue-100 transition-colors hover:bg-white/10 hover:text-white"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -76,7 +61,10 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
 
       <nav
         aria-label={t('layout.sidebar.label')}
-        className="relative z-10 min-h-0 flex-1 overflow-y-auto px-3 py-2"
+        className={cn(
+          'relative min-h-0 flex-1 overflow-y-auto py-3',
+          collapsed ? 'px-2' : 'px-3.75',
+        )}
       >
         {collapsed ? (
           <div className="flex flex-col items-center gap-1.5">
@@ -90,15 +78,10 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
                   title={t(node.titleKey)}
                   aria-label={t(node.titleKey)}
                   className={({ isActive }) =>
-                    cn(
-                      'mx-auto flex size-10 items-center justify-center rounded-xl transition-colors',
-                      isActive
-                        ? 'bg-primary-soft text-primary-text ring-1 ring-primary/10'
-                        : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
-                    )
+                    cn('sidebar-item size-10 justify-center', isActive && 'is-active')
                   }
                 >
-                  {Icon && <Icon className="size-4" aria-hidden="true" />}
+                  {Icon && <Icon className="size-4.5" aria-hidden="true" />}
                 </NavLink>
               )
             })}
@@ -108,7 +91,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
             {sections.map((section) => (
               <div key={section.key} className="flex flex-col gap-1">
                 {section.key !== 'main' && (
-                  <div className="px-3 pt-4 pb-1.5 text-xs font-semibold tracking-wider text-fg-subtle">
+                  <div className="px-3.75 pt-6.5 pb-1.75 text-xs leading-4.5 font-medium tracking-wider text-fg-subtle">
                     {t(`layout.sidebar.sections.${section.key}`)}
                   </div>
                 )}
@@ -122,13 +105,11 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
                       end
                       onClick={onNavigate}
                       className={cn(
-                        'flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-all',
-                        active
-                          ? 'bg-linear-to-r from-primary-soft via-primary-soft/80 to-primary-soft/30 font-medium text-primary-text ring-1 ring-primary/10'
-                          : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
+                        'sidebar-item h-11.25 gap-3.5 px-4.25 text-label tracking-wide',
+                        active && 'is-active sidebar-current',
                       )}
                     >
-                      {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
+                      {Icon && <Icon className="size-4.5 shrink-0" aria-hidden="true" />}
                       <span className="truncate">{t(node.titleKey)}</span>
                     </NavLink>
                   )
@@ -142,12 +123,13 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
       {!mobile && (
         <div
           className={cn(
-            'relative z-10 flex shrink-0 items-center border-t border-border/70 p-3',
-            collapsed ? 'justify-center' : 'justify-end',
+            'relative flex shrink-0 items-center px-2 py-4',
+            collapsed ? 'justify-center' : 'justify-end pr-5',
           )}
         >
           <IconButton
             size="icon-sm"
+            className="size-8.5 rounded-control border border-white/15 bg-surface/60 text-blue-100 backdrop-blur-md hover:bg-white/15 hover:text-white"
             variant="ghost"
             aria-label={collapsed ? t('layout.sidebar.expand') : t('layout.sidebar.collapse')}
             onClick={toggleSidebar}

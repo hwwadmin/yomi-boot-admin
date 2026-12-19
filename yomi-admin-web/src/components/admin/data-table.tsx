@@ -81,7 +81,7 @@ export function DataTable<TData>({
   return (
     <div
       className={cn(
-        'flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-card',
+        'flex min-w-0 flex-col rounded-panel border border-border bg-surface shadow-card',
         className,
       )}
     >
@@ -97,7 +97,7 @@ export function DataTable<TData>({
         />
       ) : (
         <div
-          className="overflow-x-auto"
+          className="overflow-x-auto rounded-t-panel focus-visible:-outline-offset-2"
           role="region"
           aria-label={t('common.tableRegion')}
           tabIndex={0}
@@ -114,7 +114,7 @@ export function DataTable<TData>({
                         scope="col"
                         style={{ width: meta?.width, minWidth: meta?.minWidth }}
                         className={cn(
-                          'h-11 bg-surface-muted px-4 text-xs font-medium whitespace-nowrap text-fg-muted first:rounded-l-xl last:rounded-r-xl',
+                          'h-12 border-b border-border bg-surface-muted px-4 text-caption font-medium tracking-wide whitespace-nowrap text-fg-muted first:pl-5.75 last:pr-5.5',
                           alignClass(meta?.align),
                           meta?.headerClassName,
                         )}
@@ -153,8 +153,8 @@ export function DataTable<TData>({
                               key={cell.id}
                               style={{ width: meta?.width, minWidth: meta?.minWidth }}
                               className={cn(
-                                'px-4 py-3.5 align-middle text-fg transition-colors group-hover:bg-surface-muted/40',
-                                !isLast && 'border-b border-border',
+                                'h-16 px-4 py-2.25 align-middle text-table-fg tabular-nums transition-colors group-hover:bg-primary-soft/35 first:pl-5.75 last:pr-5.5',
+                                !isLast && 'border-b border-divider',
                                 alignClass(meta?.align),
                                 meta?.cellClassName,
                               )}
@@ -172,7 +172,7 @@ export function DataTable<TData>({
       )}
 
       {pagination && (
-        <div className="mt-4 border-t border-border pt-4">
+        <div className="border-t border-border p-4 sm:px-5.5 sm:py-4.25">
           <Pagination {...pagination} />
         </div>
       )}

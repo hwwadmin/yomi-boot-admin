@@ -43,7 +43,7 @@ export function AdminLayout() {
     <div className="flex h-full overflow-hidden bg-bg">
       <aside
         className={cn(
-          'hidden h-full shrink-0 border-r border-border transition-all duration-200 md:block',
+          'hidden h-full shrink-0 transition-all duration-200 md:block',
           sidebarCollapsed ? 'w-16' : 'w-60',
         )}
       >
@@ -57,20 +57,20 @@ export function AdminLayout() {
             aria-hidden="true"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-50 w-64 border-r border-border shadow-dialog md:hidden">
+          <aside className="fixed inset-y-0 left-0 z-50 w-64 shadow-dialog md:hidden">
             <Sidebar mobile onNavigate={() => setMobileNavOpen(false)} />
           </aside>
         </>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-bg">
-        <header className="flex h-16 shrink-0 items-center px-3 md:px-6">
+        <header className="flex h-16 shrink-0 items-center border-b border-border bg-surface px-3 md:h-18.25 md:px-7.75">
           <Navbar onOpenCommandPalette={() => setCommandOpen(true)} />
         </header>
         <main
           className={cn(
             'min-h-0 flex-1 overflow-y-auto',
-            !isDashboard && 'px-4 py-5 md:px-8 md:py-7 lg:px-10',
+            !isDashboard && 'px-4 py-5 md:px-7.5 md:py-6.5',
           )}
         >
           <Outlet />

@@ -153,6 +153,28 @@ test.describe('authentication flow', () => {
     await expect(page.getByText('抱歉，您没有访问该页面的权限')).toBeVisible()
   })
 
+  test('keeps login controls usable on narrow screens', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/#/login')
+    await expect(page.getByAltText('验证码')).toBeVisible()
+    const password = page.locator('#login-password')
+    await page.getByRole('button', { name: '显示密码' }).click()
+    await expect(password).toHaveAttribute('type', 'text')
+    await page.getByRole('button', { name: '隐藏密码' }).click()
+    await expect(password).toHaveAttribute('type', 'password')
+
+    const captcha = page.locator('#login-captcha')
+    const refresh = page.getByRole('button', { name: '点击刷新验证码' })
+    const field = await captcha.boundingBox()
+    const image = await refresh.boundingBox()
+    if (!field || !image) throw new Error('Captcha controls must be visible')
+    expect(field.x + field.width).toBeLessThanOrEqual(image.x)
+    expect(image.x + image.width).toBeLessThanOrEqual(320)
+    await page.locator('button[type=submit]').click()
+    await expect(page.getByRole('alert')).toHaveCount(3)
+    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320)
+  })
+
   test('mobile sidebar navigation works', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await login(page)

@@ -59,7 +59,7 @@ export function Select({
       >
         <span className="min-w-0 flex-1 truncate text-left">
           <SelectPrimitive.Value
-            className="data-placeholder:text-fg-subtle"
+            className="data-placeholder:text-table-fg"
             placeholder={placeholder}
           />
         </span>

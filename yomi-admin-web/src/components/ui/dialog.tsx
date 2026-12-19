@@ -10,11 +10,11 @@ import { backdropClass } from './styles'
 
 const widthClass = {
   sm: 'max-w-sm',
-  md: 'max-w-md',
+  md: 'max-w-dialog',
   lg: 'max-w-lg',
   xl: 'max-w-xl',
   '2xl': 'max-w-2xl',
-  '3xl': 'max-w-3xl',
+  '3xl': 'max-w-detail',
   '4xl': 'max-w-4xl',
 }
 
@@ -56,13 +56,14 @@ export function Dialog({
         <DialogPrimitive.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <DialogPrimitive.Popup
             className={cn(
-              'relative flex max-h-full w-full flex-col rounded-2xl border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-starting-style:scale-95 data-starting-style:opacity-0',
+              'relative flex w-full flex-col rounded-dialog border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-starting-style:scale-95 data-starting-style:opacity-0',
+              size === '3xl' ? 'detail-dialog' : 'max-h-full',
               widthClass[size],
               className,
             )}
           >
-            <div className="shrink-0 px-6 pt-5 pr-12 pb-4">
-              <DialogPrimitive.Title className="text-base font-semibold text-fg">
+            <div className="shrink-0 pt-6 pr-14 pb-5 pl-5 sm:pl-7">
+              <DialogPrimitive.Title className="text-dialog font-heading text-fg">
                 {title}
               </DialogPrimitive.Title>
               {description && (
@@ -71,15 +72,15 @@ export function Dialog({
                 </DialogPrimitive.Description>
               )}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 sm:px-7">{children}</div>
             {footer && (
-              <div className="flex shrink-0 justify-end gap-2 border-t border-border px-6 py-4">
+              <div className="flex shrink-0 flex-wrap justify-end gap-3 rounded-b-dialog border-t border-border bg-surface-muted px-5 py-4.25 sm:px-6.5 [&>button]:h-9.5 [&>button]:min-w-20.5">
                 {footer}
               </div>
             )}
             <DialogPrimitive.Close
               aria-label={t('common.action.close')}
-              className="absolute top-4 right-4 flex size-7 items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg"
+              className="absolute top-5.5 right-5.5 flex size-7 items-center justify-center rounded-lg bg-surface-muted text-fg-subtle transition-colors hover:bg-border hover:text-fg"
             >
               <X className="size-4" aria-hidden="true" />
             </DialogPrimitive.Close>

@@ -19,7 +19,7 @@ export function Breadcrumb({ className }: { className?: string }) {
   return (
     <nav
       aria-label={t('layout.breadcrumb.label')}
-      className={cn('hidden min-w-0 items-center gap-1.5 text-sm sm:flex', className)}
+      className={cn('hidden min-w-0 items-center gap-3 text-sm sm:flex', className)}
     >
       {items.map((item, index) => {
         const isLast = index === items.length - 1
@@ -36,7 +36,12 @@ export function Breadcrumb({ className }: { className?: string }) {
                 {t(item.titleKey)}
               </Link>
             ) : (
-              <span className={cn('truncate', isLast ? 'font-medium text-fg' : 'text-fg-muted')}>
+              <span
+                className={cn(
+                  'truncate',
+                  isLast ? 'text-lg font-heading text-fg' : 'text-fg-muted',
+                )}
+              >
                 {t(item.titleKey)}
               </span>
             )}

@@ -67,7 +67,7 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
         <Breadcrumb />
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5 sm:[&_button>svg]:size-4.5">
         <Tooltip content={t('layout.commandPalette.label')}>
           <IconButton aria-label={t('layout.commandPalette.label')} onClick={onOpenCommandPalette}>
             <Search className="size-4" aria-hidden="true" />
@@ -105,12 +105,12 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={t('layout.user.menu')}
-            className="flex h-10 items-center gap-1.5 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-surface-muted data-popup-open:bg-surface-muted"
+            className="flex h-10 items-center gap-2.5 rounded-full py-1 pl-1.5 transition-colors hover:bg-surface-muted data-popup-open:bg-surface-muted"
           >
             <Avatar
               name={userInfo?.nickname || userInfo?.username}
               size="md"
-              className="size-9 text-sm"
+              className="size-9 bg-linear-to-br from-brand-blue to-brand-cyan text-sm font-medium text-white ring-3 ring-primary-soft"
             />
             <span className="sr-only">{userInfo?.nickname || t('layout.user.fallbackName')}</span>
             <span className="text-fg-subtle" aria-hidden="true">

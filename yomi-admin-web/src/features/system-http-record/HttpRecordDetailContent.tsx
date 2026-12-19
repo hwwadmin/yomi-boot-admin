@@ -15,12 +15,12 @@ export function HttpRecordDetailContent({ detail: data }: HttpRecordDetailConten
 
   function renderSection(title: string, truncated: boolean, content: string) {
     return (
-      <section className="mt-5">
+      <section className="mt-4">
         <div className="mb-2 flex items-center gap-2">
           <h3 className="text-sm font-medium text-fg">{title}</h3>
           {truncated && <Badge tone="warning">{t('system.httpRecord.dialog.truncated')}</Badge>}
         </div>
-        <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-surface-muted p-3.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-fg">
+        <pre className="max-h-72 overflow-auto rounded-control border border-border bg-input px-4 py-2.75 font-mono text-caption leading-4.75 break-all whitespace-pre-wrap text-table-fg">
           {prettyJSON(content) || t('system.httpRecord.dialog.empty')}
         </pre>
       </section>
@@ -69,21 +69,27 @@ export function HttpRecordDetailContent({ detail: data }: HttpRecordDetailConten
           {formatDateTime(data.createTime)}
         </DescriptionItem>
         <DescriptionItem label={t('system.httpRecord.dialog.traceParent')} full>
-          <span className="font-mono text-xs break-all">
+          <span className="font-mono text-caption break-all text-table-fg">
             {data.traceParent || t('common.none')}
           </span>
         </DescriptionItem>
         <DescriptionItem label={t('system.httpRecord.dialog.path')} full>
-          <span className="font-mono text-xs break-all">{data.path}</span>
+          <span className="font-mono text-caption break-all text-table-fg">{data.path}</span>
         </DescriptionItem>
         <DescriptionItem label={t('system.httpRecord.dialog.route')} full>
-          <span className="font-mono text-xs break-all">{data.route || t('common.none')}</span>
+          <span className="font-mono text-caption break-all text-table-fg">
+            {data.route || t('common.none')}
+          </span>
         </DescriptionItem>
         <DescriptionItem label={t('system.httpRecord.dialog.query')} full>
-          <span className="font-mono text-xs break-all">{data.query || t('common.none')}</span>
+          <span className="font-mono text-caption break-all text-table-fg">
+            {data.query || t('common.none')}
+          </span>
         </DescriptionItem>
         <DescriptionItem label={t('system.httpRecord.dialog.userAgent')} full>
-          <span className="font-mono text-xs break-all">{data.userAgent || t('common.none')}</span>
+          <span className="font-mono text-caption break-all text-table-fg">
+            {data.userAgent || t('common.none')}
+          </span>
         </DescriptionItem>
       </DescriptionList>
 

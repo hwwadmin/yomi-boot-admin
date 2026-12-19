@@ -43,7 +43,7 @@ export function Input({
   const hasTrailing = showClear || Boolean(trailingIcon) || Boolean(endAdornment)
 
   return (
-    <div className={cn('relative flex w-full items-center', className)}>
+    <div className={cn('relative flex w-full min-w-0 items-center', className)}>
       {leadingIcon && (
         <span className="pointer-events-none absolute left-3 z-10 flex text-fg-subtle">
           {leadingIcon}
@@ -103,7 +103,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        'min-h-24 w-full resize-y rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-fg shadow-xs transition-colors outline-none placeholder:text-fg-subtle hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-muted aria-invalid:border-danger',
+        'min-h-24 w-full resize-y rounded-control border border-input-border bg-input px-3.5 py-2.5 text-sm text-fg shadow-xs transition-colors outline-none placeholder:text-fg-subtle hover:border-border-strong disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-muted aria-invalid:border-danger',
         className,
       )}
       {...props}

@@ -36,8 +36,8 @@ export function RowActions({ actions }: RowActionsProps) {
             className={cn(
               'inline-flex size-8 items-center justify-center rounded-lg transition-colors disabled:pointer-events-none disabled:opacity-50',
               action.destructive
-                ? 'text-danger hover:bg-danger-soft'
-                : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
+                ? 'relative text-danger not-first:ml-1 not-first:before:absolute not-first:before:-left-1.25 not-first:before:h-3.5 not-first:before:w-px not-first:before:bg-border hover:bg-danger-soft'
+                : 'text-action first:text-primary-text hover:bg-primary-soft hover:text-primary-text',
             )}
           >
             {action.icon ?? <span className="text-xs font-medium">{action.label.charAt(0)}</span>}

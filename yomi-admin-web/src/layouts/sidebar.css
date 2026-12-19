@@ -1,0 +1,68 @@
+.sidebar {
+  --app-ring: #91dfff;
+  --app-fg-subtle: #95acce;
+  --app-surface: #091932;
+  --app-border-strong: #38506d;
+  background:
+    radial-gradient(ellipse 140% 53% at 65% -6%, #16386288, transparent 78%),
+    linear-gradient(174deg, #0c1a33, #0b1830 53%, #07152e 87%);
+}
+
+.sidebar::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: min(308px, 34%);
+  pointer-events: none;
+  background:
+    linear-gradient(#0b1830aa, transparent 65%),
+    url('../assets/yomi-glass.webp') 12% 95% / auto 111% no-repeat;
+  mask-image: linear-gradient(transparent, #000 60%);
+  opacity: 0.52;
+}
+
+.sidebar-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  font-weight: 450;
+  color: #c5d3ec;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.sidebar-item svg {
+  stroke-width: 1.75;
+  color: #9cb6d8;
+}
+
+.sidebar-item:hover {
+  color: white;
+  background-color: #ffffff10;
+}
+
+.sidebar-item.is-active {
+  color: white;
+  background: linear-gradient(105deg, #1660f8 4%, #0873db 85%, #0879d5);
+  font-weight: 600;
+  box-shadow:
+    0 6px 18px -5px #0064f95c,
+    inset 0 1px #ffffff24;
+}
+
+.sidebar-item:is(:hover, .is-active) svg {
+  color: currentColor;
+}
+
+.sidebar-current::after {
+  content: '';
+  margin-left: auto;
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #adfff9;
+  box-shadow: 0 0 11px #77fff8ad;
+}

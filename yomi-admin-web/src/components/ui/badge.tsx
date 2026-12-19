@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 export type Tone = 'neutral' | 'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+  'inline-flex items-center gap-1.25 rounded-md px-2.25 py-1 text-xs font-medium whitespace-nowrap',
   {
     variants: {
       tone: {
@@ -63,7 +63,7 @@ export function StatusDot({ tone = 'neutral', className, children }: StatusDotPr
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap',
         statusToneClass[tone],
         className,
       )}

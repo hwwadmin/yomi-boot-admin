@@ -74,7 +74,7 @@ export function Pagination({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-sm text-fg-muted tabular-nums">{summary}</span>
+      <span className="text-caption text-fg-muted tabular-nums">{summary}</span>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Select
           aria-label={t('common.pagination.pageSizeLabel')}
@@ -83,7 +83,10 @@ export function Pagination({
           options={pageSizeOptions}
           className="h-9 w-28 text-xs"
         />
-        <nav className="flex items-center gap-1" aria-label={t('common.pagination.label')}>
+        <nav
+          className="flex flex-wrap items-center justify-end gap-1"
+          aria-label={t('common.pagination.label')}
+        >
           <IconButton
             size="icon-sm"
             aria-label={t('common.pagination.prev')}
@@ -108,9 +111,9 @@ export function Pagination({
                 aria-current={item === current ? 'page' : undefined}
                 aria-label={t('common.pagination.page', { page: item })}
                 className={cn(
-                  'flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs tabular-nums transition-colors',
+                  'flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-caption tabular-nums transition-colors',
                   item === current
-                    ? 'border border-primary bg-primary font-semibold text-primary-foreground'
+                    ? 'primary-action border border-transparent font-semibold'
                     : 'border border-border bg-surface text-fg-muted hover:bg-surface-muted hover:text-fg',
                 )}
                 onClick={() => onPageChange(item)}
@@ -141,7 +144,7 @@ export function Pagination({
             onBlur={() => {
               if (jumpValue) handleJump()
             }}
-            className="h-8 w-12 rounded-lg border border-border bg-surface text-center text-xs text-fg tabular-nums transition-colors outline-none"
+            className="h-8 w-12 rounded-control border border-input-border bg-input text-center text-xs text-fg tabular-nums transition-colors outline-none"
           />
           <span>{t('common.pagination.jumpSuffix')}</span>
         </div>

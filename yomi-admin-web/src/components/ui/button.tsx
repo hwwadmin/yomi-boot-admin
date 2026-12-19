@@ -6,11 +6,11 @@ import { LoaderCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-sm font-medium whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover',
+        primary: 'primary-action',
         secondary: 'border border-border bg-surface text-fg shadow-xs hover:bg-surface-muted',
         outline: 'border border-border bg-transparent text-fg hover:bg-surface-muted',
         ghost: 'text-fg-muted hover:bg-surface-muted hover:text-fg',
@@ -20,7 +20,7 @@ export const buttonVariants = cva(
       },
       size: {
         sm: 'h-8 px-3 text-xs',
-        md: 'h-10 px-4',
+        md: 'h-10 px-4.5',
         lg: 'h-10 px-5',
         icon: 'size-10',
         'icon-sm': 'size-8',

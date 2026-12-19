@@ -67,16 +67,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <AlertDialog.Portal>
           <AlertDialog.Backdrop className={backdropClass} />
           <AlertDialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <AlertDialog.Popup className="relative flex w-full max-w-md flex-col rounded-2xl border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
-              <div className="px-6 pt-5 pb-4">
-                <AlertDialog.Title className="text-base font-semibold text-fg">
+            <AlertDialog.Popup className="relative flex w-full max-w-dialog flex-col rounded-dialog border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+              <div className="px-7 py-6">
+                <AlertDialog.Title className="text-dialog font-heading text-fg">
                   {pending?.options.title ?? t('common.confirmTitle')}
                 </AlertDialog.Title>
                 <AlertDialog.Description className="mt-1.5 text-sm leading-6 text-fg-muted">
                   {pending?.options.message ?? ''}
                 </AlertDialog.Description>
               </div>
-              <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
+              <div className="flex flex-wrap justify-end gap-3 rounded-b-dialog border-t border-border bg-surface-muted px-6 py-4">
                 <Button variant="secondary" onClick={() => finish(false)}>
                   {pending?.options.cancelText ?? t('common.action.cancel')}
                 </Button>

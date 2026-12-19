@@ -1,0 +1,48 @@
+.welcome {
+  padding-inline: 8%;
+  --scene: url('../../assets/yomi-flight.webp');
+  background:
+    radial-gradient(ellipse at 80% 44%, #c9e6ff, transparent 51%),
+    linear-gradient(150deg, #fbfdff 5%, #eef5ff 61%, #dcf1ff);
+}
+
+/* 飞鸟和波纹共用同一张图，分开定位以适配竖屏与宽屏。 */
+.welcome::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  aspect-ratio: 3.65;
+  max-height: 38%;
+  background: var(--scene) center bottom / 100% auto no-repeat;
+  mask-image: linear-gradient(transparent, black 50%);
+  opacity: 0.82;
+}
+
+.welcome-mark {
+  max-width: 392px;
+}
+
+.welcome-mark::before {
+  position: absolute;
+  content: '';
+  inset: -25%;
+  background: var(--scene) center top / 111% auto no-repeat;
+  mask-image:
+    radial-gradient(ellipse 53% 48% at 50% 46%, black 67%, transparent 97%),
+    linear-gradient(black 73%, transparent 79%);
+  mask-composite: intersect;
+}
+
+.dark .welcome {
+  background: radial-gradient(ellipse at 78% 48%, #123869, transparent 54%), var(--app-bg);
+}
+
+.dark .welcome::after {
+  background-image: url('../../assets/yomi-glass.webp');
+  opacity: 0.48;
+}
+
+.dark .welcome-mark::before {
+  display: none;
+}

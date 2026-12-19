@@ -9,18 +9,34 @@ import { Switch } from '@/components/ui/switch'
 import { formatDateTime } from '@/lib/datetime'
 import type { UserItem } from '@/api/types'
 
+const AVATAR_COLORS = [
+  'bg-primary-soft text-primary-text',
+  'bg-success-soft text-success-text',
+  'bg-accent-soft text-accent',
+  'bg-info-soft text-info',
+  'bg-warning-soft text-warning',
+]
+
 const ROLE_TONES: readonly Tone[] = ['primary', 'success', 'info', 'warning', 'accent']
 
-function roleTone(code: string, id: string): Tone {
+function colorIndex(id: string, code: string, length: number) {
   const digits = id.replace(/\D/g, '')
   if (digits) {
     let value = 0
-    for (const char of digits) value = (value * 10 + Number(char)) % ROLE_TONES.length
-    return ROLE_TONES[value] ?? 'primary'
+    for (const char of digits) value = (value * 10 + Number(char)) % length
+    return value
   }
   let hash = 0
   for (const char of code) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return ROLE_TONES[hash % ROLE_TONES.length] ?? 'primary'
+  return hash % length
+}
+
+function avatarColor(user: UserItem) {
+  return AVATAR_COLORS[colorIndex(user.id, user.username, AVATAR_COLORS.length)]
+}
+
+function roleTone(code: string, id: string): Tone {
+  return ROLE_TONES[colorIndex(id, code, ROLE_TONES.length)] ?? 'primary'
 }
 
 export interface UserColumnsOptions {
@@ -55,10 +71,16 @@ export function createUserColumns({
       meta: { minWidth: 170 },
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
-          <Avatar name={row.original.username} size="md" className="size-9 text-sm" />
+          <Avatar
+            name={row.original.username}
+            size="md"
+            className={`size-9 rounded-xl font-display text-label ${avatarColor(row.original)}`}
+          />
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-fg">{row.original.username}</div>
-            <div className="truncate text-xs text-fg-muted">
+            <div className="truncate text-label leading-5 font-semibold text-fg">
+              {row.original.username}
+            </div>
+            <div className="mt-0.5 truncate text-xs text-fg-muted">
               {row.original.nickname || t('common.none')}
             </div>
           </div>
@@ -78,9 +100,8 @@ export function createUserColumns({
               <Badge
                 key={role.id}
                 tone={role.status === 'ENABLED' ? roleTone(role.code, role.id) : 'neutral'}
-                className="gap-1.5"
               >
-                <ShieldCheck className="size-3.5" aria-hidden="true" />
+                <ShieldCheck className="size-3.25" aria-hidden="true" />
                 {role.name}
               </Badge>
             ))}
@@ -93,7 +114,7 @@ export function createUserColumns({
       header: t('system.user.columns.email'),
       meta: { minWidth: 150 },
       cell: ({ row }) => (
-        <span className="block max-w-48 truncate text-fg" title={row.original.email}>
+        <span className="block max-w-48 truncate" title={row.original.email}>
           {row.original.email || t('common.none')}
         </span>
       ),
@@ -101,7 +122,7 @@ export function createUserColumns({
     {
       id: 'phone',
       header: t('system.user.columns.phone'),
-      meta: { width: 120, cellClassName: 'whitespace-nowrap text-fg tabular-nums' },
+      meta: { width: 120, cellClassName: 'whitespace-nowrap tabular-nums' },
       cell: ({ row }) => row.original.phone || t('common.none'),
     },
     {
@@ -126,7 +147,11 @@ export function createUserColumns({
               aria-label={t('system.user.columns.status')}
               onCheckedChange={(checked) => onToggleStatus(user, checked)}
             />
-            <span className="text-sm text-fg">{label}</span>
+            <span
+              className={user.status === 'ENABLED' ? 'text-caption' : 'text-caption text-fg-subtle'}
+            >
+              {label}
+            </span>
           </div>
         )
       },
@@ -134,7 +159,10 @@ export function createUserColumns({
     {
       id: 'createdAt',
       header: t('system.user.columns.createdAt'),
-      meta: { width: 155, cellClassName: 'text-sm whitespace-nowrap text-fg tabular-nums' },
+      meta: {
+        width: 155,
+        cellClassName: 'text-sm whitespace-nowrap text-fg-muted tabular-nums',
+      },
       cell: ({ row }) => formatDateTime(row.original.createdAt),
     },
     {
