@@ -32,7 +32,7 @@ describe('permissions helpers', () => {
   it('filters directory groups from backend menu paths', () => {
     const groupPaths = buildGroupRoutePaths(appRouteTree)
     expect(groupPaths.has('/system')).toBe(true)
-    expect(groupPaths.has('/system/rbac')).toBe(true)
+    expect(groupPaths.has('/audit')).toBe(true)
     const menuPaths = buildMenuPaths(
       [
         { code: 'a', name: 'A', uiPath: '/system' },
@@ -81,12 +81,13 @@ describe('permissions helpers', () => {
 
   it('builds breadcrumb trail for nested pages', () => {
     const trail = findBreadcrumb(appRouteTree, '/system/role')
-    expect(trail.map((item) => item.titleKey)).toEqual([
-      'menu.system',
-      'menu.systemRbac',
-      'menu.systemRole',
+    expect(trail.map((item) => item.titleKey)).toEqual(['menu.system', 'menu.systemRole'])
+    expect(trail.map((item) => item.linkable)).toEqual([false, true])
+    const auditTrail = findBreadcrumb(appRouteTree, '/system/http-record')
+    expect(auditTrail.map((item) => item.titleKey)).toEqual([
+      'menu.systemAudit',
+      'menu.systemHttpRecord',
     ])
-    expect(trail.map((item) => item.linkable)).toEqual([false, false, true])
     expect(findBreadcrumb(appRouteTree, '/unknown')).toEqual([])
   })
 

@@ -89,7 +89,7 @@ test.describe('system pages', () => {
     const drawer = page.getByRole('dialog')
     await expect(drawer.getByRole('heading', { name: '分配权限组' })).toBeVisible()
     await expect(drawer.getByText('聚合权限')).toBeVisible()
-    await drawer.getByText('用户管理', { exact: false }).first().click()
+    await drawer.getByText('系统管理', { exact: false }).first().click()
     await drawer.getByRole('button', { name: '保存' }).click()
     await expectToast(page, '权限组已保存')
 
@@ -215,7 +215,7 @@ test.describe('system pages', () => {
 
   test('allows binding a disabled permission group', async ({ page }) => {
     await page.goto('/#/system/permission-group')
-    const groupRow = page.locator('tbody tr').filter({ hasText: 'system_http_record' })
+    const groupRow = page.locator('tbody tr').filter({ hasText: 'audit' })
     await groupRow.getByRole('switch').click()
     await expectConfirmTitle(page, '停用权限组')
     await confirmDialog(page, '确定')
@@ -226,7 +226,7 @@ test.describe('system pages', () => {
     await roleRow.getByRole('button', { name: '分配权限组' }).click()
     const drawer = page.getByRole('dialog')
     await expect(drawer.getByText('聚合权限')).toBeVisible()
-    await drawer.getByText('访问记录', { exact: true }).first().click()
+    await drawer.getByText('运营审计', { exact: true }).first().click()
     await drawer.getByRole('button', { name: '保存' }).click()
     await expectToast(page, '权限组已保存')
     await expect(page.getByRole('heading', { name: '分配权限组' })).toBeHidden()
@@ -355,17 +355,17 @@ test.describe('system pages', () => {
     dialog = page.getByRole('dialog', { name: '角色详情' })
     await expect(dialog.getByRole('heading', { name: '角色详情' })).toBeVisible()
     await expect(dialog).toContainText('只读角色')
-    await expect(dialog).toContainText('用户管理')
+    await expect(dialog).toContainText('系统管理')
     await expect(dialog).toContainText('系统用户')
     await dialog.getByRole('button', { name: '关闭' }).click()
 
     await page.goto('/#/system/permission-group')
-    const groupRow = page.locator('tbody tr').filter({ hasText: 'system_user' }).first()
+    const groupRow = page.locator('tbody tr').filter({ hasText: 'system' }).first()
     await expect(groupRow).toBeVisible()
     await groupRow.getByRole('button', { name: '详情' }).click()
     dialog = page.getByRole('dialog', { name: '权限组详情' })
     await expect(dialog.getByRole('heading', { name: '权限组详情' })).toBeVisible()
-    await expect(dialog).toContainText('用户管理')
+    await expect(dialog).toContainText('系统管理')
     await expect(dialog).toContainText('用户列表')
     await dialog.getByRole('button', { name: '关闭' }).click()
 

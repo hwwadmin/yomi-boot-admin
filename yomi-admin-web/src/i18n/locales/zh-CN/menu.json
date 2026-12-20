@@ -3,7 +3,7 @@
   "dashboard": "首页",
   "system": "系统管理",
   "systemUser": "系统用户",
-  "systemRbac": "权限管理",
+  "systemAudit": "运营审计",
   "systemRole": "角色",
   "systemPermissionGroup": "权限组",
   "systemPermission": "权限",

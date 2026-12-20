@@ -12,6 +12,8 @@ type PermissionSeed = {
 }
 
 const permissionSeeds: PermissionSeed[] = [
+  { code: 'system', name: '系统管理', type: 'MENU', uiPath: '/system' },
+  { code: 'audit', name: '运营审计', type: 'MENU', uiPath: '/audit' },
   { code: 'system:user', name: '系统用户', type: 'MENU', uiPath: '/system/user' },
   { code: 'system:role', name: '角色', type: 'MENU', uiPath: '/system/role' },
   {
@@ -63,6 +65,13 @@ const permissionSeeds: PermissionSeed[] = [
     type: 'API',
     httpMethod: 'POST',
     httpPath: '/api/system/user/reset-password',
+  },
+  {
+    code: 'system:user:role:list',
+    name: '用户角色查询',
+    type: 'API',
+    httpMethod: 'GET',
+    httpPath: '/api/system/user/role',
   },
   {
     code: 'system:user:role:bind',

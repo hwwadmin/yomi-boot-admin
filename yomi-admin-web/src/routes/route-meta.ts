@@ -21,27 +21,32 @@ export const appRouteTree: AppRouteNode[] = [
             meta: { titleKey: 'menu.systemUser', icon: 'User', section: 'system' },
           },
           {
-            path: '/system/rbac',
-            name: 'system-rbac',
-            meta: { titleKey: 'menu.systemRbac', icon: 'Lock' },
-            children: [
-              {
-                path: '/system/role',
-                name: 'system-role',
-                meta: { titleKey: 'menu.systemRole', icon: 'Avatar', section: 'system' },
-              },
-              {
-                path: '/system/permission-group',
-                name: 'system-permission-group',
-                meta: { titleKey: 'menu.systemPermissionGroup', icon: 'Grid', section: 'system' },
-              },
-              {
-                path: '/system/permission',
-                name: 'system-permission',
-                meta: { titleKey: 'menu.systemPermission', icon: 'Key', section: 'system' },
-              },
-            ],
+            path: '/system/role',
+            name: 'system-role',
+            meta: { titleKey: 'menu.systemRole', icon: 'Avatar', section: 'system' },
           },
+          {
+            path: '/system/permission-group',
+            name: 'system-permission-group',
+            meta: { titleKey: 'menu.systemPermissionGroup', icon: 'Grid', section: 'system' },
+          },
+          {
+            path: '/system/permission',
+            name: 'system-permission',
+            meta: { titleKey: 'menu.systemPermission', icon: 'Key', section: 'system' },
+          },
+          {
+            path: '/system/param',
+            name: 'system-param',
+            meta: { titleKey: 'menu.systemParam', icon: 'Setting', section: 'system' },
+          },
+        ],
+      },
+      {
+        path: 'audit',
+        name: 'audit',
+        meta: { titleKey: 'menu.systemAudit', icon: 'Notebook' },
+        children: [
           {
             path: '/system/http-record',
             name: 'system-http-record',
@@ -51,11 +56,6 @@ export const appRouteTree: AppRouteNode[] = [
             path: '/system/audit-log',
             name: 'system-audit-log',
             meta: { titleKey: 'menu.systemAuditLog', icon: 'Notebook', section: 'audit' },
-          },
-          {
-            path: '/system/param',
-            name: 'system-param',
-            meta: { titleKey: 'menu.systemParam', icon: 'Setting', section: 'system' },
           },
         ],
       },

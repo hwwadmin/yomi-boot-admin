@@ -164,13 +164,14 @@ test.describe('authentication flow', () => {
   })
 
   test('restricts menus and routes by backend permissions', async ({ page }) => {
-    await login(page, { username: 'user002', password: 'test1234' })
+    await login(page, { username: 'user003', password: 'test1234' })
     const nav = page.getByRole('navigation', { name: '导航菜单' })
-    await nav.getByRole('button', { name: '系统管理' }).click()
-    await expect(nav.getByRole('link', { name: '系统用户' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: '系统参数' })).toHaveCount(0)
+    await expect(nav.getByRole('button', { name: '系统管理' })).toHaveCount(0)
+    await nav.getByRole('button', { name: '运营审计' }).click()
+    await expect(nav.getByRole('link', { name: '访问记录' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: '审计日志' })).toBeVisible()
 
-    await page.goto('/#/system/role')
+    await page.goto('/#/system/user')
     await expect(page).toHaveURL(/#\/403/)
     await expect(page.getByText('抱歉，您没有访问该页面的权限')).toBeVisible()
   })

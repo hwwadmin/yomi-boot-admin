@@ -31,7 +31,7 @@ export const roles: MockRole[] = [
     builtin: false,
     status: 'ENABLED',
     remark: '查看操作审计日志',
-    groupIds: ['g5'],
+    groupIds: ['g2'],
     createTime: seedTime,
     updateTime: seedTime,
   },
