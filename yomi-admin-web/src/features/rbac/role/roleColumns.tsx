@@ -3,8 +3,7 @@ import type { TFunction } from 'i18next'
 import { Layers, Pencil, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
-import { StatusDot } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
+import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
 import { formatDateTime } from '@/lib/datetime'
 import type { RoleItem, Status } from '@/api/types'
 
@@ -62,20 +61,13 @@ export function createRoleColumns({
       meta: { width: 90, align: 'center' },
       cell: ({ row }) => {
         const role = row.original
-        if (!can('system:role:status')) {
-          return (
-            <StatusDot tone={role.status === 'ENABLED' ? 'success' : 'neutral'}>
-              {t(role.status === 'ENABLED' ? 'common.status.enabled' : 'common.status.disabled')}
-            </StatusDot>
-          )
-        }
         return (
-          <Switch
-            checked={role.status === 'ENABLED'}
+          <StatusSwitchCell
+            status={role.status}
+            editable={can('system:role:status')}
             disabled={role.builtin}
             pending={pendingStatusId === role.id}
-            aria-label={t('common.field.status')}
-            onCheckedChange={(checked) => onStatusChange(role, checked ? 'ENABLED' : 'DISABLED')}
+            onChange={(status) => onStatusChange(role, status)}
           />
         )
       },

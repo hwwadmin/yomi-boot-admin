@@ -3,8 +3,7 @@ import type { TFunction } from 'i18next'
 import { KeyRound, Pencil, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
-import { StatusDot } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
+import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
 import { formatDateTime } from '@/lib/datetime'
 import type { PermissionGroupItem, Status } from '@/api/types'
 
@@ -56,19 +55,12 @@ export function createPermissionGroupColumns({
       meta: { width: 90, align: 'center' },
       cell: ({ row }) => {
         const group = row.original
-        if (!can('system:permission-group:status')) {
-          return (
-            <StatusDot tone={group.status === 'ENABLED' ? 'success' : 'neutral'}>
-              {t(group.status === 'ENABLED' ? 'common.status.enabled' : 'common.status.disabled')}
-            </StatusDot>
-          )
-        }
         return (
-          <Switch
-            checked={group.status === 'ENABLED'}
+          <StatusSwitchCell
+            status={group.status}
+            editable={can('system:permission-group:status')}
             pending={pendingStatusId === group.id}
-            aria-label={t('common.field.status')}
-            onCheckedChange={(checked) => onStatusChange(group, checked ? 'ENABLED' : 'DISABLED')}
+            onChange={(status) => onStatusChange(group, status)}
           />
         )
       },

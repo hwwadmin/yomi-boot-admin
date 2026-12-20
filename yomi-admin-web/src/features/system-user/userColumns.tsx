@@ -3,9 +3,9 @@ import type { TFunction } from 'i18next'
 import { KeyRound, MonitorSmartphone, Pencil, ShieldCheck, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
+import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
 import { Avatar } from '@/components/ui/avatar'
-import { Badge, StatusDot, type Tone } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
+import { Badge, type Tone } from '@/components/ui/badge'
 import { formatDateTime } from '@/lib/datetime'
 import type { UserItem } from '@/api/types'
 
@@ -131,28 +131,18 @@ export function createUserColumns({
       meta: { width: 130 },
       cell: ({ row }) => {
         const user = row.original
-        const label = t(
-          user.status === 'ENABLED' ? 'system.user.status.normal' : 'system.user.status.disabled',
-        )
-        if (!canToggleStatus) {
-          return (
-            <StatusDot tone={user.status === 'ENABLED' ? 'success' : 'danger'}>{label}</StatusDot>
-          )
-        }
         return (
-          <div className="flex items-center gap-2.5">
-            <Switch
-              checked={user.status === 'ENABLED'}
-              pending={pendingStatusId === user.id}
-              aria-label={t('system.user.columns.status')}
-              onCheckedChange={(checked) => onToggleStatus(user, checked)}
-            />
-            <span
-              className={user.status === 'ENABLED' ? 'text-caption' : 'text-caption text-fg-subtle'}
-            >
-              {label}
-            </span>
-          </div>
+          <StatusSwitchCell
+            status={user.status}
+            editable={canToggleStatus}
+            pending={pendingStatusId === user.id}
+            onChange={(status) => onToggleStatus(user, status === 'ENABLED')}
+            enabledLabel={t('system.user.status.normal')}
+            disabledLabel={t('system.user.status.disabled')}
+            readOnlyTone="danger"
+            ariaLabel={t('system.user.columns.status')}
+            showLabel
+          />
         )
       },
     },

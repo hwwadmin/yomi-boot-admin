@@ -3,8 +3,8 @@ import type { TFunction } from 'i18next'
 import { AppWindow, Braces, Pencil, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
-import { Badge, StatusDot } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
+import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
+import { Badge } from '@/components/ui/badge'
 import { formatDateTime } from '@/lib/datetime'
 import type { PermissionItem, Status } from '@/api/types'
 
@@ -103,25 +103,12 @@ export function createPermissionColumns({
       meta: { width: 90, align: 'center' },
       cell: ({ row }) => {
         const permission = row.original
-        if (!can('system:permission:status')) {
-          return (
-            <StatusDot tone={permission.status === 'ENABLED' ? 'success' : 'neutral'}>
-              {t(
-                permission.status === 'ENABLED'
-                  ? 'common.status.enabled'
-                  : 'common.status.disabled',
-              )}
-            </StatusDot>
-          )
-        }
         return (
-          <Switch
-            checked={permission.status === 'ENABLED'}
+          <StatusSwitchCell
+            status={permission.status}
+            editable={can('system:permission:status')}
             pending={pendingStatusId === permission.id}
-            aria-label={t('common.field.status')}
-            onCheckedChange={(checked) =>
-              onStatusChange(permission, checked ? 'ENABLED' : 'DISABLED')
-            }
+            onChange={(status) => onStatusChange(permission, status)}
           />
         )
       },

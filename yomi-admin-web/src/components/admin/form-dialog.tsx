@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { useTranslation } from 'react-i18next'
-
-import { Button } from '@/components/ui/button'
+import { DialogActions } from '@/components/admin/dialog-actions'
 import { Dialog, type DialogSize } from '@/components/ui/dialog'
 
 export interface FormDialogProps {
@@ -27,8 +25,6 @@ export function FormDialog({
   confirmText,
   children,
 }: FormDialogProps) {
-  const { t } = useTranslation()
-
   return (
     <Dialog
       open
@@ -38,14 +34,13 @@ export function FormDialog({
       title={title}
       size={size}
       footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {cancelText ?? t('common.action.cancel')}
-          </Button>
-          <Button variant="primary" loading={submitting} onClick={() => void onSubmit()}>
-            {confirmText ?? t('common.action.confirm')}
-          </Button>
-        </>
+        <DialogActions
+          onCancel={onClose}
+          onConfirm={() => void onSubmit()}
+          loading={submitting}
+          cancelText={cancelText}
+          confirmText={confirmText}
+        />
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>

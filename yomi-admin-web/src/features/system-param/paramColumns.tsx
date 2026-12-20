@@ -3,8 +3,8 @@ import type { TFunction } from 'i18next'
 import { Pencil, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
-import { Badge, StatusDot } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
+import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
+import { Badge } from '@/components/ui/badge'
 import { PARAM_VALUE_TYPE_KEYS } from '@/features/system-param/constants'
 import { formatDateTime } from '@/lib/datetime'
 import type { ParamItem, Status } from '@/api/types'
@@ -75,19 +75,12 @@ export function createParamColumns({
       meta: { width: 90, align: 'center' },
       cell: ({ row }) => {
         const param = row.original
-        if (!can('system:param:status')) {
-          return (
-            <StatusDot tone={param.status === 'ENABLED' ? 'success' : 'neutral'}>
-              {t(param.status === 'ENABLED' ? 'common.status.enabled' : 'common.status.disabled')}
-            </StatusDot>
-          )
-        }
         return (
-          <Switch
-            checked={param.status === 'ENABLED'}
+          <StatusSwitchCell
+            status={param.status}
+            editable={can('system:param:status')}
             pending={pendingStatusId === param.id}
-            aria-label={t('common.field.status')}
-            onCheckedChange={(checked) => onStatusChange(param, checked ? 'ENABLED' : 'DISABLED')}
+            onChange={(status) => onStatusChange(param, status)}
           />
         )
       },

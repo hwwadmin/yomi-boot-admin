@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { FormDialog } from '@/components/admin/form-dialog'
 import { FormField } from '@/components/admin/form-field'
+import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { updateProfile } from './api'
@@ -61,12 +62,10 @@ export function ProfileDialog({ onClose }: ProfileDialogProps) {
       onSubmit={onSubmit}
     >
       <div className="mb-5 flex items-center gap-3 rounded-lg border border-border bg-surface-muted px-3.5 py-3">
-        <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-base font-semibold text-primary-text select-none"
-          aria-hidden="true"
-        >
-          {(userInfo?.nickname || userInfo?.username || 'U').charAt(0).toUpperCase()}
-        </span>
+        <Avatar
+          name={userInfo?.nickname || userInfo?.username}
+          className="size-10 text-base"
+        />
         <div className="min-w-0">
           <div className="truncate text-sm font-medium text-fg">
             {userInfo?.nickname || t('layout.user.fallbackName')}
