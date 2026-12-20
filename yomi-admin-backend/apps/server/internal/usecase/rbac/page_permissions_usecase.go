@@ -2,36 +2,13 @@ package rbac
 
 import (
 	"context"
-	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
-	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// PagePermissionsInput HTTP 权限分页入参
-type PagePermissionsInput struct {
-	dto.PageInput
-	Keyword string                   `json:"keyword"`
-	Type    rbacenums.PermissionType `json:"type"`
-	Status  rbacenums.Status         `json:"status"`
-}
-
-// PermissionItem 权限列表项
-type PermissionItem struct {
-	ID         dto.JSONInt64            `json:"id"`
-	Code       string                   `json:"code"`
-	Name       string                   `json:"name"`
-	Type       rbacenums.PermissionType `json:"type"`
-	UIPath     string                   `json:"uiPath,omitempty"`
-	HTTPMethod string                   `json:"httpMethod,omitempty"`
-	HTTPPath   string                   `json:"httpPath,omitempty"`
-	Status     rbacenums.Status         `json:"status"`
-	Remark     string                   `json:"remark"`
-	CreateTime int64                    `json:"createTime"`
-	UpdateTime int64                    `json:"updateTime"`
-}
 
 // PagePermissionsUsecase 权限分页编排
 type PagePermissionsUsecase struct {
@@ -44,7 +21,7 @@ func NewPagePermissionsUsecase(rbac rbaccontract.RbacAdminService) *PagePermissi
 }
 
 // Execute 分页查询权限目录
-func (uc *PagePermissionsUsecase) Execute(ctx context.Context, in *PagePermissionsInput) (dto.PageOutput[PermissionItem], error) {
+func (uc *PagePermissionsUsecase) Execute(ctx context.Context, in *view.PagePermissionsInput) (dto.PageOutput[view.PermissionItem], error) {
 	in.ValiPage()
 
 	out, err := uc.rbac.PagePermissions(ctx, &rbacinput.PagePermissionsInput{
@@ -55,29 +32,12 @@ func (uc *PagePermissionsUsecase) Execute(ctx context.Context, in *PagePermissio
 		PageSize: in.PageSize,
 	})
 	if err != nil {
-		return dto.PageOutput[PermissionItem]{}, err
+		return dto.PageOutput[view.PermissionItem]{}, err
 	}
 
-	items := make([]PermissionItem, 0, len(out.Items))
+	items := make([]view.PermissionItem, 0, len(out.Items))
 	for _, permission := range out.Items {
-		items = append(items, toPermissionItem(permission))
+		items = append(items, view.ToPermissionItem(permission))
 	}
 	return dto.NewPageOutput(items, out.Total), nil
-}
-
-// toPermissionItem 将权限实体转换为 HTTP 视图
-func toPermissionItem(permission *entity.Permission) PermissionItem {
-	return PermissionItem{
-		ID:         dto.JSONInt64(permission.ID),
-		Code:       permission.Code,
-		Name:       permission.Name,
-		Type:       permission.Type,
-		UIPath:     permission.UIPath,
-		HTTPMethod: permission.HTTPMethod,
-		HTTPPath:   permission.HTTPPath,
-		Status:     permission.Status,
-		Remark:     permission.Remark,
-		CreateTime: permission.CreateTime,
-		UpdateTime: permission.UpdateTime,
-	}
 }

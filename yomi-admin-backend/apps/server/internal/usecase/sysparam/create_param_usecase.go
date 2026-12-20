@@ -3,8 +3,8 @@ package sysparam
 import (
 	"context"
 	"yomi-admin-backend/apps/server/internal/support"
+	"yomi-admin-backend/apps/server/internal/view"
 
-	sysparamenums "yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 	sysparaminput "yomi-admin-backend/domains/sysparam/pkg/shared/input"
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
@@ -14,19 +14,6 @@ import (
 
 // operationCreateParam 是创建系统参数的幂等操作类型
 const operationCreateParam = "CREATE_PARAM"
-
-// CreateParamInput HTTP 创建参数入参
-type CreateParamInput struct {
-	Key        string                       `json:"key"`
-	Value      string                       `json:"value"`
-	ValueType  sysparamenums.ParamValueType `json:"valueType"`
-	Name       string                       `json:"name"`
-	Remark     string                       `json:"remark"`
-	OperatorID int64                        `json:"-"`
-
-	// IdempotencyKey 来自请求头 X-Idempotency-Key；为空时不做幂等保护
-	IdempotencyKey string `json:"-"`
-}
 
 // CreateParamUsecase 创建参数编排
 type CreateParamUsecase struct {
@@ -41,13 +28,13 @@ func NewCreateParamUsecase(sysparam sysparamcontract.SysParamAdminService, idem 
 }
 
 // Execute 在幂等保护与事务中创建参数
-func (uc *CreateParamUsecase) Execute(ctx context.Context, in *CreateParamInput) (*ParamItem, error) {
+func (uc *CreateParamUsecase) Execute(ctx context.Context, in *view.CreateParamInput) (*view.ParamItem, error) {
 	key, err := support.IdempotencyKey(in.IdempotencyKey, operationCreateParam)
 	if err != nil {
 		return nil, err
 	}
 
-	return support.RunIdempotent(uc.idem, uc.tx, ctx, key, func(txCtx context.Context) (*ParamItem, error) {
+	return support.RunIdempotent(uc.idem, uc.tx, ctx, key, func(txCtx context.Context) (*view.ParamItem, error) {
 		param, createErr := uc.sysparam.CreateParam(txCtx, &sysparaminput.CreateParamInput{
 			Key:        in.Key,
 			Value:      in.Value,
@@ -59,7 +46,7 @@ func (uc *CreateParamUsecase) Execute(ctx context.Context, in *CreateParamInput)
 		if createErr != nil {
 			return nil, createErr
 		}
-		item := toParamItem(param)
+		item := view.ToParamItem(param)
 		return &item, nil
 	})
 }

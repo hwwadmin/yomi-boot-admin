@@ -3,9 +3,10 @@ package user
 import (
 	"context"
 	"yomi-admin-backend/apps/server/internal/support"
-	"yomi-admin-backend/domains/user/pkg/shared/enums"
-	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
+
+	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
 	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
 	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
@@ -13,20 +14,6 @@ import (
 
 // operationCreateUser 是创建用户的幂等操作类型
 const operationCreateUser = "CREATE_USER"
-
-// CreateUserInput HTTP 创建用户入参
-type CreateUserInput struct {
-	Username   string           `json:"username"`
-	Password   string           `json:"password"`
-	Nickname   string           `json:"nickname"`
-	Email      string           `json:"email"`
-	Phone      string           `json:"phone"`
-	Status     enums.UserStatus `json:"status"`
-	OperatorID int64            `json:"-"`
-
-	// IdempotencyKey 来自请求头 X-Idempotency-Key；为空时不做幂等保护
-	IdempotencyKey string `json:"-"`
-}
 
 // CreateUserUsecase 创建用户编排
 type CreateUserUsecase struct {
@@ -41,7 +28,7 @@ func NewCreateUserUsecase(users service_contract.UserService, idem *frameworkide
 }
 
 // Execute 在幂等保护与事务中创建用户
-func (uc *CreateUserUsecase) Execute(ctx context.Context, in *CreateUserInput) error {
+func (uc *CreateUserUsecase) Execute(ctx context.Context, in *view.CreateUserInput) error {
 	key, err := support.IdempotencyKey(in.IdempotencyKey, operationCreateUser)
 	if err != nil {
 		return err

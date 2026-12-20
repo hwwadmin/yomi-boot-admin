@@ -6,6 +6,7 @@ import (
 	"time"
 	"yomi-admin-backend/apps/server/internal/support"
 	"yomi-admin-backend/apps/server/internal/support/superadmin"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/bc/hash"
@@ -118,7 +119,7 @@ func TestRevokeUserSessionIgnoresForeignKey(t *testing.T) {
 	guard := &fakeKickGuard{}
 	uc := NewRevokeUserSessionUsecase(tokens, guard)
 
-	in := &RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: "foreign-hash", OperatorID: 1}
+	in := &view.RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: "foreign-hash", OperatorID: 1}
 	if err := uc.Execute(context.Background(), in); err != nil {
 		t.Fatalf("不属于该用户的摘要应按幂等成功处理: %v", err)
 	}
@@ -136,7 +137,7 @@ func TestRevokeUserSessionRejectsSelfCurrent(t *testing.T) {
 	uc := NewRevokeUserSessionUsecase(tokens, guard)
 	ctx := token.WithTokenValue(context.Background(), "current-token")
 
-	in := &RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: currentHash, OperatorID: 7}
+	in := &view.RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: currentHash, OperatorID: 7}
 	if err := uc.Execute(ctx, in); !errors.Is(err, support.ErrCannotOperateSelf) {
 		t.Fatalf("期望 ErrCannotOperateSelf，实际 %v", err)
 	}
@@ -155,7 +156,7 @@ func TestRevokeUserSessionAllowsSelfOther(t *testing.T) {
 	uc := NewRevokeUserSessionUsecase(tokens, guard)
 	ctx := token.WithTokenValue(context.Background(), "current-token")
 
-	in := &RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: "other-hash", OperatorID: 7}
+	in := &view.RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: "other-hash", OperatorID: 7}
 	if err := uc.Execute(ctx, in); err != nil {
 		t.Fatalf("下线自己的其它会话应放行: %v", err)
 	}
@@ -174,7 +175,7 @@ func TestRevokeUserSessionGuardDenied(t *testing.T) {
 	guard := &fakeKickGuard{err: superadmin.ErrKickSuperDenied}
 	uc := NewRevokeUserSessionUsecase(tokens, guard)
 
-	in := &RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: "hash-1", OperatorID: 1}
+	in := &view.RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: "hash-1", OperatorID: 1}
 	if err := uc.Execute(context.Background(), in); !errors.Is(err, superadmin.ErrKickSuperDenied) {
 		t.Fatalf("期望超管保护错误，实际 %v", err)
 	}
@@ -190,7 +191,7 @@ func TestRevokeUserSessionRevokeFailure(t *testing.T) {
 	}
 	uc := NewRevokeUserSessionUsecase(tokens, &fakeKickGuard{})
 
-	in := &RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: "hash-1", OperatorID: 1}
+	in := &view.RevokeUserSessionInput{UserID: dto.JSONInt64(7), SessionID: "hash-1", OperatorID: 1}
 	if err := uc.Execute(context.Background(), in); !errors.Is(err, support.ErrSessionRevokeFailed) {
 		t.Fatalf("期望 ErrSessionRevokeFailed，实际 %v", err)
 	}
@@ -201,7 +202,7 @@ func TestRevokeUserSessionsRejectsSelf(t *testing.T) {
 	guard := &fakeKickGuard{}
 	uc := NewRevokeUserSessionsUsecase(tokens, guard)
 
-	in := &RevokeUserSessionsInput{UserID: dto.JSONInt64(7), OperatorID: 7}
+	in := &view.RevokeUserSessionsInput{UserID: dto.JSONInt64(7), OperatorID: 7}
 	if err := uc.Execute(context.Background(), in); !errors.Is(err, support.ErrCannotOperateSelf) {
 		t.Fatalf("期望 ErrCannotOperateSelf，实际 %v", err)
 	}
@@ -215,7 +216,7 @@ func TestRevokeUserSessionsGuardDenied(t *testing.T) {
 	guard := &fakeKickGuard{err: superadmin.ErrKickSuperDenied}
 	uc := NewRevokeUserSessionsUsecase(tokens, guard)
 
-	in := &RevokeUserSessionsInput{UserID: dto.JSONInt64(7), OperatorID: 1}
+	in := &view.RevokeUserSessionsInput{UserID: dto.JSONInt64(7), OperatorID: 1}
 	if err := uc.Execute(context.Background(), in); !errors.Is(err, superadmin.ErrKickSuperDenied) {
 		t.Fatalf("期望超管保护错误，实际 %v", err)
 	}
@@ -229,7 +230,7 @@ func TestRevokeUserSessionsSuccess(t *testing.T) {
 	guard := &fakeKickGuard{}
 	uc := NewRevokeUserSessionsUsecase(tokens, guard)
 
-	in := &RevokeUserSessionsInput{UserID: dto.JSONInt64(7), OperatorID: 1}
+	in := &view.RevokeUserSessionsInput{UserID: dto.JSONInt64(7), OperatorID: 1}
 	if err := uc.Execute(context.Background(), in); err != nil {
 		t.Fatalf("按用户下线失败: %v", err)
 	}
@@ -245,7 +246,7 @@ func TestRevokeUserSessionsRevokeFailure(t *testing.T) {
 	tokens := &fakeSessionTokens{revokeUserErr: errors.New("redis down")}
 	uc := NewRevokeUserSessionsUsecase(tokens, &fakeKickGuard{})
 
-	in := &RevokeUserSessionsInput{UserID: dto.JSONInt64(7), OperatorID: 1}
+	in := &view.RevokeUserSessionsInput{UserID: dto.JSONInt64(7), OperatorID: 1}
 	if err := uc.Execute(context.Background(), in); !errors.Is(err, support.ErrSessionRevokeFailed) {
 		t.Fatalf("期望 ErrSessionRevokeFailed，实际 %v", err)
 	}

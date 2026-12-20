@@ -2,21 +2,13 @@ package rbac
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
-	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// SetRoleStatusInput HTTP 角色启停入参
-type SetRoleStatusInput struct {
-	ID         dto.JSONInt64    `json:"id"`
-	Status     rbacenums.Status `json:"status"`
-	OperatorID int64            `json:"-"`
-}
 
 // SetRoleStatusUsecase 角色启停编排
 type SetRoleStatusUsecase struct {
@@ -29,7 +21,7 @@ func NewSetRoleStatusUsecase(rbac rbaccontract.RbacAdminService) *SetRoleStatusU
 }
 
 // Execute 设置角色启停
-func (uc *SetRoleStatusUsecase) Execute(ctx context.Context, in *SetRoleStatusInput) error {
+func (uc *SetRoleStatusUsecase) Execute(ctx context.Context, in *view.SetRoleStatusInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(rbaccontract.ErrInvalidInput)

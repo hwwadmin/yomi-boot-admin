@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"testing"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
@@ -63,7 +64,7 @@ func TestBindUserRolesRunsUnderLockAndTx(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewBindUserRolesUsecase(admin, guard, tx)
 
-	err := uc.Execute(context.Background(), &BindUserRolesInput{
+	err := uc.Execute(context.Background(), &view.BindUserRolesInput{
 		UserID:     dto.JSONInt64(5),
 		RoleIDs:    dto.NewJSONInt64Slice([]int64{1, 2}),
 		OperatorID: 9,
@@ -95,7 +96,7 @@ func TestBindUserRolesRejectsInvalidUserID(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewBindUserRolesUsecase(admin, guard, tx)
 
-	err := uc.Execute(context.Background(), &BindUserRolesInput{})
+	err := uc.Execute(context.Background(), &view.BindUserRolesInput{})
 	if !errors.Is(err, rbaccontract.ErrInvalidInput) {
 		t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 	}
@@ -112,7 +113,7 @@ func TestBindUserRolesStopsWhenRoleResolutionFails(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewBindUserRolesUsecase(admin, guard, tx)
 
-	err := uc.Execute(context.Background(), &BindUserRolesInput{
+	err := uc.Execute(context.Background(), &view.BindUserRolesInput{
 		UserID:     dto.JSONInt64(5),
 		RoleIDs:    dto.NewJSONInt64Slice([]int64{99}),
 		OperatorID: 9,

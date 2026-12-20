@@ -2,6 +2,7 @@ package rbac
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
@@ -9,15 +10,7 @@ import (
 
 	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// BindUserRolesInput HTTP 用户角色绑定入参
-type BindUserRolesInput struct {
-	UserID     dto.JSONInt64      `json:"userId"`
-	RoleIDs    dto.JSONInt64Slice `json:"roleIds"`
-	OperatorID int64              `json:"-"`
-}
 
 // superAdminPolicy 超管相关编排策略
 type superAdminPolicy interface {
@@ -38,7 +31,7 @@ func NewBindUserRolesUsecase(rbac rbaccontract.RbacAdminService, guard superAdmi
 }
 
 // Execute 在超管锁内覆盖用户角色
-func (uc *BindUserRolesUsecase) Execute(ctx context.Context, in *BindUserRolesInput) error {
+func (uc *BindUserRolesUsecase) Execute(ctx context.Context, in *view.BindUserRolesInput) error {
 	userID := in.UserID.Int64()
 	if userID <= 0 {
 		return errors.Sentinel(rbaccontract.ErrInvalidInput)

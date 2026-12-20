@@ -5,7 +5,8 @@ import (
 	"context"
 	"strings"
 	"yomi-admin-backend/apps/server/internal/support/audit"
-	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	domaininput "yomi-admin-backend/domains/auditlog/pkg/shared/input"
 	domaincontract "yomi-admin-backend/domains/auditlog/service_contract"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
@@ -13,35 +14,6 @@ import (
 	"github.com/hwwadmin/yomi-boot/component/core/logger"
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// PageLogsInput 审计日志分页入参
-type PageLogsInput struct {
-	dto.PageInput
-	Keyword   string       `json:"keyword"`
-	EventCode string       `json:"eventCode"`
-	Phase     enums.Phase  `json:"phase"`
-	Result    enums.Result `json:"result"`
-	AuditID   int64        `json:"auditId"`
-	StartTime int64        `json:"startTime"`
-	EndTime   int64        `json:"endTime"`
-}
-
-// LogItem 审计日志列表项
-type LogItem struct {
-	ID           dto.JSONInt64 `json:"id"`
-	AuditID      dto.JSONInt64 `json:"auditId"`
-	Phase        enums.Phase   `json:"phase"`
-	EventCode    string        `json:"eventCode"`
-	OperatorID   dto.JSONInt64 `json:"operatorId"`
-	OperatorName string        `json:"operatorName"`
-	ClientIP     string        `json:"clientIp"`
-	TargetType   string        `json:"targetType"`
-	TargetID     dto.JSONInt64 `json:"targetId"`
-	TargetName   string        `json:"targetName"`
-	Result       enums.Result  `json:"result"`
-	BizCode      string        `json:"bizCode"`
-	CreateTime   int64         `json:"createTime"`
-}
 
 // PageLogsUsecase 审计日志分页编排
 type PageLogsUsecase struct {
@@ -55,7 +27,7 @@ func NewPageLogsUsecase(logs domaincontract.AuditLogReader, users usercontract.U
 }
 
 // Execute 分页查询审计日志
-func (uc *PageLogsUsecase) Execute(ctx context.Context, in *PageLogsInput) (dto.PageOutput[LogItem], error) {
+func (uc *PageLogsUsecase) Execute(ctx context.Context, in *view.PageLogsInput) (dto.PageOutput[view.LogItem], error) {
 	in.ValiPage()
 
 	out, err := uc.logs.Page(ctx, &domaininput.PageInput{
@@ -70,12 +42,12 @@ func (uc *PageLogsUsecase) Execute(ctx context.Context, in *PageLogsInput) (dto.
 		PageSize:  in.PageSize,
 	})
 	if err != nil {
-		return dto.PageOutput[LogItem]{}, err
+		return dto.PageOutput[view.LogItem]{}, err
 	}
 
-	items := make([]LogItem, 0, len(out.Items))
+	items := make([]view.LogItem, 0, len(out.Items))
 	for _, log := range out.Items {
-		items = append(items, toLogItem(log))
+		items = append(items, view.ToLogItem(log))
 	}
 	uc.fillTargetNames(ctx, items)
 	return dto.NewPageOutput(items, out.Total), nil
@@ -83,7 +55,7 @@ func (uc *PageLogsUsecase) Execute(ctx context.Context, in *PageLogsInput) (dto.
 
 // fillTargetNames 按本页出现的目标用户 ID 批量回填用户名；
 // 目标用户名不落库，回填失败只告警，列表照常返回（前端会退化成展示目标 ID）
-func (uc *PageLogsUsecase) fillTargetNames(ctx context.Context, items []LogItem) {
+func (uc *PageLogsUsecase) fillTargetNames(ctx context.Context, items []view.LogItem) {
 	if uc.users == nil || len(items) == 0 {
 		return
 	}

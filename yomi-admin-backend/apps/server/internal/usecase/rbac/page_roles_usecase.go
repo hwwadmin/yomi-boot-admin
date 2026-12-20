@@ -2,32 +2,13 @@ package rbac
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
-	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// PageRolesInput HTTP 角色分页入参
-type PageRolesInput struct {
-	dto.PageInput
-	Keyword string           `json:"keyword"`
-	Status  rbacenums.Status `json:"status"`
-}
-
-// RoleItem 角色列表项
-type RoleItem struct {
-	ID         dto.JSONInt64    `json:"id"`
-	Code       string           `json:"code"`
-	Name       string           `json:"name"`
-	Builtin    bool             `json:"builtin"`
-	Status     rbacenums.Status `json:"status"`
-	Remark     string           `json:"remark"`
-	CreateTime int64            `json:"createTime"`
-	UpdateTime int64            `json:"updateTime"`
-}
 
 // PageRolesUsecase 角色分页编排
 type PageRolesUsecase struct {
@@ -40,7 +21,7 @@ func NewPageRolesUsecase(rbac rbaccontract.RbacAdminService) *PageRolesUsecase {
 }
 
 // Execute 分页查询角色
-func (uc *PageRolesUsecase) Execute(ctx context.Context, in *PageRolesInput) (dto.PageOutput[RoleItem], error) {
+func (uc *PageRolesUsecase) Execute(ctx context.Context, in *view.PageRolesInput) (dto.PageOutput[view.RoleItem], error) {
 	in.ValiPage()
 
 	out, err := uc.rbac.PageRoles(ctx, &rbacinput.PageRolesInput{
@@ -50,12 +31,12 @@ func (uc *PageRolesUsecase) Execute(ctx context.Context, in *PageRolesInput) (dt
 		PageSize: in.PageSize,
 	})
 	if err != nil {
-		return dto.PageOutput[RoleItem]{}, err
+		return dto.PageOutput[view.RoleItem]{}, err
 	}
 
-	items := make([]RoleItem, 0, len(out.Items))
+	items := make([]view.RoleItem, 0, len(out.Items))
 	for _, role := range out.Items {
-		items = append(items, toRoleItem(role))
+		items = append(items, view.ToRoleItem(role))
 	}
 	return dto.NewPageOutput(items, out.Total), nil
 }

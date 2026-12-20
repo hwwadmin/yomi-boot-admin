@@ -2,19 +2,13 @@ package rbac
 
 import (
 	"context"
-	"yomi-admin-backend/apps/server/internal/support"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// UserRolesOutput 用户角色绑定视图
-type UserRolesOutput struct {
-	Roles   []RoleItem         `json:"roles"`
-	RoleIDs dto.JSONInt64Slice `json:"roleIds"`
-}
 
 // GetUserRolesUsecase 用户角色查询编排
 type GetUserRolesUsecase struct {
@@ -28,7 +22,7 @@ func NewGetUserRolesUsecase(users usercontract.UserService, rbac rbaccontract.Rb
 }
 
 // Execute 查询用户角色绑定视图
-func (uc *GetUserRolesUsecase) Execute(ctx context.Context, userID int64) (*UserRolesOutput, error) {
+func (uc *GetUserRolesUsecase) Execute(ctx context.Context, userID int64) (*view.UserRolesOutput, error) {
 	if userID <= 0 {
 		return nil, errors.Sentinel(rbaccontract.ErrInvalidInput)
 	}
@@ -40,13 +34,5 @@ func (uc *GetUserRolesUsecase) Execute(ctx context.Context, userID int64) (*User
 	if err != nil {
 		return nil, err
 	}
-
-	roles := make([]RoleItem, 0, len(out.Roles))
-	for _, role := range out.Roles {
-		roles = append(roles, toRoleItem(role))
-	}
-	return &UserRolesOutput{
-		Roles:   roles,
-		RoleIDs: support.NonNilIDs(dto.NewJSONInt64Slice(out.RoleIDs)),
-	}, nil
+	return view.ToUserRolesOutput(out), nil
 }

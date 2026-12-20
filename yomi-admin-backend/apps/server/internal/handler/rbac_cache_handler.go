@@ -3,6 +3,9 @@ package handler
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	rbacusecase "yomi-admin-backend/apps/server/internal/usecase/rbac"
 
 	"github.com/gin-gonic/gin"
@@ -24,7 +27,7 @@ func (h *RbacCacheHandler) Routes(router *gin.RouterGroup) {
 }
 
 func (h *RbacCacheHandler) refresh(c *gin.Context) {
-	handle(c, func(ctx context.Context) (*rbacusecase.CacheRefreshOutput, error) {
+	httpx.Handle(c, func(ctx context.Context) (*view.CacheRefreshOutput, error) {
 		return h.refreshUC.Execute(ctx)
 	})
 }

@@ -2,20 +2,14 @@ package rbac
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// DeletePermissionGroupInput HTTP 删除权限组入参
-type DeletePermissionGroupInput struct {
-	ID         dto.JSONInt64 `json:"id"`
-	OperatorID int64         `json:"-"`
-}
 
 // DeletePermissionGroupUsecase 删除权限组编排
 type DeletePermissionGroupUsecase struct {
@@ -29,7 +23,7 @@ func NewDeletePermissionGroupUsecase(rbac rbaccontract.RbacAdminService, tx dbtx
 }
 
 // Execute 在事务中硬删除权限组；重复删除按成功处理
-func (uc *DeletePermissionGroupUsecase) Execute(ctx context.Context, in *DeletePermissionGroupInput) error {
+func (uc *DeletePermissionGroupUsecase) Execute(ctx context.Context, in *view.DeletePermissionGroupInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(rbaccontract.ErrInvalidInput)

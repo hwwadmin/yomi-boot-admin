@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"testing"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
@@ -49,7 +50,7 @@ func TestDeleteUsecasesTreatNotFoundAsSuccess(t *testing.T) {
 			err:  rbaccontract.ErrRoleNotFound,
 			run: func(admin *fakeDeleteAdmin) error {
 				uc := NewDeleteRoleUsecase(admin, &fakeTxExecutor{})
-				return uc.Execute(context.Background(), &DeleteRoleInput{ID: dto.JSONInt64(7), OperatorID: 1})
+				return uc.Execute(context.Background(), &view.DeleteRoleInput{ID: dto.JSONInt64(7), OperatorID: 1})
 			},
 		},
 		{
@@ -57,7 +58,7 @@ func TestDeleteUsecasesTreatNotFoundAsSuccess(t *testing.T) {
 			err:  rbaccontract.ErrPermissionNotFound,
 			run: func(admin *fakeDeleteAdmin) error {
 				uc := NewDeletePermissionUsecase(admin, &fakeTxExecutor{})
-				return uc.Execute(context.Background(), &DeletePermissionInput{ID: dto.JSONInt64(7), OperatorID: 1})
+				return uc.Execute(context.Background(), &view.DeletePermissionInput{ID: dto.JSONInt64(7), OperatorID: 1})
 			},
 		},
 		{
@@ -65,7 +66,7 @@ func TestDeleteUsecasesTreatNotFoundAsSuccess(t *testing.T) {
 			err:  rbaccontract.ErrPermissionGroupNotFound,
 			run: func(admin *fakeDeleteAdmin) error {
 				uc := NewDeletePermissionGroupUsecase(admin, &fakeTxExecutor{})
-				return uc.Execute(context.Background(), &DeletePermissionGroupInput{ID: dto.JSONInt64(7), OperatorID: 1})
+				return uc.Execute(context.Background(), &view.DeletePermissionGroupInput{ID: dto.JSONInt64(7), OperatorID: 1})
 			},
 		},
 	}
@@ -82,7 +83,7 @@ func TestDeleteUsecasesTreatNotFoundAsSuccess(t *testing.T) {
 func TestDeleteRoleKeepsOtherErrors(t *testing.T) {
 	bound := rbaccontract.ErrRoleBoundToUsers
 	uc := NewDeleteRoleUsecase(&fakeDeleteAdmin{deleteErr: bound}, &fakeTxExecutor{})
-	err := uc.Execute(context.Background(), &DeleteRoleInput{ID: dto.JSONInt64(7), OperatorID: 1})
+	err := uc.Execute(context.Background(), &view.DeleteRoleInput{ID: dto.JSONInt64(7), OperatorID: 1})
 	if !errors.Is(err, bound) {
 		t.Fatalf("角色仍被绑定时应保留原错误, got %v", err)
 	}
@@ -93,7 +94,7 @@ func TestCreateRoleWithoutIdempotencyKeyRunsOnce(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewCreateRoleUsecase(admin, nil, tx)
 
-	item, err := uc.Execute(context.Background(), &CreateRoleInput{Code: "ops", Name: "运维"})
+	item, err := uc.Execute(context.Background(), &view.CreateRoleInput{Code: "ops", Name: "运维"})
 	if err != nil {
 		t.Fatalf("创建角色失败: %v", err)
 	}

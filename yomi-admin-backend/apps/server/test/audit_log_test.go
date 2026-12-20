@@ -7,7 +7,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
-	userusecase "yomi-admin-backend/apps/server/internal/usecase/user"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
@@ -128,7 +129,7 @@ func createAuditUser(t *testing.T, adminToken string, suffix int64) (int64, stri
 
 	username := fmt.Sprintf("audit_user_%d", suffix)
 	password := "auditpass1"
-	body, ok := Post(API("/system/user/create"), adminToken, userusecase.CreateUserInput{
+	body, ok := Post(API("/system/user/create"), adminToken, view.CreateUserInput{
 		Username: username,
 		Password: password,
 		Nickname: "审计测试用户",
@@ -145,7 +146,7 @@ func createAuditUser(t *testing.T, adminToken string, suffix int64) (int64, stri
 		t.Fatalf("解析用户 ID 失败: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = Post(API("/system/user/delete"), adminToken, userusecase.DeleteUserInput{
+		_, _ = Post(API("/system/user/delete"), adminToken, view.DeleteUserInput{
 			ID: dto.JSONInt64(userID),
 		})
 	})

@@ -3,6 +3,9 @@ package handler
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	httprecoreusecase "yomi-admin-backend/apps/server/internal/usecase/httprecord"
 
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
@@ -31,26 +34,26 @@ func (h *HttpRecordHandler) Routes(router *gin.RouterGroup) {
 }
 
 func (h *HttpRecordHandler) page(c *gin.Context) {
-	in := &httprecoreusecase.PageRecordsInput{
-		PageInput:   dto.PageInput{Page: queryInt(c, "page", 1), PageSize: queryInt(c, "pageSize", 10)},
+	in := &view.PageRecordsInput{
+		PageInput:   dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
 		Keyword:     c.Query("keyword"),
 		Method:      c.Query("method"),
 		StatusClass: c.Query("statusClass"),
-		UserID:      queryInt64(c, "userId", 0),
-		StartTime:   queryInt64(c, "startTime", 0),
-		EndTime:     queryInt64(c, "endTime", 0),
+		UserID:      httpx.QueryInt64(c, "userId", 0),
+		StartTime:   httpx.QueryInt64(c, "startTime", 0),
+		EndTime:     httpx.QueryInt64(c, "endTime", 0),
 	}
-	handle(c, func(ctx context.Context) (dto.PageOutput[httprecoreusecase.RecordItem], error) {
+	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.RecordItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }
 
 func (h *HttpRecordHandler) get(c *gin.Context) {
-	id, ok := queryID(c, "id")
+	id, ok := httpx.QueryID(c, "id")
 	if !ok {
 		return
 	}
-	handle(c, func(ctx context.Context) (*httprecoreusecase.RecordDetail, error) {
+	httpx.Handle(c, func(ctx context.Context) (*view.RecordDetail, error) {
 		return h.getUC.Execute(ctx, id)
 	})
 }

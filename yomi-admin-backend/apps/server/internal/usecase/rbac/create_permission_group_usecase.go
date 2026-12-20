@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"yomi-admin-backend/apps/server/internal/support"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
@@ -13,17 +14,6 @@ import (
 
 // operationCreatePermissionGroup 是创建权限组的幂等操作类型
 const operationCreatePermissionGroup = "CREATE_PERMISSION_GROUP"
-
-// CreatePermissionGroupInput HTTP 创建权限组入参
-type CreatePermissionGroupInput struct {
-	Code       string `json:"code"`
-	Name       string `json:"name"`
-	Remark     string `json:"remark"`
-	OperatorID int64  `json:"-"`
-
-	// IdempotencyKey 来自请求头 X-Idempotency-Key；为空时不做幂等保护
-	IdempotencyKey string `json:"-"`
-}
 
 // CreatePermissionGroupUsecase 创建权限组编排
 type CreatePermissionGroupUsecase struct {
@@ -38,13 +28,13 @@ func NewCreatePermissionGroupUsecase(rbac rbaccontract.RbacAdminService, idem *f
 }
 
 // Execute 在幂等保护与事务中创建权限组
-func (uc *CreatePermissionGroupUsecase) Execute(ctx context.Context, in *CreatePermissionGroupInput) (*PermissionGroupItem, error) {
+func (uc *CreatePermissionGroupUsecase) Execute(ctx context.Context, in *view.CreatePermissionGroupInput) (*view.PermissionGroupItem, error) {
 	key, err := support.IdempotencyKey(in.IdempotencyKey, operationCreatePermissionGroup)
 	if err != nil {
 		return nil, err
 	}
 
-	return support.RunIdempotent(uc.idem, uc.tx, ctx, key, func(txCtx context.Context) (*PermissionGroupItem, error) {
+	return support.RunIdempotent(uc.idem, uc.tx, ctx, key, func(txCtx context.Context) (*view.PermissionGroupItem, error) {
 		group, createErr := uc.rbac.CreatePermissionGroup(txCtx, &rbacinput.CreatePermissionGroupInput{
 			Code:       in.Code,
 			Name:       in.Name,
@@ -54,7 +44,7 @@ func (uc *CreatePermissionGroupUsecase) Execute(ctx context.Context, in *CreateP
 		if createErr != nil {
 			return nil, createErr
 		}
-		item := toPermissionGroupItem(group)
+		item := view.ToPermissionGroupItem(group)
 		return &item, nil
 	})
 }

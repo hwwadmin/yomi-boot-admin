@@ -2,6 +2,7 @@ package sysparam
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
@@ -19,7 +20,7 @@ func NewGetParamUsecase(sysparam sysparamcontract.SysParamAdminService) *GetPara
 }
 
 // Execute 查询参数详情
-func (uc *GetParamUsecase) Execute(ctx context.Context, id int64) (*ParamItem, error) {
+func (uc *GetParamUsecase) Execute(ctx context.Context, id int64) (*view.ParamItem, error) {
 	if id <= 0 {
 		return nil, errors.Sentinel(sysparamcontract.ErrInvalidInput)
 	}
@@ -28,6 +29,6 @@ func (uc *GetParamUsecase) Execute(ctx context.Context, id int64) (*ParamItem, e
 	if err != nil {
 		return nil, err
 	}
-	item := toParamItem(param)
+	item := view.ToParamItem(param)
 	return &item, nil
 }

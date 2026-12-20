@@ -2,21 +2,13 @@ package rbac
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
-	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// SetPermissionGroupStatusInput HTTP 权限组启停入参
-type SetPermissionGroupStatusInput struct {
-	ID         dto.JSONInt64    `json:"id"`
-	Status     rbacenums.Status `json:"status"`
-	OperatorID int64            `json:"-"`
-}
 
 // SetPermissionGroupStatusUsecase 权限组启停编排
 type SetPermissionGroupStatusUsecase struct {
@@ -29,7 +21,7 @@ func NewSetPermissionGroupStatusUsecase(rbac rbaccontract.RbacAdminService) *Set
 }
 
 // Execute 设置权限组启停
-func (uc *SetPermissionGroupStatusUsecase) Execute(ctx context.Context, in *SetPermissionGroupStatusInput) error {
+func (uc *SetPermissionGroupStatusUsecase) Execute(ctx context.Context, in *view.SetPermissionGroupStatusInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(rbaccontract.ErrInvalidInput)

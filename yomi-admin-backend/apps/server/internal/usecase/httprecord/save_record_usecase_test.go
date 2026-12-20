@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"testing"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	domaininput "yomi-admin-backend/domains/httprecord/pkg/shared/input"
 	domaincontract "yomi-admin-backend/domains/httprecord/service_contract"
@@ -25,8 +26,8 @@ func (f *fakeRecordService) Save(_ context.Context, in *domaininput.SaveRecordIn
 }
 
 // testSaveRecordInput 返回字段取值为可区分的消费入参，便于逐字段核对映射
-func testSaveRecordInput() *SaveRecordInput {
-	return &SaveRecordInput{
+func testSaveRecordInput() *view.SaveRecordInput {
+	return &view.SaveRecordInput{
 		ServiceType:           "admin-bff",
 		ServiceVersion:        "v1",
 		TraceParent:           "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",

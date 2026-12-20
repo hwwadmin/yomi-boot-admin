@@ -3,7 +3,11 @@ package handler
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	auditlogusecase "yomi-admin-backend/apps/server/internal/usecase/auditlog"
+
 	auditlogenums "yomi-admin-backend/domains/auditlog/pkg/shared/enums"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
@@ -46,17 +50,17 @@ func (h *AuditLogHandler) page(c *gin.Context) {
 		corehandler.WriteBusinessError(c, errors.Sentinel(sharederr.ErrInvalidInput))
 		return
 	}
-	in := &auditlogusecase.PageLogsInput{
-		PageInput: dto.PageInput{Page: queryInt(c, "page", 1), PageSize: queryInt(c, "pageSize", 10)},
+	in := &view.PageLogsInput{
+		PageInput: dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
 		Keyword:   c.Query("keyword"),
 		EventCode: c.Query("eventCode"),
 		Phase:     phase,
 		Result:    result,
-		AuditID:   queryInt64(c, "auditId", 0),
-		StartTime: queryInt64(c, "startTime", 0),
-		EndTime:   queryInt64(c, "endTime", 0),
+		AuditID:   httpx.QueryInt64(c, "auditId", 0),
+		StartTime: httpx.QueryInt64(c, "startTime", 0),
+		EndTime:   httpx.QueryInt64(c, "endTime", 0),
 	}
-	handle(c, func(ctx context.Context) (dto.PageOutput[auditlogusecase.LogItem], error) {
+	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.LogItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }

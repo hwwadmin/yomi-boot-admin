@@ -2,21 +2,14 @@ package rbac
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// BindRoleGroupsInput HTTP 角色权限组绑定入参
-type BindRoleGroupsInput struct {
-	RoleID     dto.JSONInt64      `json:"roleId"`
-	GroupIDs   dto.JSONInt64Slice `json:"groupIds"`
-	OperatorID int64              `json:"-"`
-}
 
 // BindRoleGroupsUsecase 角色权限组绑定编排
 type BindRoleGroupsUsecase struct {
@@ -30,7 +23,7 @@ func NewBindRoleGroupsUsecase(rbac rbaccontract.RbacAdminService, tx dbtx.Execut
 }
 
 // Execute 在事务中覆盖角色权限组
-func (uc *BindRoleGroupsUsecase) Execute(ctx context.Context, in *BindRoleGroupsInput) error {
+func (uc *BindRoleGroupsUsecase) Execute(ctx context.Context, in *view.BindRoleGroupsInput) error {
 	roleID := in.RoleID.Int64()
 	if roleID <= 0 {
 		return errors.Sentinel(rbaccontract.ErrInvalidInput)

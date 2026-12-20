@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 	"yomi-admin-backend/apps/server/internal/support"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
@@ -39,12 +40,21 @@ func (f *fakeRevokeToken) RevokeByUserID(_ context.Context, userID int64) error 
 	return nil
 }
 
+// directTxRunner 在当前协程直接执行事务闭包
+type directTxRunner struct{}
+
+func (directTxRunner) Run(ctx context.Context, fn func(ctx context.Context) error) error {
+	return fn(ctx)
+}
+
+func (directTxRunner) InTx(context.Context) bool { return false }
+
 func TestChangePasswordUsesOperatorAndRevokesTokens(t *testing.T) {
 	users := &fakeChangePasswordUser{}
 	tokens := &fakeRevokeToken{}
-	uc := NewChangePasswordUsecase(users, tokens)
+	uc := NewChangePasswordUsecase(users, tokens, nil, directTxRunner{}, nil)
 
-	err := uc.Execute(context.Background(), &ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7)
+	err := uc.Execute(context.Background(), &view.ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7, "")
 	if err != nil {
 		t.Fatalf("修改密码失败: %v", err)
 	}
@@ -59,9 +69,9 @@ func TestChangePasswordUsesOperatorAndRevokesTokens(t *testing.T) {
 func TestChangePasswordDomainErrorSkipsRevoke(t *testing.T) {
 	users := &fakeChangePasswordUser{err: errors.Sentinel(service_contract.ErrOldPasswordMismatch)}
 	tokens := &fakeRevokeToken{}
-	uc := NewChangePasswordUsecase(users, tokens)
+	uc := NewChangePasswordUsecase(users, tokens, nil, directTxRunner{}, nil)
 
-	err := uc.Execute(context.Background(), &ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7)
+	err := uc.Execute(context.Background(), &view.ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7, "")
 	if !errors.Is(err, service_contract.ErrOldPasswordMismatch) {
 		t.Fatalf("期望 ErrOldPasswordMismatch，实际 %v", err)
 	}
@@ -73,9 +83,9 @@ func TestChangePasswordDomainErrorSkipsRevoke(t *testing.T) {
 func TestChangePasswordRevokeFailureKeepsMessage(t *testing.T) {
 	users := &fakeChangePasswordUser{}
 	tokens := &fakeRevokeToken{err: errors.New("redis down")}
-	uc := NewChangePasswordUsecase(users, tokens)
+	uc := NewChangePasswordUsecase(users, tokens, nil, directTxRunner{}, nil)
 
-	err := uc.Execute(context.Background(), &ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7)
+	err := uc.Execute(context.Background(), &view.ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7, "")
 	// 调用方在幂等事务内执行：撤销失败会回滚密码更新，提示按"改密未完成"处理
 	if !errors.Is(err, support.ErrPasswordChangeTokenRevokeFailed) {
 		t.Fatalf("期望 ErrPasswordChangeTokenRevokeFailed，实际 %v", err)
@@ -85,9 +95,9 @@ func TestChangePasswordRevokeFailureKeepsMessage(t *testing.T) {
 func TestChangePasswordRejectsMissingOperator(t *testing.T) {
 	users := &fakeChangePasswordUser{}
 	tokens := &fakeRevokeToken{}
-	uc := NewChangePasswordUsecase(users, tokens)
+	uc := NewChangePasswordUsecase(users, tokens, nil, directTxRunner{}, nil)
 
-	if err := uc.Execute(context.Background(), &ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 0); err == nil {
+	if err := uc.Execute(context.Background(), &view.ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 0, ""); err == nil {
 		t.Fatal("缺少操作者应报错")
 	}
 	if users.got != nil || len(tokens.revoked) != 0 {

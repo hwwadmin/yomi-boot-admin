@@ -3,7 +3,11 @@ package handler
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	sysparamusecase "yomi-admin-backend/apps/server/internal/usecase/sysparam"
+
 	sysparamenums "yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 
 	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
@@ -55,84 +59,84 @@ func (h *SysParamHandler) Routes(router *gin.RouterGroup) {
 }
 
 func (h *SysParamHandler) page(c *gin.Context) {
-	in := &sysparamusecase.PageParamsInput{
-		PageInput: dto.PageInput{Page: queryInt(c, "page", 1), PageSize: queryInt(c, "pageSize", 10)},
+	in := &view.PageParamsInput{
+		PageInput: dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
 		Keyword:   c.Query("keyword"),
 		Status:    sysparamenums.NormalizeStatus(c.Query("status")),
 		ValueType: sysparamenums.NormalizeParamValueType(c.Query("valueType")),
 	}
-	handle(c, func(ctx context.Context) (dto.PageOutput[sysparamusecase.ParamItem], error) {
+	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.ParamItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }
 
 func (h *SysParamHandler) get(c *gin.Context) {
-	id, ok := queryID(c, "id")
+	id, ok := httpx.QueryID(c, "id")
 	if !ok {
 		return
 	}
-	handle(c, func(ctx context.Context) (*sysparamusecase.ParamItem, error) {
+	httpx.Handle(c, func(ctx context.Context) (*view.ParamItem, error) {
 		return h.getUC.Execute(ctx, id)
 	})
 }
 
 func (h *SysParamHandler) create(c *gin.Context) {
-	var in sysparamusecase.CreateParamInput
+	var in view.CreateParamInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	in.IdempotencyKey = idempotencyKey(c)
-	handle(c, func(ctx context.Context) (*sysparamusecase.ParamItem, error) {
+	in.IdempotencyKey = httpx.IdempotencyKey(c)
+	httpx.Handle(c, func(ctx context.Context) (*view.ParamItem, error) {
 		return h.createUC.Execute(ctx, &in)
 	})
 }
 
 func (h *SysParamHandler) update(c *gin.Context) {
-	var in sysparamusecase.UpdateParamInput
+	var in view.UpdateParamInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.updateUC.Execute(ctx, &in)
 	})
 }
 
 func (h *SysParamHandler) delete(c *gin.Context) {
-	var in sysparamusecase.DeleteParamInput
+	var in view.DeleteParamInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.deleteUC.Execute(ctx, &in)
 	})
 }
 
 func (h *SysParamHandler) setStatus(c *gin.Context) {
-	var in sysparamusecase.SetParamStatusInput
+	var in view.SetParamStatusInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.setStatusUC.Execute(ctx, &in)
 	})
 }

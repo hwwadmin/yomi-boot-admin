@@ -5,6 +5,7 @@ import (
 	"testing"
 	"yomi-admin-backend/apps/server/internal/support"
 	"yomi-admin-backend/apps/server/internal/support/superadmin"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
@@ -30,13 +31,13 @@ func TestResetUserPasswordSuccess(t *testing.T) {
 	users := &fakeResetPasswordUser{}
 	guard := &fakeGuard{}
 	tokens := &fakeTokenService{}
-	uc := NewResetUserPasswordUsecase(users, guard, tokens)
+	uc := NewResetUserPasswordUsecase(users, guard, tokens, nil)
 
-	if err := uc.Execute(context.Background(), &ResetUserPasswordInput{
+	if err := uc.Execute(context.Background(), &view.ResetUserPasswordInput{
 		ID:          dto.JSONInt64(8),
 		NewPassword: "newpass1",
 		OperatorID:  1,
-	}); err != nil {
+	}, ""); err != nil {
 		t.Fatalf("重置密码失败: %v", err)
 	}
 	if guard.resetCalled != 1 || guard.resetOperatorID != 1 {
@@ -55,13 +56,13 @@ func TestResetUserPasswordCannotResetSelf(t *testing.T) {
 	users := &fakeResetPasswordUser{}
 	guard := &fakeGuard{}
 	tokens := &fakeTokenService{}
-	uc := NewResetUserPasswordUsecase(users, guard, tokens)
+	uc := NewResetUserPasswordUsecase(users, guard, tokens, nil)
 
-	err := uc.Execute(context.Background(), &ResetUserPasswordInput{
+	err := uc.Execute(context.Background(), &view.ResetUserPasswordInput{
 		ID:          dto.JSONInt64(7),
 		NewPassword: "newpass1",
 		OperatorID:  7,
-	})
+	}, "")
 	if !errors.Is(err, support.ErrCannotOperateSelf) {
 		t.Fatalf("重置自己期望 ErrCannotOperateSelf，实际 %v", err)
 	}
@@ -75,13 +76,13 @@ func TestResetUserPasswordDeniedBySuperAdminGuard(t *testing.T) {
 	users := &fakeResetPasswordUser{}
 	guard := &fakeGuard{resetErr: superadmin.ErrResetPasswordDenied}
 	tokens := &fakeTokenService{}
-	uc := NewResetUserPasswordUsecase(users, guard, tokens)
+	uc := NewResetUserPasswordUsecase(users, guard, tokens, nil)
 
-	err := uc.Execute(context.Background(), &ResetUserPasswordInput{
+	err := uc.Execute(context.Background(), &view.ResetUserPasswordInput{
 		ID:          dto.JSONInt64(8),
 		NewPassword: "newpass1",
 		OperatorID:  9,
-	})
+	}, "")
 	if !errors.Is(err, superadmin.ErrResetPasswordDenied) {
 		t.Fatalf("期望 ErrResetPasswordDenied，实际 %v", err)
 	}
@@ -95,9 +96,9 @@ func TestResetUserPasswordRejectsInvalidInput(t *testing.T) {
 	users := &fakeResetPasswordUser{}
 	guard := &fakeGuard{}
 	tokens := &fakeTokenService{}
-	uc := NewResetUserPasswordUsecase(users, guard, tokens)
+	uc := NewResetUserPasswordUsecase(users, guard, tokens, nil)
 
-	if err := uc.Execute(context.Background(), &ResetUserPasswordInput{ID: dto.JSONInt64(0), NewPassword: "newpass1", OperatorID: 1}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := uc.Execute(context.Background(), &view.ResetUserPasswordInput{ID: dto.JSONInt64(0), NewPassword: "newpass1", OperatorID: 1}, ""); !errors.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法 ID 期望 ErrInvalidInput，实际 %v", err)
 	}
 	if guard.resetCalled != 0 {
@@ -110,13 +111,13 @@ func TestResetUserPasswordRevokedFailsAfterRetries(t *testing.T) {
 	users := &fakeResetPasswordUser{}
 	guard := &fakeGuard{}
 	tokens := &fakeTokenService{failures: support.TokenRevokeAttempts}
-	uc := NewResetUserPasswordUsecase(users, guard, tokens)
+	uc := NewResetUserPasswordUsecase(users, guard, tokens, nil)
 
-	err := uc.Execute(context.Background(), &ResetUserPasswordInput{
+	err := uc.Execute(context.Background(), &view.ResetUserPasswordInput{
 		ID:          dto.JSONInt64(8),
 		NewPassword: "newpass1",
 		OperatorID:  1,
-	})
+	}, "")
 	if !errors.Is(err, support.ErrTokenRevokeFailed) {
 		t.Fatalf("期望 ErrTokenRevokeFailed，实际 %v", err)
 	}

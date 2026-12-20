@@ -3,26 +3,17 @@ package user
 import (
 	"context"
 	"yomi-admin-backend/apps/server/internal/support"
-	"yomi-admin-backend/domains/user/pkg/shared/enums"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
+
+	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
 	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// UpdateUserInput HTTP 更新用户入参；用户名不可变
-type UpdateUserInput struct {
-	ID         dto.JSONInt64    `json:"id"`
-	Nickname   string           `json:"nickname"`
-	Email      string           `json:"email"`
-	Phone      string           `json:"phone"`
-	Status     enums.UserStatus `json:"status"`
-	OperatorID int64            `json:"-"`
-}
 
 // UpdateUserUsecase 更新用户编排
 type UpdateUserUsecase struct {
@@ -38,14 +29,14 @@ func NewUpdateUserUsecase(users service_contract.UserService, guard superAdminGu
 }
 
 // Execute 更新用户；状态改为非启用后在超管锁内校验并撤销该用户全部 Token
-func (uc *UpdateUserUsecase) Execute(ctx context.Context, in *UpdateUserInput) error {
+func (uc *UpdateUserUsecase) Execute(ctx context.Context, in *view.UpdateUserInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(service_contract.ErrInvalidInput)
 	}
 	// 状态合法性由领域校验；这里只判断本次是否移除启用态，决定要不要进超管锁。
 	// 非法状态会走不加锁路径，最终由领域以 ErrInvalidInput 拒绝。
-	disabling := in.Status == enums.UserStatusDisabled
+	disabling := in.Status == userenums.UserStatusDisabled
 	if id == in.OperatorID && disabling {
 		return support.ErrCannotOperateSelf
 	}

@@ -7,9 +7,11 @@ import (
 	"time"
 	"yomi-admin-backend/apps/server/internal/support"
 	"yomi-admin-backend/apps/server/internal/support/superadmin"
-	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/pkg/shared/enums"
 	"yomi-admin-backend/domains/user/service_contract"
+
+	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
@@ -120,7 +122,7 @@ func TestUpdateUserRejectsInvalidStatus(t *testing.T) {
 		tokens := &fakeTokenService{}
 		uc := NewUpdateUserUsecase(users, guard, fakeExecutor{}, tokens)
 
-		err := uc.Execute(context.Background(), &UpdateUserInput{ID: dto.JSONInt64(8), Status: status, OperatorID: 1})
+		err := uc.Execute(context.Background(), &view.UpdateUserInput{ID: dto.JSONInt64(8), Status: status, OperatorID: 1})
 		if !errors.Is(err, service_contract.ErrInvalidInput) {
 			t.Fatalf("状态 %q 期望 ErrInvalidInput，实际 %v", status, err)
 		}
@@ -137,7 +139,7 @@ func TestUpdateUserCannotDisableSelf(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewUpdateUserUsecase(users, guard, fakeExecutor{}, tokens)
 
-	err := uc.Execute(context.Background(), &UpdateUserInput{
+	err := uc.Execute(context.Background(), &view.UpdateUserInput{
 		ID:         dto.JSONInt64(7),
 		Status:     enums.UserStatusDisabled,
 		OperatorID: 7,
@@ -156,7 +158,7 @@ func TestUpdateOtherUserDisableRevokesToken(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewUpdateUserUsecase(users, guard, fakeExecutor{}, tokens)
 
-	if err := uc.Execute(context.Background(), &UpdateUserInput{
+	if err := uc.Execute(context.Background(), &view.UpdateUserInput{
 		ID:         dto.JSONInt64(8),
 		Nickname:   "新昵称",
 		Status:     enums.UserStatusDisabled,
@@ -184,7 +186,7 @@ func TestUpdateSelfEnableAllowed(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewUpdateUserUsecase(users, guard, fakeExecutor{}, tokens)
 
-	if err := uc.Execute(context.Background(), &UpdateUserInput{
+	if err := uc.Execute(context.Background(), &view.UpdateUserInput{
 		ID:         dto.JSONInt64(7),
 		Status:     enums.UserStatusEnabled,
 		OperatorID: 7,
@@ -203,7 +205,7 @@ func TestDeleteUserCannotDeleteSelf(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewDeleteUserUsecase(users, rbacAdmin, guard, fakeExecutor{}, tokens)
 
-	if err := uc.Execute(context.Background(), &DeleteUserInput{ID: dto.JSONInt64(7), OperatorID: 7}); !errors.Is(err, support.ErrCannotOperateSelf) {
+	if err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(7), OperatorID: 7}); !errors.Is(err, support.ErrCannotOperateSelf) {
 		t.Fatalf("删除自己期望 ErrCannotOperateSelf，实际 %v", err)
 	}
 	if users.deleted != nil || guard.called != 0 || guard.locks != 0 || len(tokens.revoked) != 0 {
@@ -218,7 +220,7 @@ func TestDeleteOtherUserRevokesToken(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewDeleteUserUsecase(users, rbacAdmin, guard, fakeExecutor{}, tokens)
 
-	if err := uc.Execute(context.Background(), &DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 1}); err != nil {
+	if err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 1}); err != nil {
 		t.Fatalf("删除他人失败: %v", err)
 	}
 	if guard.called != 1 {
@@ -244,7 +246,7 @@ func TestUpdateUserTokenRevokeRetries(t *testing.T) {
 	tokens := &fakeTokenService{failures: 1}
 	uc := NewUpdateUserUsecase(users, guard, fakeExecutor{}, tokens)
 
-	if err := uc.Execute(context.Background(), &UpdateUserInput{
+	if err := uc.Execute(context.Background(), &view.UpdateUserInput{
 		ID:         dto.JSONInt64(8),
 		Status:     enums.UserStatusDisabled,
 		OperatorID: 1,
@@ -265,7 +267,7 @@ func TestUpdateUserTokenRevokeFailsAfterRetries(t *testing.T) {
 	tokens := &fakeTokenService{failures: support.TokenRevokeAttempts}
 	uc := NewUpdateUserUsecase(users, guard, fakeExecutor{}, tokens)
 
-	err := uc.Execute(context.Background(), &UpdateUserInput{
+	err := uc.Execute(context.Background(), &view.UpdateUserInput{
 		ID:         dto.JSONInt64(8),
 		Status:     enums.UserStatusDisabled,
 		OperatorID: 1,
@@ -288,7 +290,7 @@ func TestDeleteUserRevokesTokenWhenAlreadyDeleted(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewDeleteUserUsecase(users, rbacAdmin, guard, fakeExecutor{}, tokens)
 
-	err := uc.Execute(context.Background(), &DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 1})
+	err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 1})
 	if err != nil {
 		t.Fatalf("重复删除应按成功处理，实际 %v", err)
 	}
@@ -307,7 +309,7 @@ func TestDeleteUserTokenRevokeFailsAfterRetries(t *testing.T) {
 	tokens := &fakeTokenService{failures: support.TokenRevokeAttempts}
 	uc := NewDeleteUserUsecase(users, rbacAdmin, guard, fakeExecutor{}, tokens)
 
-	err := uc.Execute(context.Background(), &DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 1})
+	err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 1})
 	if !errors.Is(err, support.ErrTokenRevokeFailed) {
 		t.Fatalf("期望 ErrTokenRevokeFailed，实际 %v", err)
 	}
@@ -323,7 +325,7 @@ func TestUpdateUserDeniedBySuperAdminGuard(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewUpdateUserUsecase(users, guard, fakeExecutor{}, tokens)
 
-	err := uc.Execute(context.Background(), &UpdateUserInput{
+	err := uc.Execute(context.Background(), &view.UpdateUserInput{
 		ID:         dto.JSONInt64(8),
 		Status:     enums.UserStatusDisabled,
 		OperatorID: 9,
@@ -347,7 +349,7 @@ func TestDeleteUserDeniedBySuperAdminGuard(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewDeleteUserUsecase(users, rbacAdmin, guard, fakeExecutor{}, tokens)
 
-	err := uc.Execute(context.Background(), &DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 9})
+	err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 9})
 	if !errors.Is(err, superadmin.ErrManageSuperDenied) {
 		t.Fatalf("期望 ErrManageSuperDenied，实际 %v", err)
 	}

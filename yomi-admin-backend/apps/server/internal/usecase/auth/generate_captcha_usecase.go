@@ -7,8 +7,8 @@ import (
 	"encoding/hex"
 	"strings"
 	"time"
-
 	"yomi-admin-backend/apps/server/internal/support"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	"github.com/hwwadmin/yomi-boot/component/common/captcha"
 	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
@@ -30,15 +30,8 @@ func NewGenerateCaptchaUsecase(service captcha.Service, limiter redisratelimit.L
 	return &GenerateCaptchaUsecase{service: service, limiter: limiter, refreshInterval: refreshInterval}
 }
 
-// CaptchaOutput 验证码出参
-type CaptchaOutput struct {
-	ID        string `json:"id"`
-	Image     string `json:"image"`
-	ExpiresIn int    `json:"expiresIn"`
-}
-
 // Execute 生成验证码；答案只写 Redis，不返回给前端
-func (uc *GenerateCaptchaUsecase) Execute(ctx context.Context, clientIP string) (*CaptchaOutput, error) {
+func (uc *GenerateCaptchaUsecase) Execute(ctx context.Context, clientIP string) (*view.CaptchaOutput, error) {
 	if err := uc.checkRefreshInterval(ctx, clientIP); err != nil {
 		return nil, err
 	}
@@ -47,7 +40,7 @@ func (uc *GenerateCaptchaUsecase) Execute(ctx context.Context, clientIP string) 
 	if err != nil {
 		return nil, errors.WrapBiz(err, support.ErrCaptchaGenerateFailed.Code, support.ErrCaptchaGenerateFailed.Message)
 	}
-	return &CaptchaOutput{ID: challenge.ID, Image: challenge.Image, ExpiresIn: challenge.ExpiresIn}, nil
+	return view.ToCaptchaOutput(challenge), nil
 }
 
 // checkRefreshInterval 按 IP 限制生成频率：窗口内只允许生成一次；未配置间隔时直接放行

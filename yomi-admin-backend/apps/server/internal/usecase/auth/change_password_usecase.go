@@ -4,37 +4,71 @@ package auth
 import (
 	"context"
 	"yomi-admin-backend/apps/server/internal/support"
+	"yomi-admin-backend/apps/server/internal/support/audit"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
+	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
+	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
 	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
 )
 
-// OperationChangePassword 是改密的幂等操作类型；幂等边界在 Handler 层（需同时包住审计写入）
+// OperationChangePassword 是改密的幂等操作类型
 const OperationChangePassword = "CHANGE_PASSWORD"
-
-// ChangePasswordInput HTTP 修改自身密码入参
-type ChangePasswordInput struct {
-	OldPassword string `json:"oldPassword"`
-	NewPassword string `json:"newPassword"`
-}
 
 // ChangePasswordUsecase 修改当前登录用户密码：校验原密码 + 更新密码 + 撤销该用户全部令牌
 type ChangePasswordUsecase struct {
 	users service_contract.UserService
 	token token.TokenService
+	idem  *frameworkidem.Guard
+	tx    dbtx.Runner
+	audit audit.Recorder
 }
 
 // NewChangePasswordUsecase 创建修改密码用例
-func NewChangePasswordUsecase(users service_contract.UserService, tokenService token.TokenService) *ChangePasswordUsecase {
-	return &ChangePasswordUsecase{users: users, token: tokenService}
+func NewChangePasswordUsecase(
+	users service_contract.UserService,
+	tokenService token.TokenService,
+	idem *frameworkidem.Guard,
+	tx dbtx.Runner,
+	recorder audit.Recorder,
+) *ChangePasswordUsecase {
+	return &ChangePasswordUsecase{users: users, token: tokenService, idem: idem, tx: tx, audit: recorder}
 }
 
-// Execute 修改当前登录用户的密码；成功后该账号所有会话失效，需要用新密码重新登录
-func (uc *ChangePasswordUsecase) Execute(ctx context.Context, in *ChangePasswordInput, operatorID int64) error {
+// Execute 在幂等保护、事务与审计内修改当前登录用户的密码；成功后该账号所有会话失效
+func (uc *ChangePasswordUsecase) Execute(
+	ctx context.Context,
+	in *view.ChangePasswordInput,
+	operatorID int64,
+	clientIP string,
+) error {
+	key, err := support.IdempotencyKey(in.IdempotencyKey, OperationChangePassword)
+	if err != nil {
+		return err
+	}
+
+	start := audit.Spec{
+		Event:    audit.EventChangePassword,
+		Operator: audit.OperatorFromContext(ctx),
+		ClientIP: clientIP,
+	}
+	_, err = support.RunIdempotent(uc.idem, uc.tx, ctx, key, func(txCtx context.Context) (struct{}, error) {
+		return struct{}{}, audit.RunVoid(txCtx, uc.audit, start, func(error) audit.Spec {
+			return start
+		}, func(ctx context.Context) error {
+			return uc.changePassword(ctx, in, operatorID)
+		})
+	})
+	return err
+}
+
+// changePassword 修改密码并撤销全部令牌
+func (uc *ChangePasswordUsecase) changePassword(ctx context.Context, in *view.ChangePasswordInput, operatorID int64) error {
 	if operatorID <= 0 {
 		return errors.Sentinel(sharederr.ErrInvalidInput)
 	}
@@ -48,7 +82,6 @@ func (uc *ChangePasswordUsecase) Execute(ctx context.Context, in *ChangePassword
 	}
 
 	if err := support.RevokeUserTokens(ctx, uc.token, operatorID); err != nil {
-		// 调用方在幂等事务内执行本用例：撤销失败会让密码更新一并回滚，提示按"改密未完成"处理
 		return errors.WrapBiz(err, support.ErrPasswordChangeTokenRevokeFailed.Code,
 			support.ErrPasswordChangeTokenRevokeFailed.Message)
 	}

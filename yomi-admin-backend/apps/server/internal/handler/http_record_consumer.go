@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	httprecoreusecase "yomi-admin-backend/apps/server/internal/usecase/httprecord"
 
 	"github.com/hwwadmin/yomi-boot/component/common/httprecord"
@@ -12,7 +14,7 @@ import (
 
 // recordSaver 保存一条访问记录；由 usecase/httprecord.SaveRecordUsecase 实现。
 type recordSaver interface {
-	Execute(ctx context.Context, in *httprecoreusecase.SaveRecordInput) error
+	Execute(ctx context.Context, in *view.SaveRecordInput) error
 }
 
 // NewHttpRecordConsumer 构造访问记录消费适配器：把插件记录映射为用例入参并落库。
@@ -29,29 +31,7 @@ func newHttpRecordConsumer(save recordSaver) httprecord.RecordHandler {
 			return httprecord.HandleDrop()
 		}
 
-		err := save.Execute(ctx, &httprecoreusecase.SaveRecordInput{
-			ServiceType:           record.ServiceType,
-			ServiceVersion:        record.ServiceVersion,
-			TraceParent:           record.TraceParent,
-			RequestAt:             record.RequestAt.UnixMilli(),
-			DurationMS:            record.Duration.Milliseconds(),
-			Method:                record.Method,
-			Path:                  record.Path,
-			Route:                 record.Route,
-			Query:                 record.Query,
-			ClientIP:              record.ClientIP,
-			UserAgent:             record.UserAgent,
-			RequestHeaders:        record.RequestHeaders,
-			RequestBody:           record.RequestBody,
-			RequestBodyTruncated:  record.RequestBodyTruncated,
-			UserID:                record.UserID,
-			ClientType:            record.ClientType,
-			StatusCode:            record.StatusCode,
-			ResponseBody:          record.ResponseBody,
-			ResponseBodyTruncated: record.ResponseBodyTruncated,
-			BizCode:               record.BizCode,
-			BizMsg:                record.BizMsg,
-		})
+		err := save.Execute(ctx, view.NewSaveRecordInput(record))
 		if err != nil {
 			if errors.Is(err, httprecoreusecase.ErrInvalidRecord) {
 				logger.Warn(ctx, "HTTP 访问记录不合法，已丢弃",

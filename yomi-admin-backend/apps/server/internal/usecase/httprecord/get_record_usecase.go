@@ -3,6 +3,8 @@ package httprecord
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	domaincontract "yomi-admin-backend/domains/httprecord/service_contract"
 )
 
@@ -17,21 +19,10 @@ func NewGetRecordUsecase(records domaincontract.RecordService) *GetRecordUsecase
 }
 
 // Execute 查询访问记录详情
-func (uc *GetRecordUsecase) Execute(ctx context.Context, id int64) (*RecordDetail, error) {
+func (uc *GetRecordUsecase) Execute(ctx context.Context, id int64) (*view.RecordDetail, error) {
 	record, err := uc.records.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-
-	return &RecordDetail{
-		RecordItem:            toRecordItem(record),
-		Query:                 record.Query,
-		UserAgent:             record.UserAgent,
-		RequestHeaders:        record.RequestHeaders,
-		RequestBody:           record.RequestBody,
-		RequestBodyTruncated:  record.RequestBodyTruncated,
-		ResponseBody:          record.ResponseBody,
-		ResponseBodyTruncated: record.ResponseBodyTruncated,
-		CreateTime:            record.CreateTime,
-	}, nil
+	return view.ToRecordDetail(record), nil
 }

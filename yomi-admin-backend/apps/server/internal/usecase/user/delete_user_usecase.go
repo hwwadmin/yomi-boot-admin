@@ -3,22 +3,17 @@ package user
 import (
 	"context"
 	"yomi-admin-backend/apps/server/internal/support"
-	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
+
+	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
 	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// DeleteUserInput HTTP 删除用户入参
-type DeleteUserInput struct {
-	ID         dto.JSONInt64 `json:"id"`
-	OperatorID int64         `json:"-"`
-}
 
 // DeleteUserUsecase 删除用户编排
 type DeleteUserUsecase struct {
@@ -35,7 +30,7 @@ func NewDeleteUserUsecase(users service_contract.UserService, rbac rbaccontract.
 }
 
 // Execute 在超管锁内软删除用户、清理角色绑定，并撤销其全部 Token
-func (uc *DeleteUserUsecase) Execute(ctx context.Context, in *DeleteUserInput) error {
+func (uc *DeleteUserUsecase) Execute(ctx context.Context, in *view.DeleteUserInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(service_contract.ErrInvalidInput)

@@ -3,7 +3,11 @@ package handler
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	rbacusecase "yomi-admin-backend/apps/server/internal/usecase/rbac"
+
 	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 
 	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
@@ -59,98 +63,98 @@ func (h *PermissionGroupHandler) Routes(router *gin.RouterGroup) {
 }
 
 func (h *PermissionGroupHandler) page(c *gin.Context) {
-	in := &rbacusecase.PagePermissionGroupsInput{
-		PageInput: dto.PageInput{Page: queryInt(c, "page", 1), PageSize: queryInt(c, "pageSize", 10)},
+	in := &view.PagePermissionGroupsInput{
+		PageInput: dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
 		Keyword:   c.Query("keyword"),
 		Status:    rbacenums.Status(c.Query("status")),
 	}
-	handle(c, func(ctx context.Context) (dto.PageOutput[rbacusecase.PermissionGroupItem], error) {
+	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.PermissionGroupItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }
 
 func (h *PermissionGroupHandler) get(c *gin.Context) {
-	id, ok := queryID(c, "id")
+	id, ok := httpx.QueryID(c, "id")
 	if !ok {
 		return
 	}
-	handle(c, func(ctx context.Context) (*rbacusecase.PermissionGroupDetailOutput, error) {
+	httpx.Handle(c, func(ctx context.Context) (*view.PermissionGroupDetailOutput, error) {
 		return h.getUC.Execute(ctx, id)
 	})
 }
 
 func (h *PermissionGroupHandler) create(c *gin.Context) {
-	var in rbacusecase.CreatePermissionGroupInput
+	var in view.CreatePermissionGroupInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	in.IdempotencyKey = idempotencyKey(c)
-	handle(c, func(ctx context.Context) (*rbacusecase.PermissionGroupItem, error) {
+	in.IdempotencyKey = httpx.IdempotencyKey(c)
+	httpx.Handle(c, func(ctx context.Context) (*view.PermissionGroupItem, error) {
 		return h.createUC.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionGroupHandler) update(c *gin.Context) {
-	var in rbacusecase.UpdatePermissionGroupInput
+	var in view.UpdatePermissionGroupInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.updateUC.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionGroupHandler) delete(c *gin.Context) {
-	var in rbacusecase.DeletePermissionGroupInput
+	var in view.DeletePermissionGroupInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.deleteUC.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionGroupHandler) setStatus(c *gin.Context) {
-	var in rbacusecase.SetPermissionGroupStatusInput
+	var in view.SetPermissionGroupStatusInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.setStatusUC.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionGroupHandler) bindPermissions(c *gin.Context) {
-	var in rbacusecase.BindGroupPermissionsInput
+	var in view.BindGroupPermissionsInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.bindPermissionsUC.Execute(ctx, &in)
 	})
 }

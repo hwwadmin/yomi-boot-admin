@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"testing"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
@@ -41,7 +42,7 @@ func TestUpdateProfileUsesOperatorAndReturnsIdentity(t *testing.T) {
 	}
 	uc := NewUpdateProfileUsecase(users, auth)
 
-	view, err := uc.Execute(context.Background(), &UpdateProfileInput{
+	view, err := uc.Execute(context.Background(), &view.UpdateProfileInput{
 		Nickname: "新昵称",
 		Email:    "admin@example.com",
 		Phone:    "13900139000",
@@ -69,7 +70,7 @@ func TestUpdateProfileDomainErrorIsReturned(t *testing.T) {
 	users := &fakeUpdateProfileUser{err: errors.Sentinel(usercontract.ErrInvalidInput)}
 	uc := NewUpdateProfileUsecase(users, &fakeAuthService{})
 
-	_, err := uc.Execute(context.Background(), &UpdateProfileInput{Nickname: ""}, 7)
+	_, err := uc.Execute(context.Background(), &view.UpdateProfileInput{Nickname: ""}, 7)
 	if !errors.Is(err, usercontract.ErrInvalidInput) {
 		t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 	}
@@ -79,7 +80,7 @@ func TestUpdateProfileRejectsMissingOperator(t *testing.T) {
 	users := &fakeUpdateProfileUser{}
 	uc := NewUpdateProfileUsecase(users, &fakeAuthService{})
 
-	if _, err := uc.Execute(context.Background(), &UpdateProfileInput{Nickname: "新昵称"}, 0); err == nil {
+	if _, err := uc.Execute(context.Background(), &view.UpdateProfileInput{Nickname: "新昵称"}, 0); err == nil {
 		t.Fatal("缺少操作者应报错")
 	}
 	if users.got != nil {

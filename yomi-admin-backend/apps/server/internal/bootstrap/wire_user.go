@@ -16,10 +16,9 @@ func newUserRegistrar(c container, guard *superadmin.Guard) router.Registrar {
 		Create:        userusecase.NewCreateUserUsecase(c.users.Users, c.idem, c.tx),
 		Update:        userusecase.NewUpdateUserUsecase(c.users.Users, guard, c.tx, c.token),
 		Delete:        userusecase.NewDeleteUserUsecase(c.users.Users, c.rbac.Admin, guard, c.tx, c.token),
-		ResetPassword: userusecase.NewResetUserPasswordUsecase(c.users.Users, guard, c.token),
+		ResetPassword: userusecase.NewResetUserPasswordUsecase(c.users.Users, guard, c.token, c.auditRecorder),
 		GetRoles:      rbacusecase.NewGetUserRolesUsecase(c.users.Users, c.rbac.Admin),
 		BindRoles:     rbacusecase.NewBindUserRolesUsecase(c.rbac.Admin, guard, c.tx),
-		Audit:         c.auditRecorder,
 	})
 }
 

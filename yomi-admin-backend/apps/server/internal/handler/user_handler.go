@@ -3,9 +3,12 @@ package handler
 
 import (
 	"context"
-	"yomi-admin-backend/apps/server/internal/support/audit"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	rbacusecase "yomi-admin-backend/apps/server/internal/usecase/rbac"
 	userusecase "yomi-admin-backend/apps/server/internal/usecase/user"
+
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 
 	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
@@ -24,7 +27,6 @@ type UserHandler struct {
 	resetPwdUC  *userusecase.ResetUserPasswordUsecase
 	getRolesUC  *rbacusecase.GetUserRolesUsecase
 	bindRolesUC *rbacusecase.BindUserRolesUsecase
-	audit       audit.Recorder
 }
 
 // UserHandlerDeps 系统用户 Handler 依赖
@@ -36,7 +38,6 @@ type UserHandlerDeps struct {
 	ResetPassword *userusecase.ResetUserPasswordUsecase
 	GetRoles      *rbacusecase.GetUserRolesUsecase
 	BindRoles     *rbacusecase.BindUserRolesUsecase
-	Audit         audit.Recorder
 }
 
 // NewUserHandler 创建系统用户 Handler
@@ -49,7 +50,6 @@ func NewUserHandler(deps UserHandlerDeps) *UserHandler {
 		resetPwdUC:  deps.ResetPassword,
 		getRolesUC:  deps.GetRoles,
 		bindRolesUC: deps.BindRoles,
-		audit:       deps.Audit,
 	}
 }
 
@@ -65,109 +65,100 @@ func (h *UserHandler) Routes(router *gin.RouterGroup) {
 }
 
 func (h *UserHandler) page(c *gin.Context) {
-	in := &userusecase.PageUsersInput{
-		PageInput: dto.PageInput{Page: queryInt(c, "page", 1), PageSize: queryInt(c, "pageSize", 10)},
+	in := &view.PageUsersInput{
+		PageInput: dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
 		Keyword:   c.Query("keyword"),
-		RoleID:    dto.JSONInt64(queryInt64(c, "roleId", 0)),
+		RoleID:    dto.JSONInt64(httpx.QueryInt64(c, "roleId", 0)),
 		Status:    userenums.UserStatus(c.Query("status")),
 	}
-	handle(c, func(ctx context.Context) (dto.PageOutput[userusecase.UserItem], error) {
+	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.UserItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }
 
 func (h *UserHandler) create(c *gin.Context) {
-	var in userusecase.CreateUserInput
+	var in view.CreateUserInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	in.IdempotencyKey = idempotencyKey(c)
-	handleVoid(c, func(ctx context.Context) error {
+	in.IdempotencyKey = httpx.IdempotencyKey(c)
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.createUC.Execute(ctx, &in)
 	})
 }
 
 func (h *UserHandler) update(c *gin.Context) {
-	var in userusecase.UpdateUserInput
+	var in view.UpdateUserInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.updateUC.Execute(ctx, &in)
 	})
 }
 
 func (h *UserHandler) delete(c *gin.Context) {
-	var in userusecase.DeleteUserInput
+	var in view.DeleteUserInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.deleteUC.Execute(ctx, &in)
 	})
 }
 
 func (h *UserHandler) resetPassword(c *gin.Context) {
-	var in userusecase.ResetUserPasswordInput
+	var in view.ResetUserPasswordInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	start := audit.Spec{
-		Event:    audit.EventResetPassword,
-		Operator: auditOperator(c.Request.Context()),
-		ClientIP: ginutil.ClientIP(c),
-		Target:   audit.Target{Type: audit.TargetTypeUser, ID: in.ID.Int64()},
-	}
-	handleVoid(c, func(ctx context.Context) error {
-		return auditVoid(ctx, h.audit, start, func(error) audit.Spec {
-			return start
-		}, func(ctx context.Context) error {
-			return h.resetPwdUC.Execute(ctx, &in)
-		})
+	clientIP := ginutil.ClientIP(c)
+	httpx.HandleVoid(c, func(ctx context.Context) error {
+		return h.resetPwdUC.Execute(ctx, &in, clientIP)
 	})
 }
 
 func (h *UserHandler) getRoles(c *gin.Context) {
-	userID, ok := queryID(c, "userId")
+	userID, ok := httpx.QueryID(c, "userId")
 	if !ok {
 		return
 	}
-	handle(c, func(ctx context.Context) (*rbacusecase.UserRolesOutput, error) {
+	httpx.Handle(c, func(ctx context.Context) (*view.UserRolesOutput, error) {
 		return h.getRolesUC.Execute(ctx, userID)
 	})
 }
 
 func (h *UserHandler) bindRoles(c *gin.Context) {
-	var in rbacusecase.BindUserRolesInput
+	var in view.BindUserRolesInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.bindRolesUC.Execute(ctx, &in)
 	})
 }

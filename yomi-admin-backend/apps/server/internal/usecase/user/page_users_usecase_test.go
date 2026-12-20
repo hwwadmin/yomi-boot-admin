@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
 
 	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
@@ -72,7 +73,7 @@ func TestPageUsersUsecaseResolvesRoleFilter(t *testing.T) {
 	}
 	uc := NewPageUsersUsecase(users, rbac)
 
-	out, err := uc.Execute(context.Background(), &PageUsersInput{
+	out, err := uc.Execute(context.Background(), &view.PageUsersInput{
 		PageInput: dto.PageInput{Page: 1, PageSize: 10},
 		Keyword:   "ali",
 		RoleID:    dto.JSONInt64(5),
@@ -106,7 +107,7 @@ func TestPageUsersUsecaseRoleWithoutUsersReturnsEmpty(t *testing.T) {
 	rbac := &pageUsersRbacStub{}
 	uc := NewPageUsersUsecase(users, rbac)
 
-	out, err := uc.Execute(context.Background(), &PageUsersInput{
+	out, err := uc.Execute(context.Background(), &view.PageUsersInput{
 		PageInput: dto.PageInput{Page: 1, PageSize: 10},
 		RoleID:    dto.JSONInt64(9),
 	})
@@ -131,7 +132,7 @@ func TestPageUsersUsecaseWithoutRoleFilter(t *testing.T) {
 	rbac := &pageUsersRbacStub{}
 	uc := NewPageUsersUsecase(users, rbac)
 
-	out, err := uc.Execute(context.Background(), &PageUsersInput{
+	out, err := uc.Execute(context.Background(), &view.PageUsersInput{
 		PageInput: dto.PageInput{Page: 2, PageSize: 20},
 	})
 	if err != nil {
@@ -153,7 +154,7 @@ func TestPageUsersUsecaseRoleLookupError(t *testing.T) {
 	rbac := &pageUsersRbacStub{pageErr: errors.New("rbac unavailable")}
 	uc := NewPageUsersUsecase(users, rbac)
 
-	if _, err := uc.Execute(context.Background(), &PageUsersInput{
+	if _, err := uc.Execute(context.Background(), &view.PageUsersInput{
 		PageInput: dto.PageInput{Page: 1, PageSize: 10},
 		RoleID:    dto.JSONInt64(9),
 	}); err == nil {

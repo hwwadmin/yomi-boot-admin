@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"testing"
 	"time"
-	userusecase "yomi-admin-backend/apps/server/internal/usecase/user"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
@@ -17,7 +17,7 @@ func TestAuditResetPassword(t *testing.T) {
 	suffix := time.Now().UnixNano()
 
 	userID, targetUsername, _ := createAuditUser(t, adminToken, suffix)
-	body, _ := Post(API("/system/user/reset-password"), adminToken, userusecase.ResetUserPasswordInput{
+	body, _ := Post(API("/system/user/reset-password"), adminToken, view.ResetUserPasswordInput{
 		ID:          dto.JSONInt64(userID),
 		NewPassword: "auditpass3",
 	})

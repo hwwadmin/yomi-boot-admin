@@ -5,8 +5,10 @@ import (
 	"errors"
 	"testing"
 	"yomi-admin-backend/apps/server/internal/support/audit"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/entity"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
+
 	domaininput "yomi-admin-backend/domains/auditlog/pkg/shared/input"
 	domainoutput "yomi-admin-backend/domains/auditlog/pkg/shared/output"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
@@ -43,7 +45,7 @@ func TestPageLogsPassesRangeThrough(t *testing.T) {
 	reader := &fakeLogReader{}
 	uc := NewPageLogsUsecase(reader, &fakeUserService{})
 
-	if _, err := uc.Execute(context.Background(), &PageLogsInput{StartTime: 1000, EndTime: 2000}); err != nil {
+	if _, err := uc.Execute(context.Background(), &view.PageLogsInput{StartTime: 1000, EndTime: 2000}); err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
 	if reader.got.StartTime != 1000 || reader.got.EndTime != 2000 {
@@ -62,7 +64,7 @@ func TestPageLogsFillsTargetName(t *testing.T) {
 		{ID: 2, AuditID: 1002, Phase: enums.PhaseFinished, EventCode: "auth.login"},
 	}}, users)
 
-	out, err := uc.Execute(context.Background(), &PageLogsInput{StartTime: 1000, EndTime: 2000})
+	out, err := uc.Execute(context.Background(), &view.PageLogsInput{StartTime: 1000, EndTime: 2000})
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
@@ -84,7 +86,7 @@ func TestPageLogsKeepsItemsWhenNameLookupFails(t *testing.T) {
 		},
 	}}, users)
 
-	out, err := uc.Execute(context.Background(), &PageLogsInput{StartTime: 1000, EndTime: 2000})
+	out, err := uc.Execute(context.Background(), &view.PageLogsInput{StartTime: 1000, EndTime: 2000})
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}

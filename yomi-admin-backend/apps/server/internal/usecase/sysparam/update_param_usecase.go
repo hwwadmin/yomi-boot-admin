@@ -2,22 +2,13 @@ package sysparam
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	sysparaminput "yomi-admin-backend/domains/sysparam/pkg/shared/input"
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// UpdateParamInput HTTP 更新参数入参；键与值类型不可变，启停走独立接口
-type UpdateParamInput struct {
-	ID         dto.JSONInt64 `json:"id"`
-	Value      string        `json:"value"`
-	Name       string        `json:"name"`
-	Remark     string        `json:"remark"`
-	OperatorID int64         `json:"-"`
-}
 
 // UpdateParamUsecase 更新参数编排
 type UpdateParamUsecase struct {
@@ -30,7 +21,7 @@ func NewUpdateParamUsecase(sysparam sysparamcontract.SysParamAdminService) *Upda
 }
 
 // Execute 更新参数
-func (uc *UpdateParamUsecase) Execute(ctx context.Context, in *UpdateParamInput) error {
+func (uc *UpdateParamUsecase) Execute(ctx context.Context, in *view.UpdateParamInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(sysparamcontract.ErrInvalidInput)

@@ -1,4 +1,5 @@
-package handler
+// Package httpx 入口适配层通用 HTTP 工具：响应收敛、参数解析与操作者提取。
+package httpx
 
 import (
 	"context"
@@ -28,10 +29,10 @@ func failureFallback(err error) error {
 	return sharederr.ErrInternal
 }
 
-// handle 执行业务用例并输出响应。
+// Handle 执行业务用例并输出响应。
 // 用例只应返回 BizError 或内部错误：BizError 与框架通用码保留自己的 code，
 // 其余无法识别的错误统一收敛为 INTERNAL_ERROR，避免内部错误文本被当作业务码返回给客户端。
-func handle[T any](c *gin.Context, fn func(ctx context.Context) (T, error)) {
+func Handle[T any](c *gin.Context, fn func(ctx context.Context) (T, error)) {
 	output, err := fn(c.Request.Context())
 	if err != nil {
 		corehandler.WriteBusinessErrorWithFallback(c, err, failureFallback(err))
@@ -40,8 +41,8 @@ func handle[T any](c *gin.Context, fn func(ctx context.Context) (T, error)) {
 	corehandler.WriteSuccess(c, output)
 }
 
-// handleVoid 同 handle，用于无返回数据的用例。
-func handleVoid(c *gin.Context, fn func(ctx context.Context) error) {
+// HandleVoid 同 Handle，用于无返回数据的用例。
+func HandleVoid(c *gin.Context, fn func(ctx context.Context) error) {
 	if err := fn(c.Request.Context()); err != nil {
 		corehandler.WriteBusinessErrorWithFallback(c, err, failureFallback(err))
 		return

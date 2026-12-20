@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 	"time"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
@@ -47,7 +48,7 @@ func TestBindRoleGroupsRunsInTransaction(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewBindRoleGroupsUsecase(rbac, tx)
 
-	err := uc.Execute(context.Background(), &BindRoleGroupsInput{
+	err := uc.Execute(context.Background(), &view.BindRoleGroupsInput{
 		RoleID:     dto.JSONInt64(7),
 		GroupIDs:   dto.NewJSONInt64Slice([]int64{20, 21}),
 		OperatorID: 9,
@@ -74,7 +75,7 @@ func TestBindRoleGroupsPropagatesDomainError(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewBindRoleGroupsUsecase(rbac, tx)
 
-	err := uc.Execute(context.Background(), &BindRoleGroupsInput{RoleID: dto.JSONInt64(7)})
+	err := uc.Execute(context.Background(), &view.BindRoleGroupsInput{RoleID: dto.JSONInt64(7)})
 	if !errors.Is(err, rbaccontract.ErrRoleNotFound) {
 		t.Fatalf("期望 ErrRoleNotFound，实际 %v", err)
 	}
@@ -88,7 +89,7 @@ func TestBindRoleGroupsRejectsInvalidRoleID(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewBindRoleGroupsUsecase(rbac, tx)
 
-	err := uc.Execute(context.Background(), &BindRoleGroupsInput{})
+	err := uc.Execute(context.Background(), &view.BindRoleGroupsInput{})
 	if !errors.Is(err, rbaccontract.ErrInvalidInput) {
 		t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 	}

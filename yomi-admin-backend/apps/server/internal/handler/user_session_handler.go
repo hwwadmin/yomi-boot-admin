@@ -3,6 +3,9 @@ package handler
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
+	"yomi-admin-backend/apps/server/internal/view"
+
 	userusecase "yomi-admin-backend/apps/server/internal/usecase/user"
 
 	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
@@ -34,41 +37,41 @@ func (h *UserSessionHandler) Routes(router *gin.RouterGroup) {
 }
 
 func (h *UserSessionHandler) list(c *gin.Context) {
-	userID, ok := queryID(c, "userId")
+	userID, ok := httpx.QueryID(c, "userId")
 	if !ok {
 		return
 	}
-	handle(c, func(ctx context.Context) ([]userusecase.UserSessionItem, error) {
+	httpx.Handle(c, func(ctx context.Context) ([]view.UserSessionItem, error) {
 		return h.listUC.Execute(ctx, userID)
 	})
 }
 
 func (h *UserSessionHandler) revoke(c *gin.Context) {
-	var in userusecase.RevokeUserSessionInput
+	var in view.RevokeUserSessionInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.revokeUC.Execute(ctx, &in)
 	})
 }
 
 func (h *UserSessionHandler) revokeAll(c *gin.Context) {
-	var in userusecase.RevokeUserSessionsInput
+	var in view.RevokeUserSessionsInput
 	if !corehandler.BindJSON(c, &in) {
 		return
 	}
-	opID, ok := operatorID(c)
+	opID, ok := httpx.OperatorID(c)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	handleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(c, func(ctx context.Context) error {
 		return h.revokeAllUC.Execute(ctx, &in)
 	})
 }

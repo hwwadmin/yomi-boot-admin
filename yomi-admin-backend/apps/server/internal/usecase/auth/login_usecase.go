@@ -3,6 +3,8 @@ package auth
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/support/audit"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
 
 	loginguard "yomi-admin-backend/apps/server/internal/support/loginguard"
@@ -43,6 +45,7 @@ type LoginUsecase struct {
 	token   token.TokenService
 	captcha captchaVerifier
 	guard   loginGuard
+	audit   audit.Recorder
 }
 
 // NewLoginUsecase 创建登录用例
@@ -52,37 +55,43 @@ func NewLoginUsecase(
 	tokenService token.TokenService,
 	captcha captchaVerifier,
 	guard loginGuard,
+	recorder audit.Recorder,
 ) *LoginUsecase {
-	return &LoginUsecase{users: users, auth: auth, token: tokenService, captcha: captcha, guard: guard}
-}
-
-// LoginInput HTTP 登录入参
-type LoginInput struct {
-	Username    string `json:"username"`
-	Password    string `json:"password"`
-	CaptchaID   string `json:"captchaId"`
-	CaptchaCode string `json:"captchaCode"`
-}
-
-// LoginOutput HTTP 登录出参
-type LoginOutput struct {
-	Token string        `json:"token"`
-	User  *IdentityView `json:"user"`
+	return &LoginUsecase{users: users, auth: auth, token: tokenService, captcha: captcha, guard: guard, audit: recorder}
 }
 
 // validateLoginInput 限制登录入参长度：超长输入直接拒绝，不进入限流、领域层与数据库。
 //
 // 用户名上限与用户表列宽一致；密码上限取自 bcrypt 的 72 字节（超过必然校验失败）。
 // 空值仍由领域层按凭证错误处理，这里只拦长度。
-func validateLoginInput(in *LoginInput) error {
+func validateLoginInput(in *view.LoginInput) error {
 	if len(in.Username) > maxLoginUsernameBytes || len(in.Password) > passwd.MaxPasswordBytes {
 		return errors.Sentinel(service_contract.ErrInvalidInput)
 	}
 	return nil
 }
 
-// Execute 编排登录
-func (uc *LoginUsecase) Execute(ctx context.Context, in *LoginInput, clientIP, userAgent string) (*LoginOutput, error) {
+// Execute 编排登录并记录登录审计
+func (uc *LoginUsecase) Execute(ctx context.Context, in *view.LoginInput, clientIP, userAgent string) (*view.LoginOutput, error) {
+	start := audit.Spec{
+		Event:    audit.EventLogin,
+		Operator: audit.Operator{Name: in.Username},
+		ClientIP: clientIP,
+	}
+	finish := func(out *view.LoginOutput, _ error) audit.Spec {
+		operator := audit.Operator{Name: in.Username}
+		if out != nil && out.User != nil {
+			operator = audit.Operator{ID: out.User.ID.Int64(), Name: out.User.Username}
+		}
+		return audit.Spec{Event: audit.EventLogin, Operator: operator, ClientIP: clientIP}
+	}
+	return audit.Run(ctx, uc.audit, start, finish, func(ctx context.Context) (*view.LoginOutput, error) {
+		return uc.login(ctx, in, clientIP, userAgent)
+	})
+}
+
+// login 执行登录编排主体
+func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP, userAgent string) (*view.LoginOutput, error) {
 	if err := validateLoginInput(in); err != nil {
 		return nil, err
 	}
@@ -167,7 +176,7 @@ func (uc *LoginUsecase) Execute(ctx context.Context, in *LoginInput, clientIP, u
 		logger.Warn(ctx, "清空账号登录失败计数失败", "error", err)
 	}
 
-	return &LoginOutput{Token: tokenValue, User: identity}, nil
+	return &view.LoginOutput{Token: tokenValue, User: identity}, nil
 }
 
 // releaseReservation 释放失败预算预占；仅用于不走失败计数、也不清空预算的出口

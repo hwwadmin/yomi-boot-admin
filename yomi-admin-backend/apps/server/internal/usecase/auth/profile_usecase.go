@@ -3,8 +3,10 @@ package auth
 
 import (
 	"context"
-	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
+	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
+
+	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 )
 
 // ProfileUsecase 当前登录用户信息编排
@@ -19,7 +21,7 @@ func NewProfileUsecase(users service_contract.UserService, auth rbaccontract.Rba
 }
 
 // Execute 查询当前登录用户
-func (uc *ProfileUsecase) Execute(ctx context.Context, userID int64) (*IdentityView, error) {
+func (uc *ProfileUsecase) Execute(ctx context.Context, userID int64) (*view.IdentityView, error) {
 	user, err := uc.users.GetByID(ctx, userID)
 	if err != nil {
 		return nil, err

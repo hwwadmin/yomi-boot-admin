@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"testing"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
@@ -30,7 +31,7 @@ func TestBindGroupPermissionsRunsInTransaction(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewBindGroupPermissionsUsecase(admin, tx)
 
-	err := uc.Execute(context.Background(), &BindGroupPermissionsInput{
+	err := uc.Execute(context.Background(), &view.BindGroupPermissionsInput{
 		GroupID:       dto.JSONInt64(20),
 		PermissionIDs: dto.NewJSONInt64Slice([]int64{10, 11}),
 		OperatorID:    9,
@@ -54,7 +55,7 @@ func TestBindGroupPermissionsRejectsInvalidGroupID(t *testing.T) {
 	tx := &fakeTxExecutor{}
 	uc := NewBindGroupPermissionsUsecase(admin, tx)
 
-	err := uc.Execute(context.Background(), &BindGroupPermissionsInput{})
+	err := uc.Execute(context.Background(), &view.BindGroupPermissionsInput{})
 	if !errors.Is(err, rbaccontract.ErrInvalidInput) {
 		t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 	}

@@ -21,24 +21,11 @@ type kickGuard interface {
 	EnsureCanKickUser(ctx context.Context, operatorID, targetUserID int64) error
 }
 
-// currentTokenHash 返回当前请求令牌的 SHA-256 摘要；没有令牌时返回空串。
+// currentTokenHash 返回当前请求令牌的 SHA-256 摘要；没有令牌时返回空串
 func currentTokenHash(ctx context.Context) string {
 	value, ok := token.TokenValueFromContext(ctx)
 	if !ok || value == "" {
 		return ""
 	}
 	return hash.SHA256Hex([]byte(value))
-}
-
-// sessionContextString 读取令牌上下文里的字符串字段；缺失或类型不符时返回空串。
-func sessionContextString(session *token.TokenSession, key string) string {
-	if session == nil {
-		return ""
-	}
-	value, ok := session.ContextValue(key)
-	if !ok {
-		return ""
-	}
-	text, _ := value.(string)
-	return text
 }

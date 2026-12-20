@@ -2,21 +2,13 @@ package sysparam
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
-	sysparamenums "yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 	sysparaminput "yomi-admin-backend/domains/sysparam/pkg/shared/input"
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// SetParamStatusInput HTTP 参数启停入参
-type SetParamStatusInput struct {
-	ID         dto.JSONInt64        `json:"id"`
-	Status     sysparamenums.Status `json:"status"`
-	OperatorID int64                `json:"-"`
-}
 
 // SetParamStatusUsecase 参数启停编排
 type SetParamStatusUsecase struct {
@@ -29,7 +21,7 @@ func NewSetParamStatusUsecase(sysparam sysparamcontract.SysParamAdminService) *S
 }
 
 // Execute 设置参数启停
-func (uc *SetParamStatusUsecase) Execute(ctx context.Context, in *SetParamStatusInput) error {
+func (uc *SetParamStatusUsecase) Execute(ctx context.Context, in *view.SetParamStatusInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(sysparamcontract.ErrInvalidInput)

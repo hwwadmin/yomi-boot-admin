@@ -2,24 +2,13 @@ package rbac
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// UpdatePermissionInput HTTP 更新权限入参；编码与类型不可变
-type UpdatePermissionInput struct {
-	ID         dto.JSONInt64 `json:"id"`
-	Name       string        `json:"name"`
-	UIPath     string        `json:"uiPath"`
-	HTTPMethod string        `json:"httpMethod"`
-	HTTPPath   string        `json:"httpPath"`
-	Remark     string        `json:"remark"`
-	OperatorID int64         `json:"-"`
-}
 
 // UpdatePermissionUsecase 更新权限编排
 type UpdatePermissionUsecase struct {
@@ -32,7 +21,7 @@ func NewUpdatePermissionUsecase(rbac rbaccontract.RbacAdminService) *UpdatePermi
 }
 
 // Execute 更新权限
-func (uc *UpdatePermissionUsecase) Execute(ctx context.Context, in *UpdatePermissionInput) error {
+func (uc *UpdatePermissionUsecase) Execute(ctx context.Context, in *view.UpdatePermissionInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(rbaccontract.ErrInvalidInput)

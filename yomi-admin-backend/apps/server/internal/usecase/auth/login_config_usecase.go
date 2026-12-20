@@ -1,10 +1,7 @@
 // Package auth 认证相关编排
 package auth
 
-// LoginConfigOutput 登录页公开配置
-type LoginConfigOutput struct {
-	CaptchaRequired bool `json:"captchaRequired"` // CaptchaRequired 表示登录是否需要图形验证码
-}
+import "yomi-admin-backend/apps/server/internal/view"
 
 // LoginConfigUsecase 登录页公开配置编排
 type LoginConfigUsecase struct {
@@ -17,6 +14,6 @@ func NewLoginConfigUsecase(captchaRequired bool) *LoginConfigUsecase {
 }
 
 // Execute 返回登录页所需的公开配置
-func (uc *LoginConfigUsecase) Execute() *LoginConfigOutput {
-	return &LoginConfigOutput{CaptchaRequired: uc.captchaRequired}
+func (uc *LoginConfigUsecase) Execute() *view.LoginConfigOutput {
+	return &view.LoginConfigOutput{CaptchaRequired: uc.captchaRequired}
 }

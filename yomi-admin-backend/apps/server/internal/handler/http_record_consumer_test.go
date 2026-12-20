@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 	"time"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	httprecoreusecase "yomi-admin-backend/apps/server/internal/usecase/httprecord"
 
@@ -14,11 +15,11 @@ import (
 
 // fakeRecordSaver 记录用例入参并返回预设错误
 type fakeRecordSaver struct {
-	input *httprecoreusecase.SaveRecordInput
+	input *view.SaveRecordInput
 	err   error
 }
 
-func (f *fakeRecordSaver) Execute(_ context.Context, in *httprecoreusecase.SaveRecordInput) error {
+func (f *fakeRecordSaver) Execute(_ context.Context, in *view.SaveRecordInput) error {
 	f.input = in
 	return f.err
 }
@@ -67,7 +68,7 @@ func TestHttpRecordConsumerMapsRecord(t *testing.T) {
 		t.Fatalf("期望处理成功，实际 %v", got.Status)
 	}
 
-	want := &httprecoreusecase.SaveRecordInput{
+	want := &view.SaveRecordInput{
 		ServiceType:           "admin-bff",
 		ServiceVersion:        "v1",
 		TraceParent:           "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",

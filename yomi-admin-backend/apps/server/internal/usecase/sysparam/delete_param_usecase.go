@@ -2,19 +2,13 @@ package sysparam
 
 import (
 	"context"
+	"yomi-admin-backend/apps/server/internal/view"
 
 	sysparaminput "yomi-admin-backend/domains/sysparam/pkg/shared/input"
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
-
-// DeleteParamInput HTTP 删除参数入参
-type DeleteParamInput struct {
-	ID         dto.JSONInt64 `json:"id"`
-	OperatorID int64         `json:"-"`
-}
 
 // DeleteParamUsecase 删除参数编排
 type DeleteParamUsecase struct {
@@ -27,7 +21,7 @@ func NewDeleteParamUsecase(sysparam sysparamcontract.SysParamAdminService) *Dele
 }
 
 // Execute 物理删除参数；重复删除按成功处理
-func (uc *DeleteParamUsecase) Execute(ctx context.Context, in *DeleteParamInput) error {
+func (uc *DeleteParamUsecase) Execute(ctx context.Context, in *view.DeleteParamInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
 		return errors.Sentinel(sysparamcontract.ErrInvalidInput)
