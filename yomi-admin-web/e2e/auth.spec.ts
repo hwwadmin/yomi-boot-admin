@@ -128,23 +128,45 @@ test.describe('authentication flow', () => {
     await expect(page.getByRole('button', { name: '新增参数' })).toBeVisible()
   })
 
-  test('renders sidebar sections with flat navigation links', async ({ page }) => {
+  test('renders collapsible sidebar directory groups', async ({ page }) => {
     await login(page)
     const nav = page.getByRole('navigation', { name: '导航菜单' })
     await expect(nav.getByText('MAIN / 主页')).toHaveCount(0)
     await expect(nav.getByRole('link', { name: '首页' })).toBeVisible()
-    await expect(nav.getByText('SYSTEM / 系统管理', { exact: true })).toBeVisible()
-    await expect(nav.getByText('AUDIT / 运营审计', { exact: true })).toBeVisible()
-    await expect(nav.getByText('SETTINGS / 配置')).toHaveCount(0)
+    const systemGroup = nav.getByRole('button', { name: '系统管理' })
+    const auditGroup = nav.getByRole('button', { name: '运营审计' })
+    await expect(systemGroup).toHaveAttribute('aria-expanded', 'false')
+    await expect(auditGroup).toHaveAttribute('aria-expanded', 'false')
+    await expect(nav.getByRole('link', { name: '系统用户' })).toHaveCount(0)
+
+    await systemGroup.click()
+    await expect(systemGroup).toHaveAttribute('aria-expanded', 'true')
     await expect(nav.getByRole('link', { name: '系统用户' })).toBeVisible()
     await expect(nav.getByRole('link', { name: '角色' })).toBeVisible()
     await expect(nav.getByRole('link', { name: '权限组' })).toBeVisible()
     await expect(nav.getByRole('link', { name: '系统参数' })).toBeVisible()
+
+    await auditGroup.click()
+    await expect(auditGroup).toHaveAttribute('aria-expanded', 'true')
+    await expect(nav.getByRole('link', { name: '访问记录' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: '审计日志' })).toBeVisible()
+
+    await systemGroup.click()
+    await expect(systemGroup).toHaveAttribute('aria-expanded', 'false')
+    await expect(nav.getByRole('link', { name: '系统用户' })).toHaveCount(0)
+
+    await page.goto('/#/system/role')
+    await expect(nav.getByRole('button', { name: '系统管理' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    await expect(nav.getByRole('link', { name: '角色' })).toBeVisible()
   })
 
   test('restricts menus and routes by backend permissions', async ({ page }) => {
     await login(page, { username: 'user002', password: 'test1234' })
     const nav = page.getByRole('navigation', { name: '导航菜单' })
+    await nav.getByRole('button', { name: '系统管理' }).click()
     await expect(nav.getByRole('link', { name: '系统用户' })).toBeVisible()
     await expect(nav.getByRole('link', { name: '系统参数' })).toHaveCount(0)
 
@@ -181,6 +203,7 @@ test.describe('authentication flow', () => {
     await page.getByRole('button', { name: '打开导航' }).click()
     const nav = page.getByRole('navigation', { name: '导航菜单' })
     await expect(nav).toBeVisible()
+    await nav.getByRole('button', { name: '系统管理' }).click()
     await nav.getByRole('link', { name: '系统参数' }).click()
     await expect(page).toHaveURL(/#\/system\/param/)
     await expect(page.getByRole('button', { name: '新增参数' })).toBeVisible()

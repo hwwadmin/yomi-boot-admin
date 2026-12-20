@@ -5,8 +5,8 @@
     "open": "打开导航",
     "label": "导航菜单",
     "sections": {
-      "system": "SYSTEM / 系统管理",
-      "audit": "AUDIT / 运营审计"
+      "system": "系统管理",
+      "audit": "运营审计"
     }
   },
   "theme": {

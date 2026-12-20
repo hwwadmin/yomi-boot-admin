@@ -1,5 +1,13 @@
-import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
-import { useMemo } from 'react'
+import {
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Shield,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router'
 
@@ -7,7 +15,8 @@ import logoUrl from '@/assets/logo-mark.png'
 import { IconButton } from '@/components/ui/button'
 import { usePermissions } from '@/app/permissions'
 import { cn } from '@/lib/utils'
-import { groupMenuSections } from '@/lib/permissions'
+import { groupMenuSections, type MenuNode } from '@/lib/permissions'
+import type { SidebarSection } from '@/lib/route-types'
 import { useAppStore } from '@/stores/app'
 
 import { resolveMenuIcon } from '@/lib/menu-icons'
@@ -17,6 +26,11 @@ import './sidebar.css'
 export interface SidebarProps {
   mobile?: boolean
   onNavigate?: () => void
+}
+
+const sectionIcons: Partial<Record<SidebarSection, LucideIcon>> = {
+  system: Settings,
+  audit: Shield,
 }
 
 function isPathActive(pathname: string, path: string) {
@@ -32,6 +46,47 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const collapsed = mobile ? false : collapsedStored
   const sections = useMemo(() => groupMenuSections(menus), [menus])
   const leaves = useMemo(() => sections.flatMap((section) => section.items), [sections])
+  const idPrefix = useId()
+  const [openSections, setOpenSections] = useState<Partial<Record<SidebarSection, boolean>>>({})
+  const activeSection = sections.find((section) =>
+    section.items.some((item) => isPathActive(location.pathname, item.path)),
+  )?.key
+  const [lastActiveSection, setLastActiveSection] = useState(activeSection)
+
+  if (lastActiveSection !== activeSection) {
+    setLastActiveSection(activeSection)
+    if (activeSection) {
+      setOpenSections((previous) => ({ ...previous, [activeSection]: true }))
+    }
+  }
+
+  function toggleSection(key: SidebarSection) {
+    setOpenSections((previous) => ({
+      ...previous,
+      [key]: !(previous[key] ?? key === activeSection),
+    }))
+  }
+
+  function renderItem(node: MenuNode, nested = false) {
+    const Icon = resolveMenuIcon(node.icon)
+    const active = isPathActive(location.pathname, node.path)
+    return (
+      <NavLink
+        key={node.path}
+        to={node.path}
+        end
+        onClick={onNavigate}
+        className={cn(
+          'sidebar-item h-11.25 gap-3.5 px-4.25 text-label tracking-wide',
+          nested && 'ml-3.5',
+          active && 'is-active sidebar-current',
+        )}
+      >
+        {Icon && <Icon className="size-4.5 shrink-0" aria-hidden="true" />}
+        <span className="truncate">{t(node.titleKey)}</span>
+      </NavLink>
+    )
+  }
 
   return (
     <div className="sidebar relative flex h-full min-h-0 flex-col overflow-hidden">
@@ -87,35 +142,37 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
             })}
           </div>
         ) : (
-          <div className="flex flex-col">
-            {sections.map((section) => (
-              <div key={section.key} className="flex flex-col gap-1">
-                {section.key !== 'main' && (
-                  <div className="px-3.75 pt-6.5 pb-1.75 text-xs leading-4.5 font-medium tracking-wider text-fg-subtle">
-                    {t(`layout.sidebar.sections.${section.key}`)}
+          <div className="flex flex-col gap-1">
+            {sections.map((section) => {
+              if (section.key === 'main') {
+                return section.items.map((node) => renderItem(node))
+              }
+              const Icon = sectionIcons[section.key]
+              const open = openSections[section.key] ?? section.key === activeSection
+              const panelId = `${idPrefix}-${section.key}`
+              return (
+                <div key={section.key} className="flex flex-col gap-1">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={panelId}
+                    onClick={() => toggleSection(section.key)}
+                    className="sidebar-item h-11.25 w-full gap-3.5 px-4.25 text-label tracking-wide"
+                  >
+                    {Icon && <Icon className="size-4.5 shrink-0" aria-hidden="true" />}
+                    <span className="truncate">{t(`layout.sidebar.sections.${section.key}`)}</span>
+                    <ChevronDown className="sidebar-group-chevron" aria-hidden="true" />
+                  </button>
+                  <div
+                    id={panelId}
+                    hidden={!open}
+                    className={open ? 'flex flex-col gap-1' : undefined}
+                  >
+                    {section.items.map((node) => renderItem(node, true))}
                   </div>
-                )}
-                {section.items.map((node) => {
-                  const Icon = resolveMenuIcon(node.icon)
-                  const active = isPathActive(location.pathname, node.path)
-                  return (
-                    <NavLink
-                      key={node.path}
-                      to={node.path}
-                      end
-                      onClick={onNavigate}
-                      className={cn(
-                        'sidebar-item h-11.25 gap-3.5 px-4.25 text-label tracking-wide',
-                        active && 'is-active sidebar-current',
-                      )}
-                    >
-                      {Icon && <Icon className="size-4.5 shrink-0" aria-hidden="true" />}
-                      <span className="truncate">{t(node.titleKey)}</span>
-                    </NavLink>
-                  )
-                })}
-              </div>
-            ))}
+                </div>
+              )
+            })}
           </div>
         )}
       </nav>

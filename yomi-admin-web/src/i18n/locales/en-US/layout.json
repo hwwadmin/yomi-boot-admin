@@ -5,8 +5,8 @@
     "open": "Open navigation",
     "label": "Navigation",
     "sections": {
-      "system": "SYSTEM / System",
-      "audit": "AUDIT / Audit"
+      "system": "System",
+      "audit": "Audit"
     }
   },
   "theme": {

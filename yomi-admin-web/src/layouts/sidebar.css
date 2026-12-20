@@ -55,6 +55,27 @@
   color: currentColor;
 }
 
+.sidebar-item .sidebar-group-chevron {
+  margin-left: auto;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: inherit;
+  opacity: 0.65;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.sidebar-item[aria-expanded='false'] .sidebar-group-chevron {
+  transform: rotate(-90deg);
+}
+
+.sidebar-item:hover .sidebar-group-chevron,
+.sidebar-item[aria-expanded='true'] .sidebar-group-chevron {
+  opacity: 0.9;
+}
+
 .sidebar-current::after {
   content: '';
   margin-left: auto;
