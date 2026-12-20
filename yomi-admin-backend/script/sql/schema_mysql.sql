@@ -238,8 +238,8 @@ CREATE TABLE IF NOT EXISTS `t_audit_log` (
 
 CREATE TABLE IF NOT EXISTS `t_sys_biz` (
     `id`                  BIGINT       NOT NULL COMMENT '主键（雪花ID）',
-    `biz_id`              VARCHAR(100) NOT NULL COMMENT '业务全局ID（一次 Saga/业务意图）',
-    `biz_sub_id`          VARCHAR(100) NOT NULL COMMENT '业务子ID（单次领域写调用）',
+    `biz_id`              VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL COMMENT '业务全局ID（一次 Saga/业务意图）',
+    `biz_sub_id`          VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL COMMENT '业务子ID（单次领域写调用）',
     `operation_type`      VARCHAR(32)  NOT NULL COMMENT '操作类型（如 UPDATE_USER_STATUS）',
     `status`              TINYINT      NOT NULL DEFAULT 1 COMMENT '1-处理中 2-已完成',
     `response_data`       JSON         DEFAULT NULL COMMENT '成功时的返回结果缓存（用于重试直接返回）',
