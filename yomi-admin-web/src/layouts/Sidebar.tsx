@@ -70,21 +70,30 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   function renderItem(node: MenuNode, nested = false) {
     const Icon = resolveMenuIcon(node.icon)
     const active = isPathActive(location.pathname, node.path)
-    return (
-      <NavLink
-        key={node.path}
-        to={node.path}
-        end
-        onClick={onNavigate}
-        className={cn(
-          'sidebar-item h-11.25 gap-3.5 px-4.25 text-label tracking-wide',
-          nested && 'ml-3.5',
-          active && 'is-active sidebar-current',
-        )}
-      >
+    const className = cn(
+      'sidebar-item h-10 gap-3 text-sm',
+      nested ? 'w-full px-2.5' : 'sidebar-top-item px-2.5',
+      active && 'is-active sidebar-current',
+    )
+    const content = (
+      <>
         {Icon && <Icon className="size-4.5 shrink-0" aria-hidden="true" />}
         <span className="truncate">{t(node.titleKey)}</span>
-      </NavLink>
+      </>
+    )
+    if (!nested) {
+      return (
+        <NavLink key={node.path} to={node.path} end onClick={onNavigate} className={className}>
+          {content}
+        </NavLink>
+      )
+    }
+    return (
+      <div key={node.path} className="sidebar-tree-node">
+        <NavLink to={node.path} end onClick={onNavigate} className={className}>
+          {content}
+        </NavLink>
+      </div>
     )
   }
 
@@ -92,8 +101,8 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     <div className="sidebar relative flex h-full min-h-0 flex-col overflow-hidden">
       <div
         className={cn(
-          'relative flex h-19.5 shrink-0 items-center',
-          collapsed ? 'justify-center px-2' : 'gap-3 px-6',
+          'sidebar-header relative flex h-16 shrink-0 items-center md:h-18.25',
+          collapsed ? 'justify-center px-2' : 'gap-3 px-5.5',
         )}
       >
         <img src={logoUrl} alt="" className="h-8.25 w-9 shrink-0" aria-hidden="true" />
@@ -116,10 +125,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
 
       <nav
         aria-label={t('layout.sidebar.label')}
-        className={cn(
-          'relative min-h-0 flex-1 overflow-y-auto py-3',
-          collapsed ? 'px-2' : 'px-3.75',
-        )}
+        className={cn('relative min-h-0 flex-1 overflow-y-auto py-3', collapsed ? 'px-2' : 'px-3')}
       >
         {collapsed ? (
           <div className="flex flex-col items-center gap-1.5">
@@ -142,7 +148,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
             })}
           </div>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             {sections.map((section) => {
               if (section.key === 'main') {
                 return section.items.map((node) => renderItem(node))
@@ -151,23 +157,22 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
               const open = openSections[section.key] ?? section.key === activeSection
               const panelId = `${idPrefix}-${section.key}`
               return (
-                <div key={section.key} className="flex flex-col gap-1">
+                <div key={section.key} className="sidebar-group flex flex-col gap-0.5">
                   <button
                     type="button"
                     aria-expanded={open}
                     aria-controls={panelId}
                     onClick={() => toggleSection(section.key)}
-                    className="sidebar-item h-11.25 w-full gap-3.5 px-4.25 text-label tracking-wide"
+                    className={cn(
+                      'sidebar-item sidebar-top-item h-10 w-full gap-3 px-2.5 text-sm',
+                      activeSection === section.key && 'is-current-group',
+                    )}
                   >
                     {Icon && <Icon className="size-4.5 shrink-0" aria-hidden="true" />}
                     <span className="truncate">{t(`layout.sidebar.sections.${section.key}`)}</span>
                     <ChevronDown className="sidebar-group-chevron" aria-hidden="true" />
                   </button>
-                  <div
-                    id={panelId}
-                    hidden={!open}
-                    className={open ? 'flex flex-col gap-1' : undefined}
-                  >
+                  <div id={panelId} hidden={!open} className={open ? 'sidebar-tree' : undefined}>
                     {section.items.map((node) => renderItem(node, true))}
                   </div>
                 </div>
@@ -180,7 +185,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
       {!mobile && (
         <div
           className={cn(
-            'relative flex shrink-0 items-center px-2 py-4',
+            'sidebar-footer relative flex shrink-0 items-center px-2 py-3.5',
             collapsed ? 'justify-center' : 'justify-end pr-5',
           )}
         >
