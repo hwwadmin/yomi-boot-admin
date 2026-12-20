@@ -5,6 +5,11 @@
     "name": "权限组名称",
     "code": "权限组编码"
   },
+  "detail": {
+    "title": "权限组详情",
+    "permissions": "已绑权限（{{count}} 项）",
+    "noPermissions": "该权限组尚未绑定任何权限"
+  },
   "actions": {
     "edit": "编辑",
     "delete": "删除",

@@ -13,7 +13,6 @@ export interface StatusSwitchCellProps {
   enabledLabel?: string
   disabledLabel?: string
   readOnlyTone?: Tone
-  showLabel?: boolean
   ariaLabel?: string
 }
 
@@ -27,7 +26,6 @@ export function StatusSwitchCell({
   enabledLabel,
   disabledLabel,
   readOnlyTone = 'neutral',
-  showLabel = false,
   ariaLabel,
 }: StatusSwitchCellProps) {
   const { t } = useTranslation()
@@ -40,7 +38,7 @@ export function StatusSwitchCell({
     return <StatusDot tone={enabled ? 'success' : readOnlyTone}>{label}</StatusDot>
   }
 
-  const control = (
+  return (
     <Switch
       checked={enabled}
       disabled={disabled}
@@ -48,14 +46,5 @@ export function StatusSwitchCell({
       aria-label={ariaLabel ?? t('common.field.status')}
       onCheckedChange={(checked) => onChange(checked ? 'ENABLED' : 'DISABLED')}
     />
-  )
-
-  if (!showLabel) return control
-
-  return (
-    <div className="flex items-center gap-2.5">
-      {control}
-      <span className={enabled ? 'text-caption' : 'text-caption text-fg-subtle'}>{label}</span>
-    </div>
   )
 }

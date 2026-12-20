@@ -13,6 +13,9 @@
     "normal": "Active",
     "disabled": "Disabled"
   },
+  "detail": {
+    "title": "User details"
+  },
   "actions": {
     "edit": "Edit",
     "assignRoles": "Roles",

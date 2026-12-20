@@ -37,7 +37,7 @@ export function useRoleActions({ items, page, onPageChange }: UseRoleActionsOpti
   const refreshMutation = useApiMutation({
     mutationFn: refreshRbacCache,
     successMessage: t('system.role.cacheRefresh.success'),
-    invalidateKeys: [queryKeys.auth.profileRoot, queryKeys.roles.assignments],
+    invalidateKeys: [queryKeys.auth.profileRoot, queryKeys.roles.details],
   })
   const { mutate: mutateRefresh } = refreshMutation
   const handleRefreshCache = useCallback(async () => {
@@ -53,7 +53,7 @@ export function useRoleActions({ items, page, onPageChange }: UseRoleActionsOpti
   const statusAction = useStatusAction<RoleItem>({
     mutationFn: (row, next) => setRoleStatus(row.id, next),
     successMessage: t('system.role.statusUpdated'),
-    invalidateKeys: [queryKeys.roles.root, queryKeys.roles.assignments, queryKeys.auth.profileRoot],
+    invalidateKeys: [queryKeys.roles.root, queryKeys.roles.details, queryKeys.auth.profileRoot],
     copy: STATUS_COPY,
   })
   const deleteAction = useDeleteAction<RoleItem>({

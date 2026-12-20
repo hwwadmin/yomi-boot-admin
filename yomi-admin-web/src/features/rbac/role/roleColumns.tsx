@@ -1,10 +1,9 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { TFunction } from 'i18next'
-import { Layers, Pencil, Trash2 } from 'lucide-react'
+import { Eye, Layers, Pencil, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
 import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
-import { formatDateTime } from '@/lib/datetime'
 import type { RoleItem, Status } from '@/api/types'
 
 export interface RoleColumnsOptions {
@@ -13,6 +12,7 @@ export interface RoleColumnsOptions {
   pendingStatusId: string | null
   deletingId: string | null
   onStatusChange: (role: RoleItem, status: Status) => void
+  onOpenDetail: (role: RoleItem) => void
   onEdit: (role: RoleItem) => void
   onAssignGroups: (role: RoleItem) => void
   onDelete: (role: RoleItem) => void
@@ -24,6 +24,7 @@ export function createRoleColumns({
   pendingStatusId,
   deletingId,
   onStatusChange,
+  onOpenDetail,
   onEdit,
   onAssignGroups,
   onDelete,
@@ -83,21 +84,22 @@ export function createRoleColumns({
       ),
     },
     {
-      id: 'createTime',
-      header: t('common.field.createdAt'),
-      meta: { width: 180, cellClassName: 'text-xs whitespace-nowrap text-fg-muted tabular-nums' },
-      cell: ({ row }) => formatDateTime(row.original.createTime),
-    },
-    {
       id: 'actions',
       header: t('common.field.actions'),
-      meta: { width: 140, cellClassName: 'whitespace-nowrap' },
+      meta: { width: 180, cellClassName: 'whitespace-nowrap' },
       cell: ({ row }) => {
         const role = row.original
         const deleting = deletingId === role.id
         return (
           <RowActions
             actions={[
+              {
+                key: 'detail',
+                label: t('common.action.detail'),
+                icon: <Eye className="size-4" aria-hidden="true" />,
+                permission: 'system:role:detail',
+                onClick: () => onOpenDetail(role),
+              },
               {
                 key: 'edit',
                 label: t('system.role.actions.edit'),

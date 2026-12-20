@@ -14,6 +14,9 @@
     "int": "Integer",
     "json": "JSON"
   },
+  "detail": {
+    "title": "Parameter details"
+  },
   "dialog": {
     "createTitle": "Add parameter",
     "editTitle": "Edit parameter",

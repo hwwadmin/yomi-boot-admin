@@ -11,6 +11,9 @@
     "menu": "菜单",
     "api": "接口"
   },
+  "detail": {
+    "title": "权限详情"
+  },
   "actions": {
     "edit": "编辑",
     "delete": "删除"

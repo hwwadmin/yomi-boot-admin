@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { CheckboxList, CheckboxListItem } from '@/components/admin/checkbox-list'
 import { DialogActions } from '@/components/admin/dialog-actions'
+import { DetailSection } from '@/components/admin/detail-section'
 import { DialogBodySkeleton } from '@/components/admin/dialog-body-skeleton'
 import { EntitySummary } from '@/components/admin/entity-summary'
 import { QueryErrorState } from '@/components/admin/query-error-state'
@@ -27,7 +28,7 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
   const { t } = useTranslation()
 
   const detailQuery = useQuery({
-    queryKey: queryKeys.roles.assignment(role.id),
+    queryKey: queryKeys.roles.detail(role.id),
     queryFn: ({ signal }) => getRoleDetail(role.id, signal),
     staleTime: 0,
   })
@@ -56,7 +57,7 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
     successMessage: t('system.role.groupDialog.saved'),
     invalidateKeys: [
       queryKeys.roles.root,
-      queryKeys.roles.assignment(role.id),
+      queryKeys.roles.detail(role.id),
       queryKeys.auth.profileRoot,
     ],
     onSuccess: onClose,
@@ -75,9 +76,7 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
           onCancel={onClose}
           onConfirm={() => saveMutation.mutate()}
           loading={saveMutation.isPending}
-          disabled={
-            !detailQuery.isSuccess || !groupsQuery.isSuccess || !permissionsQuery.isSuccess
-          }
+          disabled={!detailQuery.isSuccess || !groupsQuery.isSuccess || !permissionsQuery.isSuccess}
           confirmText={t('common.action.save')}
         />
       }
@@ -135,30 +134,29 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
             {t('system.role.groupDialog.hint')}
           </p>
 
-          <div className="my-5 flex items-center gap-3">
-            <span className="text-xs font-medium text-fg-subtle">
-              {t('system.role.groupDialog.aggregated', { count: aggregatedPermissions.length })}
-            </span>
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {aggregatedPermissions.length > 0 ? (
-              aggregatedPermissions.map((item) => {
-                const effective = effectiveIds.includes(item.id)
-                return (
-                  <Badge key={item.id} tone={effective ? 'neutral' : 'warning'}>
-                    {item.name}
-                    {!effective && <span>{t('system.role.groupDialog.ineffectiveTag')}</span>}
-                  </Badge>
-                )
-              })
-            ) : (
-              <span className="text-sm text-fg-subtle">
-                {t('system.role.groupDialog.noGroups')}
-              </span>
-            )}
-          </div>
+          <DetailSection
+            title={t('system.role.groupDialog.aggregated', {
+              count: aggregatedPermissions.length,
+            })}
+          >
+            <div className="flex flex-wrap gap-1.5">
+              {aggregatedPermissions.length > 0 ? (
+                aggregatedPermissions.map((item) => {
+                  const effective = effectiveIds.includes(item.id)
+                  return (
+                    <Badge key={item.id} tone={effective ? 'neutral' : 'warning'}>
+                      {item.name}
+                      {!effective && <span>{t('system.role.groupDialog.ineffectiveTag')}</span>}
+                    </Badge>
+                  )
+                })
+              ) : (
+                <span className="text-sm text-fg-subtle">
+                  {t('system.role.groupDialog.noGroups')}
+                </span>
+              )}
+            </div>
+          </DetailSection>
           {ineffectiveCount > 0 && (
             <p className="mt-2 text-xs leading-5 text-fg-subtle">
               {t('system.role.groupDialog.ineffective', { count: ineffectiveCount })}

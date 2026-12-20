@@ -154,7 +154,7 @@ export function CommandPalette({ onClose, onNavigate }: CommandPaletteProps) {
             <DialogPrimitive.Title className="sr-only">
               {t('layout.commandPalette.label')}
             </DialogPrimitive.Title>
-            <div className="flex items-center gap-2.5 border-b border-border px-4">
+            <div className="flex items-center gap-2.5 px-4">
               <Search className="size-4 shrink-0 text-fg-subtle" aria-hidden="true" />
               <input
                 ref={inputRef}

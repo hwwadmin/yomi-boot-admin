@@ -3,7 +3,13 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { backdropClass } from '@/components/ui/styles'
+import {
+  backdropClass,
+  dialogFooterClass,
+  dialogHeaderClass,
+  dialogPopupClass,
+  dialogTitleClass,
+} from '@/components/ui/styles'
 import { cn } from '@/lib/utils'
 
 export interface ConfirmOptions {
@@ -67,23 +73,24 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <AlertDialog.Portal>
           <AlertDialog.Backdrop className={backdropClass} />
           <AlertDialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <AlertDialog.Popup className="relative flex w-full max-w-dialog flex-col rounded-dialog border border-border bg-surface text-fg shadow-dialog transition duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
-              <div className="px-7 py-6">
-                <AlertDialog.Title className="text-dialog font-heading text-fg">
+            <AlertDialog.Popup className={cn(dialogPopupClass, 'max-h-full max-w-dialog')}>
+              <div className={dialogHeaderClass}>
+                <AlertDialog.Title className={dialogTitleClass}>
                   {pending?.options.title ?? t('common.confirmTitle')}
                 </AlertDialog.Title>
-                <AlertDialog.Description className="mt-1.5 text-sm leading-6 text-fg-muted">
+              </div>
+              <div className="px-6 py-5">
+                <AlertDialog.Description className="text-sm leading-6 text-fg-muted">
                   {pending?.options.message ?? ''}
                 </AlertDialog.Description>
               </div>
-              <div className="flex flex-wrap justify-end gap-3 rounded-b-dialog border-t border-border bg-surface-muted px-6 py-4">
+              <div className={dialogFooterClass}>
                 <Button variant="secondary" onClick={() => finish(false)}>
                   {pending?.options.cancelText ?? t('common.action.cancel')}
                 </Button>
                 <Button
                   variant={tone === 'danger' ? 'danger' : 'primary'}
                   onClick={() => finish(true)}
-                  className={cn(tone === 'danger' && 'min-w-16')}
                 >
                   {pending?.options.confirmText ?? t('common.action.confirm')}
                 </Button>

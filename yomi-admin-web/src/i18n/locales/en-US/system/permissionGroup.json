@@ -5,6 +5,11 @@
     "name": "Permission group name",
     "code": "Permission group code"
   },
+  "detail": {
+    "title": "Permission group details",
+    "permissions": "Permissions ({{count}})",
+    "noPermissions": "This permission group has no permissions"
+  },
   "actions": {
     "edit": "Edit",
     "delete": "Delete",

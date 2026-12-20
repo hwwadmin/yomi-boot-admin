@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { DescriptionItem, DescriptionList } from '@/components/admin/description-list'
+import { DetailSection } from '@/components/admin/detail-section'
 import { Badge } from '@/components/ui/badge'
 import { methodTone, prettyJSON, statusTone } from '@/features/system-http-record/httpRecordMeta'
 import { formatDateTime } from '@/lib/datetime'
@@ -15,15 +16,19 @@ export function HttpRecordDetailContent({ detail: data }: HttpRecordDetailConten
 
   function renderSection(title: string, truncated: boolean, content: string) {
     return (
-      <section className="mt-4">
-        <div className="mb-2 flex items-center gap-2">
-          <h3 className="text-sm font-medium text-fg">{title}</h3>
-          {truncated && <Badge tone="warning">{t('system.httpRecord.dialog.truncated')}</Badge>}
-        </div>
-        <pre className="max-h-72 overflow-auto rounded-control border border-border bg-input px-4 py-2.75 font-mono text-caption leading-4.75 break-all whitespace-pre-wrap text-table-fg">
+      <DetailSection
+        className="mt-5"
+        title={
+          <span className="flex items-center gap-2">
+            {title}
+            {truncated && <Badge tone="warning">{t('system.httpRecord.dialog.truncated')}</Badge>}
+          </span>
+        }
+      >
+        <pre className="max-h-72 overflow-auto rounded-lg border border-divider bg-input px-3 py-2 font-mono text-caption leading-5 break-all whitespace-pre-wrap text-table-fg">
           {prettyJSON(content) || t('system.httpRecord.dialog.empty')}
         </pre>
-      </section>
+      </DetailSection>
     )
   }
 

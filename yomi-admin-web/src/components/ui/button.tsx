@@ -51,6 +51,7 @@ export function Button({
     <button
       type={type}
       className={cn(buttonVariants({ variant, size }), className)}
+      data-variant={variant ?? 'secondary'}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}

@@ -11,6 +11,9 @@
     "menu": "Menu",
     "api": "API"
   },
+  "detail": {
+    "title": "Permission details"
+  },
   "actions": {
     "edit": "Edit",
     "delete": "Delete"

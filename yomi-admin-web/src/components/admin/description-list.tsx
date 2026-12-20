@@ -9,7 +9,16 @@ export function DescriptionList({
   children: ReactNode
   className?: string
 }) {
-  return <dl className={cn('grid grid-cols-1 gap-x-4.5 sm:grid-cols-2', className)}>{children}</dl>
+  return (
+    <dl
+      className={cn(
+        'grid grid-cols-1 gap-x-6 gap-y-4 rounded-xl border border-divider bg-surface-muted/40 p-4 sm:grid-cols-2',
+        className,
+      )}
+    >
+      {children}
+    </dl>
+  )
 }
 
 export interface DescriptionItemProps {
@@ -26,14 +35,8 @@ export function DescriptionItem({
   className,
 }: DescriptionItemProps) {
   return (
-    <div
-      className={cn(
-        'description-item grid min-h-10.5 min-w-0 items-center gap-x-2 border-b border-divider py-2',
-        full && 'sm:col-span-2',
-        className,
-      )}
-    >
-      <dt className="text-caption wrap-anywhere text-fg-subtle">{label}</dt>
+    <div className={cn('flex min-w-0 flex-col gap-1', full && 'sm:col-span-2', className)}>
+      <dt className="text-xs font-medium wrap-anywhere text-fg-subtle">{label}</dt>
       <dd className="text-sm leading-5 wrap-anywhere text-fg">{children}</dd>
     </div>
   )

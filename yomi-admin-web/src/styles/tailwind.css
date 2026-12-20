@@ -18,7 +18,7 @@
   --app-table-fg: #394b65;
   --app-divider: #e8eef5;
   --app-action: #506784;
-  --app-overlay: rgb(6 22 48 / 36%);
+  --app-overlay: rgb(9 15 30 / 42%);
   --app-primary-gradient: linear-gradient(113deg, #225ffe, #086fda);
   --app-shadow-primary: 0 4px 9px -4px #1668e873, inset 0 1px #ffffff33;
   --app-primary-hover: #1d4ed8;
@@ -43,7 +43,9 @@
   --app-shadow-card: 0 1px 2px #1c386908, 0 8px 25px -12px #23457913;
   --app-shadow-popover:
     0 4px 12px -2px rgb(15 23 42 / 0.08), 0 16px 40px -16px rgb(15 23 42 / 0.16);
-  --app-shadow-dialog: 0 20px 76px -16px #05163159, 0 12px 25px -16px #05163121;
+  --app-shadow-dialog:
+    0 0 0 1px rgb(15 23 42 / 0.04), 0 2px 4px rgb(15 23 42 / 0.05),
+    0 12px 32px -8px rgb(15 23 42 / 0.16), 0 40px 80px -24px rgb(15 23 42 / 0.2);
   --app-font-sans:
     'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'PingFang SC',
     'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif;
@@ -69,7 +71,7 @@
   --app-table-fg: #c2d0e4;
   --app-divider: #223149;
   --app-action: #a5b8d6;
-  --app-overlay: rgb(0 7 22 / 52%);
+  --app-overlay: rgb(0 7 22 / 62%);
   --app-primary-hover: #4679e8;
   --app-primary-text: #83baff;
   --app-primary-soft: #162f54;
@@ -91,7 +93,9 @@
   --app-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
   --app-shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.25), 0 14px 36px -18px rgb(0 0 0 / 0.5);
   --app-shadow-popover: 0 4px 12px -2px rgb(0 0 0 / 0.45), 0 16px 40px -16px rgb(0 0 0 / 0.55);
-  --app-shadow-dialog: 0 8px 24px -8px rgb(0 0 0 / 0.5), 0 32px 80px -24px rgb(0 0 0 / 0.65);
+  --app-shadow-dialog:
+    0 0 0 1px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.04),
+    0 12px 32px -8px rgb(0 0 0 / 0.55), 0 40px 96px -24px rgb(0 0 0 / 0.8);
   color-scheme: dark;
 }
 
@@ -105,7 +109,7 @@
   --font-display: var(--app-font-display);
   --radius-control: 9px;
   --radius-panel: 15px;
-  --radius-dialog: 20px;
+  --radius-dialog: 12px;
   --color-overlay: var(--app-overlay);
   --color-brand-blue: #176af7;
   --color-brand-sky: #078df5;
@@ -114,8 +118,8 @@
   --text-caption--line-height: 1.25rem;
   --text-label: 0.9375rem;
   --text-label--line-height: 1.25rem;
-  --text-dialog: 1.1875rem;
-  --text-dialog--line-height: 1.6875rem;
+  --text-dialog: 1rem;
+  --text-dialog--line-height: 1.5rem;
   --font-weight-heading: 650;
   --container-dialog: 29.375rem;
   --container-detail: 50.625rem;
@@ -231,10 +235,6 @@
       min-width: 0;
       flex: 1 1 46%;
     }
-  }
-
-  .description-item {
-    grid-template-columns: min(30%, 95px) minmax(0, 1fr);
   }
 
   .detail-dialog {

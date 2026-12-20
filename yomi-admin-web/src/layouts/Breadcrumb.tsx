@@ -39,7 +39,7 @@ export function Breadcrumb({ className }: { className?: string }) {
               <span
                 className={cn(
                   'truncate',
-                  isLast ? 'text-lg font-heading text-fg' : 'text-fg-muted',
+                  isLast ? 'text-fg' : 'text-fg-muted',
                 )}
               >
                 {t(item.titleKey)}

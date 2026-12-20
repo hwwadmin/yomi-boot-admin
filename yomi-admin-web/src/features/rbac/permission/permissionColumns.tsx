@@ -1,11 +1,10 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { TFunction } from 'i18next'
-import { AppWindow, Braces, Pencil, Trash2 } from 'lucide-react'
+import { AppWindow, Braces, Eye, Pencil, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
 import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
 import { Badge } from '@/components/ui/badge'
-import { formatDateTime } from '@/lib/datetime'
 import type { PermissionItem, Status } from '@/api/types'
 
 export interface PermissionColumnsOptions {
@@ -14,6 +13,7 @@ export interface PermissionColumnsOptions {
   pendingStatusId: string | null
   deletingId: string | null
   onStatusChange: (permission: PermissionItem, status: Status) => void
+  onOpenDetail: (permission: PermissionItem) => void
   onEdit: (permission: PermissionItem) => void
   onDelete: (permission: PermissionItem) => void
 }
@@ -24,6 +24,7 @@ export function createPermissionColumns({
   pendingStatusId,
   deletingId,
   onStatusChange,
+  onOpenDetail,
   onEdit,
   onDelete,
 }: PermissionColumnsOptions): ColumnDef<PermissionItem>[] {
@@ -43,16 +44,6 @@ export function createPermissionColumns({
       },
     },
     {
-      id: 'code',
-      header: t('system.permission.columns.code'),
-      meta: { minWidth: 180, cellClassName: 'font-mono text-xs text-fg-muted' },
-      cell: ({ row }) => (
-        <span className="block max-w-56 truncate" title={row.original.code}>
-          {row.original.code}
-        </span>
-      ),
-    },
-    {
       id: 'type',
       header: t('system.permission.columns.type'),
       meta: { width: 100, align: 'center' },
@@ -64,6 +55,32 @@ export function createPermissionColumns({
               : 'system.permission.type.api',
           )}
         </Badge>
+      ),
+    },
+    {
+      id: 'status',
+      header: t('common.field.status'),
+      meta: { width: 90, align: 'center' },
+      cell: ({ row }) => {
+        const permission = row.original
+        return (
+          <StatusSwitchCell
+            status={permission.status}
+            editable={can('system:permission:status')}
+            pending={pendingStatusId === permission.id}
+            onChange={(status) => onStatusChange(permission, status)}
+          />
+        )
+      },
+    },
+    {
+      id: 'code',
+      header: t('system.permission.columns.code'),
+      meta: { minWidth: 180, cellClassName: 'font-mono text-xs text-fg-muted' },
+      cell: ({ row }) => (
+        <span className="block max-w-56 truncate" title={row.original.code}>
+          {row.original.code}
+        </span>
       ),
     },
     {
@@ -98,47 +115,21 @@ export function createPermissionColumns({
       },
     },
     {
-      id: 'status',
-      header: t('common.field.status'),
-      meta: { width: 90, align: 'center' },
-      cell: ({ row }) => {
-        const permission = row.original
-        return (
-          <StatusSwitchCell
-            status={permission.status}
-            editable={can('system:permission:status')}
-            pending={pendingStatusId === permission.id}
-            onChange={(status) => onStatusChange(permission, status)}
-          />
-        )
-      },
-    },
-    {
-      id: 'remark',
-      header: t('common.field.remark'),
-      meta: { minWidth: 140 },
-      cell: ({ row }) => (
-        <span className="block max-w-48 truncate text-fg-muted" title={row.original.remark}>
-          {row.original.remark || t('common.none')}
-        </span>
-      ),
-    },
-    {
-      id: 'createTime',
-      header: t('common.field.createdAt'),
-      meta: { width: 180, cellClassName: 'text-xs whitespace-nowrap text-fg-muted tabular-nums' },
-      cell: ({ row }) => formatDateTime(row.original.createTime),
-    },
-    {
       id: 'actions',
       header: t('common.field.actions'),
-      meta: { width: 108, cellClassName: 'whitespace-nowrap' },
+      meta: { width: 148, cellClassName: 'whitespace-nowrap' },
       cell: ({ row }) => {
         const permission = row.original
         const deleting = deletingId === permission.id
         return (
           <RowActions
             actions={[
+              {
+                key: 'detail',
+                label: t('common.action.detail'),
+                icon: <Eye className="size-4" aria-hidden="true" />,
+                onClick: () => onOpenDetail(permission),
+              },
               {
                 key: 'edit',
                 label: t('system.permission.actions.edit'),

@@ -9,6 +9,7 @@ import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { getParamPage } from '@/features/system-param/api'
 import { PARAM_VALUE_TYPES, PARAM_VALUE_TYPE_KEYS } from '@/features/system-param/constants'
+import { ParamDetailDialog } from '@/features/system-param/ParamDetailDialog'
 import { ParamFormDialog } from '@/features/system-param/ParamFormDialog'
 import { createParamColumns } from '@/features/system-param/paramColumns'
 import { useParamActions } from '@/features/system-param/useParamActions'
@@ -16,11 +17,7 @@ import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
 import { useListPagination } from '@/hooks/useListPagination'
 import { usePermissions } from '@/app/permissions'
-import {
-  createEnumParamParser,
-  parsePageSizeParam,
-  parseStatusParam,
-} from '@/lib/listParsers'
+import { createEnumParamParser, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
 import type { ParamItem, ParamValueType, Status } from '@/api/types'
 
@@ -48,13 +45,14 @@ const PARAM_PARSERS: ListParamParsers<ParamListParams> = {
   status: parseStatusParam,
 }
 
-type ParamDialogState = { editing: ParamItem | null } | null
+type ParamDialogState =
+  { type: 'form'; param: ParamItem | null } | { type: 'detail'; param: ParamItem } | null
 
 export function SystemParamPage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
   const [params, updateParams] = useListParams<ParamListParams>(DEFAULT_PARAMS, PARAM_PARSERS)
-  const [formDialog, setFormDialog] = useState<ParamDialogState>(null)
+  const [dialog, setDialog] = useState<ParamDialogState>(null)
 
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
@@ -95,7 +93,11 @@ export function SystemParamPage() {
     updateParams({ keyword: '', valueType: '', status: '' }, { resetPage: true })
   }
 
-  const handleEdit = useCallback((param: ParamItem) => setFormDialog({ editing: param }), [])
+  const handleOpenDetail = useCallback(
+    (param: ParamItem) => setDialog({ type: 'detail', param }),
+    [],
+  )
+  const handleEdit = useCallback((param: ParamItem) => setDialog({ type: 'form', param }), [])
 
   const valueTypeOptions: SelectOption[] = [
     { value: '', label: t('system.param.allTypes') },
@@ -113,10 +115,20 @@ export function SystemParamPage() {
         pendingStatusId,
         deletingId,
         onStatusChange: handleStatusChange,
+        onOpenDetail: handleOpenDetail,
         onEdit: handleEdit,
         onDelete: handleDelete,
       }),
-    [t, can, pendingStatusId, deletingId, handleStatusChange, handleEdit, handleDelete],
+    [
+      t,
+      can,
+      pendingStatusId,
+      deletingId,
+      handleStatusChange,
+      handleOpenDetail,
+      handleEdit,
+      handleDelete,
+    ],
   )
 
   return (
@@ -150,7 +162,7 @@ export function SystemParamPage() {
         <CreateButton
           permission="system:param:create"
           label={t('system.param.add')}
-          onClick={() => setFormDialog({ editing: null })}
+          onClick={() => setDialog({ type: 'form', param: null })}
         />
       }
       onReset={handleReset}
@@ -159,8 +171,11 @@ export function SystemParamPage() {
       getRowId={(row) => row.id}
       pagination={pagination}
     >
-      {formDialog && (
-        <ParamFormDialog editing={formDialog.editing} onClose={() => setFormDialog(null)} />
+      {dialog?.type === 'detail' && (
+        <ParamDetailDialog param={dialog.param} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === 'form' && (
+        <ParamFormDialog editing={dialog.param} onClose={() => setDialog(null)} />
       )}
     </ListPage>
   )

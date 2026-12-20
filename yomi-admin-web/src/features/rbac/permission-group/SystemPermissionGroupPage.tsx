@@ -8,6 +8,7 @@ import { ListPage } from '@/components/admin/list-page'
 import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { getPermissionGroupPage } from '@/features/rbac/permission-group/api'
 import { PermissionDialog } from '@/features/rbac/permission-group/PermissionDialog'
+import { PermissionGroupDetailDialog } from '@/features/rbac/permission-group/PermissionGroupDetailDialog'
 import { PermissionGroupFormDialog } from '@/features/rbac/permission-group/PermissionGroupFormDialog'
 import { createPermissionGroupColumns } from '@/features/rbac/permission-group/permissionGroupColumns'
 import { usePermissionGroupActions } from '@/features/rbac/permission-group/usePermissionGroupActions'
@@ -39,6 +40,7 @@ const GROUP_PARSERS: ListParamParsers<GroupListParams> = {
 }
 
 type GroupDialogState =
+  | { type: 'detail'; group: PermissionGroupItem }
   | { type: 'form'; group: PermissionGroupItem | null }
   | { type: 'permissions'; group: PermissionGroupItem }
   | null
@@ -88,6 +90,10 @@ export function SystemPermissionGroupPage() {
     updateParams({ keyword: '', status: '' }, { resetPage: true })
   }
 
+  const handleOpenDetail = useCallback(
+    (group: PermissionGroupItem) => setDialog({ type: 'detail', group }),
+    [],
+  )
   const handleEdit = useCallback(
     (group: PermissionGroupItem) => setDialog({ type: 'form', group }),
     [],
@@ -105,6 +111,7 @@ export function SystemPermissionGroupPage() {
         pendingStatusId,
         deletingId,
         onStatusChange: handleStatusChange,
+        onOpenDetail: handleOpenDetail,
         onEdit: handleEdit,
         onAssignPermissions: handleAssignPermissions,
         onDelete: handleDelete,
@@ -115,6 +122,7 @@ export function SystemPermissionGroupPage() {
       pendingStatusId,
       deletingId,
       handleStatusChange,
+      handleOpenDetail,
       handleEdit,
       handleAssignPermissions,
       handleDelete,
@@ -152,6 +160,9 @@ export function SystemPermissionGroupPage() {
       getRowId={(row) => row.id}
       pagination={pagination}
     >
+      {dialog?.type === 'detail' && (
+        <PermissionGroupDetailDialog group={dialog.group} onClose={() => setDialog(null)} />
+      )}
       {dialog?.type === 'form' && (
         <PermissionGroupFormDialog editing={dialog.group} onClose={() => setDialog(null)} />
       )}

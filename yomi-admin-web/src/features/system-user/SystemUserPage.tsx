@@ -9,6 +9,7 @@ import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { Select } from '@/components/ui/select'
 import { listAllRoles } from '@/features/rbac'
 import { getUserPage } from '@/features/system-user/api'
+import { UserDetailDialog } from '@/features/system-user/UserDetailDialog'
 import { UserFormDialog } from '@/features/system-user/UserFormDialog'
 import { UserResetPasswordDialog } from '@/features/system-user/UserResetPasswordDialog'
 import { UserRoleDialog } from '@/features/system-user/UserRoleDialog'
@@ -45,6 +46,7 @@ const USER_PARSERS: ListParamParsers<UserListParams> = {
 }
 
 type UserDialogState =
+  | { type: 'detail'; user: UserItem }
   | { type: 'form'; user: UserItem | null }
   | { type: 'roles'; user: UserItem }
   | { type: 'reset-password'; user: UserItem }
@@ -113,6 +115,7 @@ export function SystemUserPage() {
     updateParams({ roleId: value }, { resetPage: true })
   }
 
+  const handleOpenDetail = useCallback((user: UserItem) => setDialog({ type: 'detail', user }), [])
   const handleEdit = useCallback((user: UserItem) => setDialog({ type: 'form', user }), [])
   const handleAssignRoles = useCallback((user: UserItem) => setDialog({ type: 'roles', user }), [])
   const handleResetPassword = useCallback(
@@ -132,6 +135,7 @@ export function SystemUserPage() {
         pendingStatusId,
         deletingId,
         onToggleStatus: handleToggleStatus,
+        onOpenDetail: handleOpenDetail,
         onEdit: handleEdit,
         onAssignRoles: handleAssignRoles,
         onResetPassword: handleResetPassword,
@@ -144,6 +148,7 @@ export function SystemUserPage() {
       pendingStatusId,
       deletingId,
       handleToggleStatus,
+      handleOpenDetail,
       handleEdit,
       handleAssignRoles,
       handleResetPassword,
@@ -193,6 +198,9 @@ export function SystemUserPage() {
       getRowId={(row) => row.id}
       pagination={pagination}
     >
+      {dialog?.type === 'detail' && (
+        <UserDetailDialog user={dialog.user} onClose={() => setDialog(null)} />
+      )}
       {dialog?.type === 'form' && (
         <UserFormDialog editing={dialog.user} onClose={() => setDialog(null)} />
       )}

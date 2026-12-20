@@ -147,7 +147,7 @@ test.describe('system pages', () => {
     await confirmDialog(page, '确定')
     await expectToast(page, '保存成功')
     await expect(row).toContainText('E2E 用户已编辑')
-    await expect(row).toContainText('禁用')
+    await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
 
     // 分配角色
     await row.getByRole('button', { name: '分配角色' }).click()
@@ -187,7 +187,10 @@ test.describe('system pages', () => {
     await page.getByRole('combobox', { name: '账号状态' }).click()
     await page.getByRole('option', { name: '禁用' }).click()
     await expect(page.getByText(/共 4 条/)).toBeVisible()
-    await expect(page.locator('tbody tr').first()).toContainText('禁用')
+    await expect(page.locator('tbody tr').first().getByRole('switch')).toHaveAttribute(
+      'aria-checked',
+      'false',
+    )
 
     await page.getByRole('combobox', { name: '账号状态' }).click()
     await page.getByRole('option', { name: '全部状态' }).click()
@@ -202,12 +205,12 @@ test.describe('system pages', () => {
   test('toggles user status from the table', async ({ page }) => {
     await page.goto('/#/system/user')
     const row = page.locator('tbody tr').filter({ hasText: 'user007' })
-    await expect(row).toContainText('禁用')
+    await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
     await row.getByRole('switch').click()
     await expectConfirmTitle(page, '启用用户')
     await confirmDialog(page, '确定')
     await expectToast(page, '保存成功')
-    await expect(row).toContainText('正常')
+    await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
   })
 
   test('allows binding a disabled permission group', async ({ page }) => {
@@ -332,6 +335,60 @@ test.describe('system pages', () => {
     await expectConfirmTitle(page, '删除权限组')
     await confirmDialog(page, '删除')
     await expectToast(page, '删除成功')
+  })
+
+  test('opens detail dialogs from the five system pages', async ({ page }) => {
+    await page.goto('/#/system/user')
+    const userRow = page.locator('tbody tr').filter({ hasText: 'admin' }).first()
+    await expect(userRow).toBeVisible()
+    await userRow.getByRole('button', { name: '详情' }).click()
+    let dialog = page.getByRole('dialog', { name: '用户详情' })
+    await expect(dialog.getByRole('heading', { name: '用户详情' })).toBeVisible()
+    await expect(dialog).toContainText('超级管理员')
+    await expect(dialog).toContainText('user1@yomi.dev')
+    await dialog.getByRole('button', { name: '关闭' }).click()
+
+    await page.goto('/#/system/role')
+    const roleRow = page.locator('tbody tr').filter({ hasText: 'viewer' }).first()
+    await expect(roleRow).toBeVisible()
+    await roleRow.getByRole('button', { name: '详情' }).click()
+    dialog = page.getByRole('dialog', { name: '角色详情' })
+    await expect(dialog.getByRole('heading', { name: '角色详情' })).toBeVisible()
+    await expect(dialog).toContainText('只读角色')
+    await expect(dialog).toContainText('用户管理')
+    await expect(dialog).toContainText('系统用户')
+    await dialog.getByRole('button', { name: '关闭' }).click()
+
+    await page.goto('/#/system/permission-group')
+    const groupRow = page.locator('tbody tr').filter({ hasText: 'system_user' }).first()
+    await expect(groupRow).toBeVisible()
+    await groupRow.getByRole('button', { name: '详情' }).click()
+    dialog = page.getByRole('dialog', { name: '权限组详情' })
+    await expect(dialog.getByRole('heading', { name: '权限组详情' })).toBeVisible()
+    await expect(dialog).toContainText('用户管理')
+    await expect(dialog).toContainText('用户列表')
+    await dialog.getByRole('button', { name: '关闭' }).click()
+
+    await page.goto('/#/system/permission')
+    const permissionRow = page.locator('tbody tr').filter({ hasText: 'system:user:list' }).first()
+    await expect(permissionRow).toBeVisible()
+    await permissionRow.getByRole('button', { name: '详情' }).click()
+    dialog = page.getByRole('dialog', { name: '权限详情' })
+    await expect(dialog.getByRole('heading', { name: '权限详情' })).toBeVisible()
+    await expect(dialog).toContainText('用户列表')
+    await expect(dialog).toContainText('GET')
+    await expect(dialog).toContainText('/api/system/user')
+    await dialog.getByRole('button', { name: '关闭' }).click()
+
+    await page.goto('/#/system/param')
+    const paramRow = page.locator('tbody tr').filter({ hasText: 'order.auto_cancel_days' }).first()
+    await expect(paramRow).toBeVisible()
+    await paramRow.getByRole('button', { name: '详情' }).click()
+    dialog = page.getByRole('dialog', { name: '参数详情' })
+    await expect(dialog.getByRole('heading', { name: '参数详情' })).toBeVisible()
+    await expect(dialog).toContainText('订单自动取消天数')
+    await expect(dialog.getByText('7', { exact: true })).toBeVisible()
+    await dialog.getByRole('button', { name: '关闭' }).click()
   })
 
   test('filters audit logs and inspects http record details', async ({ page }) => {

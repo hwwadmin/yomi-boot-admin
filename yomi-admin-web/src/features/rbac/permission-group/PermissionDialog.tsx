@@ -63,7 +63,7 @@ export function PermissionDialog({ group, onClose }: PermissionDialogProps) {
     invalidateKeys: [
       queryKeys.permissionGroups.root,
       queryKeys.permissionGroups.detail(group.id),
-      queryKeys.roles.assignments,
+      queryKeys.roles.details,
       queryKeys.auth.profileRoot,
     ],
     onSuccess: onClose,
@@ -84,9 +84,7 @@ export function PermissionDialog({ group, onClose }: PermissionDialogProps) {
             checked={selectedIds.includes(item.id)}
             onCheckedChange={(checked) => togglePermission(item.id, checked)}
             label={item.name}
-            code={
-              item.type === 'MENU' ? item.uiPath : `${item.httpMethod} ${item.httpPath}`
-            }
+            code={item.type === 'MENU' ? item.uiPath : `${item.httpMethod} ${item.httpPath}`}
             tag={
               item.status === 'DISABLED' ? (
                 <Badge tone="neutral">

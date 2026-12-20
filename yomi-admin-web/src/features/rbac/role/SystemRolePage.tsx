@@ -10,6 +10,7 @@ import { ListPage } from '@/components/admin/list-page'
 import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { Button } from '@/components/ui/button'
 import { getRolePage } from '@/features/rbac/role/api'
+import { RoleDetailDialog } from '@/features/rbac/role/RoleDetailDialog'
 import { RoleFormDialog } from '@/features/rbac/role/RoleFormDialog'
 import { RoleGroupDialog } from '@/features/rbac/role/RoleGroupDialog'
 import { createRoleColumns } from '@/features/rbac/role/roleColumns'
@@ -42,6 +43,7 @@ const ROLE_PARSERS: ListParamParsers<RoleListParams> = {
 }
 
 type RoleDialogState =
+  | { type: 'detail'; role: RoleItem }
   | { type: 'form'; role: RoleItem | null }
   | { type: 'groups'; role: RoleItem }
   | null
@@ -97,6 +99,7 @@ export function SystemRolePage() {
     updateParams({ keyword: '', status: '' }, { resetPage: true })
   }
 
+  const handleOpenDetail = useCallback((role: RoleItem) => setDialog({ type: 'detail', role }), [])
   const handleEdit = useCallback((role: RoleItem) => setDialog({ type: 'form', role }), [])
   const handleAssignGroups = useCallback(
     (role: RoleItem) => setDialog({ type: 'groups', role }),
@@ -111,6 +114,7 @@ export function SystemRolePage() {
         pendingStatusId,
         deletingId,
         onStatusChange: handleStatusChange,
+        onOpenDetail: handleOpenDetail,
         onEdit: handleEdit,
         onAssignGroups: handleAssignGroups,
         onDelete: handleDelete,
@@ -121,6 +125,7 @@ export function SystemRolePage() {
       pendingStatusId,
       deletingId,
       handleStatusChange,
+      handleOpenDetail,
       handleEdit,
       handleAssignGroups,
       handleDelete,
@@ -170,6 +175,9 @@ export function SystemRolePage() {
       getRowId={(row) => row.id}
       pagination={pagination}
     >
+      {dialog?.type === 'detail' && (
+        <RoleDetailDialog role={dialog.role} onClose={() => setDialog(null)} />
+      )}
       {dialog?.type === 'form' && (
         <RoleFormDialog editing={dialog.role} onClose={() => setDialog(null)} />
       )}

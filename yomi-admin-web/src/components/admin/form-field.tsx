@@ -25,7 +25,7 @@ export function FormField({
   const fieldId = useId()
   const errorId = error ? `${fieldId}-error` : undefined
   const hintId = hint ? `${fieldId}-hint` : undefined
-  const labelClassName = 'text-sm font-medium text-fg'
+  const labelClassName = 'text-caption font-medium text-fg'
   const labelContent = (
     <>
       {label}

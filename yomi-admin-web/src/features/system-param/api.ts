@@ -18,6 +18,16 @@ export function getParamPage(params: ParamQuery, signal?: AbortSignal) {
   })
 }
 
+/** 查询系统参数详情 */
+export function getParamDetail(id: string, signal?: AbortSignal) {
+  return request<ParamItem>({
+    url: '/system/param/detail',
+    method: 'GET',
+    params: { id },
+    signal,
+  })
+}
+
 /** 创建系统参数 */
 export function createParam(data: CreateParamPayload, idempotencyKey: string) {
   return request<ParamItem>({

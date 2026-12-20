@@ -1,12 +1,11 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { TFunction } from 'i18next'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Eye, Pencil, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
 import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
 import { Badge } from '@/components/ui/badge'
 import { PARAM_VALUE_TYPE_KEYS } from '@/features/system-param/constants'
-import { formatDateTime } from '@/lib/datetime'
 import type { ParamItem, Status } from '@/api/types'
 
 export interface ParamColumnsOptions {
@@ -15,6 +14,7 @@ export interface ParamColumnsOptions {
   pendingStatusId: string | null
   deletingId: string | null
   onStatusChange: (param: ParamItem, status: Status) => void
+  onOpenDetail: (param: ParamItem) => void
   onEdit: (param: ParamItem) => void
   onDelete: (param: ParamItem) => void
 }
@@ -25,6 +25,7 @@ export function createParamColumns({
   pendingStatusId,
   deletingId,
   onStatusChange,
+  onOpenDetail,
   onEdit,
   onDelete,
 }: ParamColumnsOptions): ColumnDef<ParamItem>[] {
@@ -96,21 +97,22 @@ export function createParamColumns({
       ),
     },
     {
-      id: 'updateTime',
-      header: t('common.field.updatedAt'),
-      meta: { width: 180, cellClassName: 'text-xs whitespace-nowrap text-fg-muted tabular-nums' },
-      cell: ({ row }) => formatDateTime(row.original.updateTime),
-    },
-    {
       id: 'actions',
       header: t('common.field.actions'),
-      meta: { width: 108, cellClassName: 'whitespace-nowrap' },
+      meta: { width: 148, cellClassName: 'whitespace-nowrap' },
       cell: ({ row }) => {
         const param = row.original
         const deleting = deletingId === param.id
         return (
           <RowActions
             actions={[
+              {
+                key: 'detail',
+                label: t('common.action.detail'),
+                icon: <Eye className="size-4" aria-hidden="true" />,
+                permission: 'system:param:detail',
+                onClick: () => onOpenDetail(param),
+              },
               {
                 key: 'edit',
                 label: t('common.action.edit'),

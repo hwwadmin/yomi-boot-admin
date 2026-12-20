@@ -6,6 +6,14 @@
     "name": "角色名称",
     "code": "角色编码"
   },
+  "detail": {
+    "title": "角色详情",
+    "groups": "已绑权限组（{{count}} 项）",
+    "permissions": "聚合权限（{{count}} 项）",
+    "noGroups": "该角色尚未绑定任何权限组",
+    "noPermissions": "暂无聚合权限",
+    "builtinHint": "内置角色默认拥有全部权限"
+  },
   "actions": {
     "edit": "编辑",
     "delete": "删除",

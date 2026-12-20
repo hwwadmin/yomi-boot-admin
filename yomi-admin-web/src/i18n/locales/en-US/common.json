@@ -2,6 +2,7 @@
   "action": {
     "reset": "Reset",
     "edit": "Edit",
+    "detail": "Details",
     "delete": "Delete",
     "save": "Save",
     "cancel": "Cancel",

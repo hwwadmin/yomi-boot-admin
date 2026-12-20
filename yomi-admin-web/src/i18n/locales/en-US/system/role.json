@@ -6,6 +6,14 @@
     "name": "Role name",
     "code": "Role code"
   },
+  "detail": {
+    "title": "Role details",
+    "groups": "Permission groups ({{count}})",
+    "permissions": "Aggregated permissions ({{count}})",
+    "noGroups": "This role has no permission groups",
+    "noPermissions": "No aggregated permissions",
+    "builtinHint": "Built-in roles have all permissions by default"
+  },
   "actions": {
     "edit": "Edit",
     "delete": "Delete",

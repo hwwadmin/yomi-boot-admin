@@ -15,8 +15,8 @@ export const queryKeys = {
     root: ['roles'] as const,
     list: (params: unknown) => ['roles', params] as const,
     options: ['roles', 'user-filter'] as const,
-    assignments: ['role-assignment'] as const,
-    assignment: (roleId: string) => ['role-assignment', roleId] as const,
+    details: ['roles', 'detail'] as const,
+    detail: (roleId: string) => ['roles', 'detail', roleId] as const,
   },
   permissions: {
     root: ['permissions'] as const,
@@ -32,6 +32,7 @@ export const queryKeys = {
   params: {
     root: ['params'] as const,
     list: (params: unknown) => ['params', params] as const,
+    detail: (id: string) => ['params', 'detail', id] as const,
   },
   auditLogs: {
     list: (params: unknown) => ['audit-logs', params] as const,

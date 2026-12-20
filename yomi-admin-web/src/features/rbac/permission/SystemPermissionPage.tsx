@@ -8,6 +8,7 @@ import { ListPage } from '@/components/admin/list-page'
 import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { getPermissionPage } from '@/features/rbac/permission/api'
+import { PermissionDetailDialog } from '@/features/rbac/permission/PermissionDetailDialog'
 import { PermissionFormDialog } from '@/features/rbac/permission/PermissionFormDialog'
 import { createPermissionColumns } from '@/features/rbac/permission/permissionColumns'
 import { usePermissionActions } from '@/features/rbac/permission/usePermissionActions'
@@ -15,11 +16,7 @@ import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
 import { useListPagination } from '@/hooks/useListPagination'
 import { usePermissions } from '@/app/permissions'
-import {
-  createEnumParamParser,
-  parsePageSizeParam,
-  parseStatusParam,
-} from '@/lib/listParsers'
+import { createEnumParamParser, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionItem, PermissionType, Status } from '@/api/types'
 
@@ -47,7 +44,10 @@ const PERMISSION_PARSERS: ListParamParsers<PermissionListParams> = {
   status: parseStatusParam,
 }
 
-type PermissionDialogState = { editing: PermissionItem | null } | null
+type PermissionDialogState =
+  | { type: 'form'; permission: PermissionItem | null }
+  | { type: 'detail'; permission: PermissionItem }
+  | null
 
 export function SystemPermissionPage() {
   const { t } = useTranslation()
@@ -56,7 +56,7 @@ export function SystemPermissionPage() {
     DEFAULT_PARAMS,
     PERMISSION_PARSERS,
   )
-  const [formDialog, setFormDialog] = useState<PermissionDialogState>(null)
+  const [dialog, setDialog] = useState<PermissionDialogState>(null)
 
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
@@ -97,8 +97,12 @@ export function SystemPermissionPage() {
     updateParams({ keyword: '', type: '', status: '' }, { resetPage: true })
   }
 
+  const handleOpenDetail = useCallback(
+    (permission: PermissionItem) => setDialog({ type: 'detail', permission }),
+    [],
+  )
   const handleEdit = useCallback(
-    (permission: PermissionItem) => setFormDialog({ editing: permission }),
+    (permission: PermissionItem) => setDialog({ type: 'form', permission }),
     [],
   )
 
@@ -116,10 +120,20 @@ export function SystemPermissionPage() {
         pendingStatusId,
         deletingId,
         onStatusChange: handleStatusChange,
+        onOpenDetail: handleOpenDetail,
         onEdit: handleEdit,
         onDelete: handleDelete,
       }),
-    [t, can, pendingStatusId, deletingId, handleStatusChange, handleEdit, handleDelete],
+    [
+      t,
+      can,
+      pendingStatusId,
+      deletingId,
+      handleStatusChange,
+      handleOpenDetail,
+      handleEdit,
+      handleDelete,
+    ],
   )
 
   return (
@@ -153,7 +167,7 @@ export function SystemPermissionPage() {
         <CreateButton
           permission="system:permission:create"
           label={t('system.permission.add')}
-          onClick={() => setFormDialog({ editing: null })}
+          onClick={() => setDialog({ type: 'form', permission: null })}
         />
       }
       onReset={handleReset}
@@ -162,8 +176,11 @@ export function SystemPermissionPage() {
       getRowId={(row) => row.id}
       pagination={pagination}
     >
-      {formDialog && (
-        <PermissionFormDialog editing={formDialog.editing} onClose={() => setFormDialog(null)} />
+      {dialog?.type === 'detail' && (
+        <PermissionDetailDialog permission={dialog.permission} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === 'form' && (
+        <PermissionFormDialog editing={dialog.permission} onClose={() => setDialog(null)} />
       )}
     </ListPage>
   )

@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { TFunction } from 'i18next'
-import { KeyRound, MonitorSmartphone, Pencil, ShieldCheck, Trash2 } from 'lucide-react'
+import { Eye, KeyRound, MonitorSmartphone, Pencil, ShieldCheck, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
 import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
@@ -45,6 +45,7 @@ export interface UserColumnsOptions {
   pendingStatusId: string | null
   deletingId: string | null
   onToggleStatus: (user: UserItem, checked: boolean) => void
+  onOpenDetail: (user: UserItem) => void
   onEdit: (user: UserItem) => void
   onAssignRoles: (user: UserItem) => void
   onResetPassword: (user: UserItem) => void
@@ -58,6 +59,7 @@ export function createUserColumns({
   pendingStatusId,
   deletingId,
   onToggleStatus,
+  onOpenDetail,
   onEdit,
   onAssignRoles,
   onResetPassword,
@@ -141,7 +143,6 @@ export function createUserColumns({
             disabledLabel={t('system.user.status.disabled')}
             readOnlyTone="danger"
             ariaLabel={t('system.user.columns.status')}
-            showLabel
           />
         )
       },
@@ -158,13 +159,19 @@ export function createUserColumns({
     {
       id: 'actions',
       header: t('common.field.actions'),
-      meta: { width: 220, cellClassName: 'whitespace-nowrap' },
+      meta: { width: 248, cellClassName: 'whitespace-nowrap' },
       cell: ({ row }) => {
         const user = row.original
         const deleting = deletingId === user.id
         return (
           <RowActions
             actions={[
+              {
+                key: 'detail',
+                label: t('common.action.detail'),
+                icon: <Eye className="size-4" aria-hidden="true" />,
+                onClick: () => onOpenDetail(user),
+              },
               {
                 key: 'edit',
                 label: t('system.user.actions.edit'),

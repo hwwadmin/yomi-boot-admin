@@ -13,6 +13,9 @@
     "normal": "正常",
     "disabled": "禁用"
   },
+  "detail": {
+    "title": "用户详情"
+  },
   "actions": {
     "edit": "编辑",
     "assignRoles": "分配角色",

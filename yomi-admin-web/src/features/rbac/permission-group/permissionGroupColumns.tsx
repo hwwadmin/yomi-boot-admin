@@ -1,10 +1,9 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { TFunction } from 'i18next'
-import { KeyRound, Pencil, Trash2 } from 'lucide-react'
+import { Eye, KeyRound, Pencil, Trash2 } from 'lucide-react'
 
 import { RowActions } from '@/components/admin/row-actions'
 import { StatusSwitchCell } from '@/components/admin/status-switch-cell'
-import { formatDateTime } from '@/lib/datetime'
 import type { PermissionGroupItem, Status } from '@/api/types'
 
 export interface PermissionGroupColumnsOptions {
@@ -13,6 +12,7 @@ export interface PermissionGroupColumnsOptions {
   pendingStatusId: string | null
   deletingId: string | null
   onStatusChange: (group: PermissionGroupItem, status: Status) => void
+  onOpenDetail: (group: PermissionGroupItem) => void
   onEdit: (group: PermissionGroupItem) => void
   onAssignPermissions: (group: PermissionGroupItem) => void
   onDelete: (group: PermissionGroupItem) => void
@@ -24,6 +24,7 @@ export function createPermissionGroupColumns({
   pendingStatusId,
   deletingId,
   onStatusChange,
+  onOpenDetail,
   onEdit,
   onAssignPermissions,
   onDelete,
@@ -76,21 +77,22 @@ export function createPermissionGroupColumns({
       ),
     },
     {
-      id: 'createTime',
-      header: t('common.field.createdAt'),
-      meta: { width: 180, cellClassName: 'text-xs whitespace-nowrap text-fg-muted tabular-nums' },
-      cell: ({ row }) => formatDateTime(row.original.createTime),
-    },
-    {
       id: 'actions',
       header: t('common.field.actions'),
-      meta: { width: 140, cellClassName: 'whitespace-nowrap' },
+      meta: { width: 180, cellClassName: 'whitespace-nowrap' },
       cell: ({ row }) => {
         const group = row.original
         const deleting = deletingId === group.id
         return (
           <RowActions
             actions={[
+              {
+                key: 'detail',
+                label: t('common.action.detail'),
+                icon: <Eye className="size-4" aria-hidden="true" />,
+                permission: 'system:permission-group:detail',
+                onClick: () => onOpenDetail(group),
+              },
               {
                 key: 'edit',
                 label: t('system.permissionGroup.actions.edit'),
