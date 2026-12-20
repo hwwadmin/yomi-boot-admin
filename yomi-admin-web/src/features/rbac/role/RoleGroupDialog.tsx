@@ -1,18 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { CheckboxList, CheckboxListItem } from '@/components/admin/checkbox-list'
+import { DialogActions } from '@/components/admin/dialog-actions'
+import { DialogBodySkeleton } from '@/components/admin/dialog-body-skeleton'
+import { EntitySummary } from '@/components/admin/entity-summary'
+import { QueryErrorState } from '@/components/admin/query-error-state'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
-import { QueryErrorState } from '@/components/admin/query-error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getRoleDetail, bindRoleGroups } from '@/features/rbac/role/api'
 import { permissionGroupsAllQueryOptions } from '@/features/rbac/permission-group/queries'
 import { permissionsAllQueryOptions } from '@/features/rbac/permission/queries'
 import { useApiMutation } from '@/hooks/useApiMutation'
+import { useSelectionState } from '@/hooks/useSelectionState'
 import { queryKeys } from '@/lib/queryKeys'
 import type { RoleItem } from '@/api/types'
 
@@ -23,7 +25,6 @@ export interface RoleGroupDialogProps {
 
 export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
   const { t } = useTranslation()
-  const [selection, setSelection] = useState<{ roleId: string; ids: string[] } | null>(null)
 
   const detailQuery = useQuery({
     queryKey: queryKeys.roles.assignment(role.id),
@@ -39,7 +40,10 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
   const groups = groupsQuery.data ?? []
   const permissions = permissionsQuery.data ?? []
   const detailGroupIds = detail?.groupIds ?? []
-  const selectedGroupIds = selection?.roleId === role.id ? selection.ids : detailGroupIds
+  const { selectedIds: selectedGroupIds, toggle: toggleGroup } = useSelectionState(
+    role.id,
+    detailGroupIds,
+  )
   const permissionIds = detail?.permissionIds ?? []
   const effectiveIds = detail?.effectivePermissionIds ?? []
   const aggregatedPermissions = permissions.filter((item) => permissionIds.includes(item.id))
@@ -58,16 +62,6 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
     onSuccess: onClose,
   })
 
-  function toggleGroup(id: string, checked: boolean) {
-    const base = selection?.roleId === role.id ? selection.ids : detailGroupIds
-    const ids = checked
-      ? base.includes(id)
-        ? base
-        : [...base, id]
-      : base.filter((item) => item !== id)
-    setSelection({ roleId: role.id, ids })
-  }
-
   return (
     <Dialog
       open
@@ -77,32 +71,27 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
       title={t('system.role.groupDialog.title')}
       size="2xl"
       footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            disabled={
-              !detailQuery.isSuccess || !groupsQuery.isSuccess || !permissionsQuery.isSuccess
-            }
-            loading={saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-          >
-            {t('common.action.save')}
-          </Button>
-        </>
+        <DialogActions
+          onCancel={onClose}
+          onConfirm={() => saveMutation.mutate()}
+          loading={saveMutation.isPending}
+          disabled={
+            !detailQuery.isSuccess || !groupsQuery.isSuccess || !permissionsQuery.isSuccess
+          }
+          confirmText={t('common.action.save')}
+        />
       }
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
-        <span className="text-fg-muted">{t('system.role.groupDialog.roleLabel')}</span>
-        <span className="truncate font-medium text-fg">{role.name}</span>
-        <span className="truncate font-mono text-xs text-fg-subtle">{role.code}</span>
-      </div>
+      <EntitySummary
+        label={t('system.role.groupDialog.roleLabel')}
+        name={role.name}
+        code={role.code}
+      />
 
       {hasError ? (
         <QueryErrorState
-          className="mt-4 border-0 bg-transparent px-0 py-8 shadow-none"
+          embedded
+          className="mt-4"
           onRetry={() => {
             void detailQuery.refetch()
             void groupsQuery.refetch()
@@ -112,9 +101,7 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
         />
       ) : loading ? (
         <div className="mt-4 flex flex-col gap-2">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-8 w-full" />
-          ))}
+          <DialogBodySkeleton rows={4} />
           <Skeleton className="mt-4 h-4 w-40" />
           <div className="flex flex-wrap gap-2">
             <Skeleton className="h-6 w-24" />
@@ -127,24 +114,22 @@ export function RoleGroupDialog({ role, onClose }: RoleGroupDialogProps) {
           {groups.length === 0 ? (
             <EmptyState title={t('system.role.groupDialog.empty')} className="py-8" />
           ) : (
-            <div className="mt-4 flex max-h-80 flex-col gap-0.5 overflow-y-auto rounded-lg border border-border p-1.5">
+            <CheckboxList className="mt-4 max-h-80">
               {groups.map((group) => (
-                <Checkbox
+                <CheckboxListItem
                   key={group.id}
-                  className="w-full rounded-md px-2 py-2 hover:bg-surface-muted"
                   checked={selectedGroupIds.includes(group.id)}
                   onCheckedChange={(checked) => toggleGroup(group.id, checked)}
-                >
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="text-sm text-fg">{group.name}</span>
-                    <span className="font-mono text-xs text-fg-subtle">{group.code}</span>
-                    {group.status === 'DISABLED' && (
+                  label={group.name}
+                  code={group.code}
+                  tag={
+                    group.status === 'DISABLED' ? (
                       <Badge tone="neutral">{t('system.role.groupDialog.disabledTag')}</Badge>
-                    )}
-                  </span>
-                </Checkbox>
+                    ) : null
+                  }
+                />
               ))}
-            </div>
+            </CheckboxList>
           )}
           <p className="mt-2 text-xs leading-5 text-fg-subtle">
             {t('system.role.groupDialog.hint')}

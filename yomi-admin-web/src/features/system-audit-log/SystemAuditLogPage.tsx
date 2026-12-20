@@ -1,20 +1,17 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DataTable } from '@/components/admin/data-table'
-import { QueryErrorState } from '@/components/admin/query-error-state'
-import { ListToolbar } from '@/components/admin/list-toolbar'
+import { FilterSearchInput } from '@/components/admin/filter-search-input'
+import { ListPage } from '@/components/admin/list-page'
 import { DateTimeRangePicker } from '@/components/ui/date-range-picker'
-import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { getAuditLogPage } from '@/features/system-audit-log/api'
 import { createAuditLogColumns } from '@/features/system-audit-log/auditLogColumns'
 import { EVENT_CODES, eventLabel } from '@/features/system-audit-log/auditLogMeta'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { usePageBounds } from '@/hooks/usePageBounds'
+import { useListPagination } from '@/hooks/useListPagination'
 import { todayRange } from '@/lib/datetime'
 import { queryKeys } from '@/lib/queryKeys'
 import { createEnumParamParser, parsePageSizeParam } from '@/lib/listParsers'
@@ -92,9 +89,12 @@ export function SystemAuditLogPage() {
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
-  usePageBounds(params.page, query.isSuccess ? total : undefined, params.pageSize, (page) =>
-    updateParams({ page }),
-  )
+  const pagination = useListPagination({
+    params,
+    updateParams,
+    total,
+    ready: query.isSuccess,
+  })
 
   function handleReset() {
     keywordFilter.setValue('')
@@ -132,85 +132,63 @@ export function SystemAuditLogPage() {
   const columns = useMemo(() => createAuditLogColumns({ t }), [t])
 
   return (
-    <div>
-      <ListToolbar onReset={handleReset}>
-        <Input
-          className="w-60"
-          clearable
-          leadingIcon={<Search className="size-4" aria-hidden="true" />}
-          placeholder={t('system.auditLog.searchPlaceholder')}
-          value={keywordFilter.value}
-          onChange={(event) => keywordFilter.setValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') keywordFilter.submit()
-          }}
-          onClear={keywordFilter.clear}
-        />
-        <Input
-          className="w-44"
-          clearable
-          placeholder={t('system.auditLog.auditIdPlaceholder')}
-          value={auditIdFilter.value}
-          onChange={(event) => auditIdFilter.setValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') auditIdFilter.submit()
-          }}
-          onClear={auditIdFilter.clear}
-        />
-        <Select
-          aria-label={t('system.auditLog.columns.event')}
-          className="w-36"
-          value={params.eventCode}
-          onValueChange={(value) => updateParams({ eventCode: value }, { resetPage: true })}
-          options={eventOptions}
-        />
-        <Select
-          aria-label={t('system.auditLog.columns.phase')}
-          className="w-32"
-          value={params.phase}
-          onValueChange={(value) =>
-            updateParams({ phase: parseAuditPhase(value) ?? '' }, { resetPage: true })
-          }
-          options={phaseOptions}
-        />
-        <Select
-          aria-label={t('system.auditLog.columns.result')}
-          className="w-36"
-          value={params.result}
-          onValueChange={(value) =>
-            updateParams({ result: parseAuditResult(value) ?? '' }, { resetPage: true })
-          }
-          options={resultOptions}
-        />
-        <DateTimeRangePicker
-          value={timeRange}
-          disabled={auditIdSearching}
-          onChange={(range) =>
-            updateParams(
-              { startTime: range[0].getTime(), endTime: range[1].getTime() },
-              { resetPage: true },
-            )
-          }
-        />
-      </ListToolbar>
-
-      {query.isError ? (
-        <QueryErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={items}
-          loading={query.isFetching}
-          getRowId={(row) => row.id}
-          pagination={{
-            total,
-            page: params.page,
-            pageSize: params.pageSize,
-            onPageChange: (page) => updateParams({ page }),
-            onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
-          }}
-        />
-      )}
-    </div>
+    <ListPage
+      query={query}
+      filters={
+        <>
+          <FilterSearchInput
+            className="w-60"
+            filter={keywordFilter}
+            placeholder={t('system.auditLog.searchPlaceholder')}
+          />
+          <FilterSearchInput
+            className="w-44"
+            filter={auditIdFilter}
+            placeholder={t('system.auditLog.auditIdPlaceholder')}
+            showIcon={false}
+          />
+          <Select
+            aria-label={t('system.auditLog.columns.event')}
+            className="w-36"
+            value={params.eventCode}
+            onValueChange={(value) => updateParams({ eventCode: value }, { resetPage: true })}
+            options={eventOptions}
+          />
+          <Select
+            aria-label={t('system.auditLog.columns.phase')}
+            className="w-32"
+            value={params.phase}
+            onValueChange={(value) =>
+              updateParams({ phase: parseAuditPhase(value) ?? '' }, { resetPage: true })
+            }
+            options={phaseOptions}
+          />
+          <Select
+            aria-label={t('system.auditLog.columns.result')}
+            className="w-36"
+            value={params.result}
+            onValueChange={(value) =>
+              updateParams({ result: parseAuditResult(value) ?? '' }, { resetPage: true })
+            }
+            options={resultOptions}
+          />
+          <DateTimeRangePicker
+            value={timeRange}
+            disabled={auditIdSearching}
+            onChange={(range) =>
+              updateParams(
+                { startTime: range[0].getTime(), endTime: range[1].getTime() },
+                { resetPage: true },
+              )
+            }
+          />
+        </>
+      }
+      onReset={handleReset}
+      columns={columns}
+      data={items}
+      getRowId={(row) => row.id}
+      pagination={pagination}
+    />
   )
 }

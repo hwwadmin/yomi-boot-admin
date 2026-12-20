@@ -1,14 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Can } from '@/components/admin/can'
-import { DataTable } from '@/components/admin/data-table'
-import { QueryErrorState } from '@/components/admin/query-error-state'
-import { ListToolbar } from '@/components/admin/list-toolbar'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { CreateButton } from '@/components/admin/create-button'
+import { FilterSearchInput } from '@/components/admin/filter-search-input'
+import { ListPage } from '@/components/admin/list-page'
+import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { Select } from '@/components/ui/select'
 import { listAllRoles } from '@/features/rbac'
 import { getUserPage } from '@/features/system-user/api'
@@ -20,9 +17,9 @@ import { createUserColumns } from '@/features/system-user/userColumns'
 import { useUserActions } from '@/features/system-user/useUserActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { usePageBounds } from '@/hooks/usePageBounds'
+import { useListPagination } from '@/hooks/useListPagination'
 import { usePermissions } from '@/app/permissions'
-import { normalizeStatus, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
+import { parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
 import type { Status, UserItem } from '@/api/types'
 
@@ -89,9 +86,12 @@ export function SystemUserPage() {
 
   const items = usersQuery.data?.items ?? []
   const total = usersQuery.data?.total ?? 0
-  usePageBounds(params.page, usersQuery.isSuccess ? total : undefined, params.pageSize, (page) =>
-    updateParams({ page }),
-  )
+  const pagination = useListPagination({
+    params,
+    updateParams,
+    total,
+    ready: usersQuery.isSuccess,
+  })
 
   const { pendingStatusId, deletingId, handleToggleStatus, handleDelete } = useUserActions({
     items,
@@ -103,11 +103,6 @@ export function SystemUserPage() {
     { value: '', label: t('system.user.filters.allRoles') },
     ...(rolesQuery.data ?? []).map((role) => ({ value: role.id, label: role.name })),
   ]
-  const statusOptions = [
-    { value: '', label: t('system.user.filters.allStatus') },
-    { value: 'ENABLED', label: t('system.user.status.normal') },
-    { value: 'DISABLED', label: t('system.user.status.disabled') },
-  ]
 
   function resetFilters() {
     keywordFilter.setValue('')
@@ -116,10 +111,6 @@ export function SystemUserPage() {
 
   function handleRoleChange(value: string) {
     updateParams({ roleId: value }, { resetPage: true })
-  }
-
-  function handleStatusFilterChange(value: string) {
-    updateParams({ status: normalizeStatus(value) }, { resetPage: true })
   }
 
   const handleEdit = useCallback((user: UserItem) => setDialog({ type: 'form', user }), [])
@@ -162,70 +153,46 @@ export function SystemUserPage() {
   )
 
   return (
-    <div>
-      <ListToolbar
-        onReset={resetFilters}
-        actions={
-          <>
-            <Can permission="system:user:create">
-              <Button variant="primary" onClick={() => setDialog({ type: 'form', user: null })}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t('system.user.add')}
-              </Button>
-            </Can>
-          </>
-        }
-      >
-        <Input
-          aria-label={t('system.user.filters.keyword')}
-          className="w-72"
-          clearable
-          leadingIcon={<Search className="size-4" aria-hidden="true" />}
-          placeholder={t('system.user.searchPlaceholder')}
-          value={keywordFilter.value}
-          onChange={(event) => keywordFilter.setValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') keywordFilter.submit()
-          }}
-          onClear={keywordFilter.clear}
+    <ListPage
+      query={usersQuery}
+      filters={
+        <>
+          <FilterSearchInput
+            ariaLabel={t('system.user.filters.keyword')}
+            className="w-72"
+            filter={keywordFilter}
+            placeholder={t('system.user.searchPlaceholder')}
+          />
+          <Select
+            aria-label={t('system.user.filters.role')}
+            value={params.roleId}
+            onValueChange={handleRoleChange}
+            options={roleOptions}
+            className="w-48"
+          />
+          <StatusFilterSelect
+            ariaLabel={t('system.user.filters.status')}
+            value={params.status}
+            onChange={(status) => updateParams({ status }, { resetPage: true })}
+            allLabel={t('system.user.filters.allStatus')}
+            enabledLabel={t('system.user.status.normal')}
+            disabledLabel={t('system.user.status.disabled')}
+          />
+        </>
+      }
+      actions={
+        <CreateButton
+          permission="system:user:create"
+          label={t('system.user.add')}
+          onClick={() => setDialog({ type: 'form', user: null })}
         />
-        <Select
-          aria-label={t('system.user.filters.role')}
-          value={params.roleId}
-          onValueChange={handleRoleChange}
-          options={roleOptions}
-          className="w-48"
-        />
-        <Select
-          aria-label={t('system.user.filters.status')}
-          value={params.status}
-          onValueChange={handleStatusFilterChange}
-          options={statusOptions}
-          className="w-40"
-        />
-      </ListToolbar>
-
-      {usersQuery.isError ? (
-        <QueryErrorState
-          onRetry={() => void usersQuery.refetch()}
-          retrying={usersQuery.isFetching}
-        />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={items}
-          loading={usersQuery.isFetching}
-          getRowId={(row) => row.id}
-          pagination={{
-            total,
-            page: params.page,
-            pageSize: params.pageSize,
-            onPageChange: (page) => updateParams({ page }),
-            onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
-          }}
-        />
-      )}
-
+      }
+      onReset={resetFilters}
+      columns={columns}
+      data={items}
+      getRowId={(row) => row.id}
+      pagination={pagination}
+    >
       {dialog?.type === 'form' && (
         <UserFormDialog editing={dialog.user} onClose={() => setDialog(null)} />
       )}
@@ -238,6 +205,6 @@ export function SystemUserPage() {
       {dialog?.type === 'sessions' && (
         <UserSessionDialog user={dialog.user} onClose={() => setDialog(null)} />
       )}
-    </div>
+    </ListPage>
   )
 }

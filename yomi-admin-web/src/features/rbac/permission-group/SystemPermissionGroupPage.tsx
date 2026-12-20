@@ -1,15 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DataTable } from '@/components/admin/data-table'
-import { QueryErrorState } from '@/components/admin/query-error-state'
-import { ListToolbar } from '@/components/admin/list-toolbar'
-import { Can } from '@/components/admin/can'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select, type SelectOption } from '@/components/ui/select'
+import { CreateButton } from '@/components/admin/create-button'
+import { FilterSearchInput } from '@/components/admin/filter-search-input'
+import { ListPage } from '@/components/admin/list-page'
+import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { getPermissionGroupPage } from '@/features/rbac/permission-group/api'
 import { PermissionDialog } from '@/features/rbac/permission-group/PermissionDialog'
 import { PermissionGroupFormDialog } from '@/features/rbac/permission-group/PermissionGroupFormDialog'
@@ -17,9 +13,9 @@ import { createPermissionGroupColumns } from '@/features/rbac/permission-group/p
 import { usePermissionGroupActions } from '@/features/rbac/permission-group/usePermissionGroupActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { usePageBounds } from '@/hooks/usePageBounds'
+import { useListPagination } from '@/hooks/useListPagination'
 import { usePermissions } from '@/app/permissions'
-import { normalizeStatus, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
+import { parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionGroupItem, Status } from '@/api/types'
 
@@ -73,9 +69,12 @@ export function SystemPermissionGroupPage() {
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
-  usePageBounds(params.page, query.isSuccess ? total : undefined, params.pageSize, (page) =>
-    updateParams({ page }),
-  )
+  const pagination = useListPagination({
+    params,
+    updateParams,
+    total,
+    ready: query.isSuccess,
+  })
 
   const { pendingStatusId, deletingId, handleStatusChange, handleDelete } =
     usePermissionGroupActions({
@@ -97,12 +96,6 @@ export function SystemPermissionGroupPage() {
     (group: PermissionGroupItem) => setDialog({ type: 'permissions', group }),
     [],
   )
-
-  const statusOptions: SelectOption[] = [
-    { value: '', label: t('system.permissionGroup.allStatus') },
-    { value: 'ENABLED', label: t('common.status.enabled') },
-    { value: 'DISABLED', label: t('common.status.disabled') },
-  ]
 
   const columns = useMemo(
     () =>
@@ -129,67 +122,42 @@ export function SystemPermissionGroupPage() {
   )
 
   return (
-    <div>
-      <ListToolbar
-        onReset={handleReset}
-        actions={
-          <>
-            <Can permission="system:permission-group:create">
-              <Button variant="primary" onClick={() => setDialog({ type: 'form', group: null })}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t('system.permissionGroup.add')}
-              </Button>
-            </Can>
-          </>
-        }
-      >
-        <Input
-          className="w-72"
-          clearable
-          leadingIcon={<Search className="size-4" aria-hidden="true" />}
-          placeholder={t('system.permissionGroup.searchPlaceholder')}
-          value={keywordFilter.value}
-          onChange={(event) => keywordFilter.setValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') keywordFilter.submit()
-          }}
-          onClear={keywordFilter.clear}
+    <ListPage
+      query={query}
+      filters={
+        <>
+          <FilterSearchInput
+            className="w-72"
+            filter={keywordFilter}
+            placeholder={t('system.permissionGroup.searchPlaceholder')}
+          />
+          <StatusFilterSelect
+            ariaLabel={t('common.field.status')}
+            value={params.status}
+            onChange={(status) => updateParams({ status }, { resetPage: true })}
+            allLabel={t('system.permissionGroup.allStatus')}
+          />
+        </>
+      }
+      actions={
+        <CreateButton
+          permission="system:permission-group:create"
+          label={t('system.permissionGroup.add')}
+          onClick={() => setDialog({ type: 'form', group: null })}
         />
-        <Select
-          aria-label={t('common.field.status')}
-          className="w-40"
-          value={params.status}
-          onValueChange={(value) =>
-            updateParams({ status: normalizeStatus(value) }, { resetPage: true })
-          }
-          options={statusOptions}
-        />
-      </ListToolbar>
-
-      {query.isError ? (
-        <QueryErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={items}
-          loading={query.isFetching}
-          getRowId={(row) => row.id}
-          pagination={{
-            total,
-            page: params.page,
-            pageSize: params.pageSize,
-            onPageChange: (page) => updateParams({ page }),
-            onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
-          }}
-        />
-      )}
-
+      }
+      onReset={handleReset}
+      columns={columns}
+      data={items}
+      getRowId={(row) => row.id}
+      pagination={pagination}
+    >
       {dialog?.type === 'form' && (
         <PermissionGroupFormDialog editing={dialog.group} onClose={() => setDialog(null)} />
       )}
       {dialog?.type === 'permissions' && (
         <PermissionDialog group={dialog.group} onClose={() => setDialog(null)} />
       )}
-    </div>
+    </ListPage>
   )
 }

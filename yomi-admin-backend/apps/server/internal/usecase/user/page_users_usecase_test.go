@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"yomi-admin-backend/domains/user/service_contract"
 
 	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
@@ -12,7 +13,6 @@ import (
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 	useroutput "yomi-admin-backend/domains/user/pkg/shared/output"
-	"yomi-admin-backend/domains/user/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )

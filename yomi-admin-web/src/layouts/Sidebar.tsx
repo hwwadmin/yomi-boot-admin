@@ -157,7 +157,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
               const open = openSections[section.key] ?? section.key === activeSection
               const panelId = `${idPrefix}-${section.key}`
               return (
-                <div key={section.key} className="sidebar-group flex flex-col gap-0.5">
+                <div key={section.key} className="sidebar-group flex flex-col">
                   <button
                     type="button"
                     aria-expanded={open}
@@ -172,8 +172,17 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
                     <span className="truncate">{t(`layout.sidebar.sections.${section.key}`)}</span>
                     <ChevronDown className="sidebar-group-chevron" aria-hidden="true" />
                   </button>
-                  <div id={panelId} hidden={!open} className={open ? 'sidebar-tree' : undefined}>
-                    {section.items.map((node) => renderItem(node, true))}
+                  <div
+                    id={panelId}
+                    className={cn('sidebar-collapse', open && 'is-open')}
+                    aria-hidden={!open}
+                    inert={!open}
+                  >
+                    <div className="sidebar-collapse-inner">
+                      <div className="sidebar-tree">
+                        {section.items.map((node) => renderItem(node, true))}
+                      </div>
+                    </div>
                   </div>
                 </div>
               )

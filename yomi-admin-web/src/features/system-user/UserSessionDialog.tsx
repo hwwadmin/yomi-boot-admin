@@ -119,7 +119,7 @@ export function UserSessionDialog({ user, onClose }: UserSessionDialogProps) {
     >
       {query.isError ? (
         <QueryErrorState
-          className="border-0 bg-transparent px-0 py-8 shadow-none"
+          embedded
           onRetry={() => void query.refetch()}
           retrying={query.isFetching}
         />

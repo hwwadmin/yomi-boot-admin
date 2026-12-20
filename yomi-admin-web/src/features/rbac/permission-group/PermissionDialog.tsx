@@ -1,21 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { CheckboxList, CheckboxListItem } from '@/components/admin/checkbox-list'
+import { DialogActions } from '@/components/admin/dialog-actions'
+import { DialogBodySkeleton } from '@/components/admin/dialog-body-skeleton'
+import { EntitySummary } from '@/components/admin/entity-summary'
+import { FilterSearchInput } from '@/components/admin/filter-search-input'
 import { QueryErrorState } from '@/components/admin/query-error-state'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Badge } from '@/components/ui/badge'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { bindGroupPermissions } from '@/features/rbac/permission-group/api'
 import { permissionGroupDetailQueryOptions } from '@/features/rbac/permission-group/queries'
 import { permissionsAllQueryOptions } from '@/features/rbac/permission/queries'
 import { useApiMutation } from '@/hooks/useApiMutation'
+import { useSelectionState } from '@/hooks/useSelectionState'
 import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionGroupItem, PermissionItem } from '@/api/types'
 
@@ -36,15 +37,16 @@ function matchPermission(item: PermissionItem, keyword: string): boolean {
 
 export function PermissionDialog({ group, onClose }: PermissionDialogProps) {
   const { t } = useTranslation()
-  const [selection, setSelection] = useState<{ groupId: string; ids: string[] } | null>(null)
   const [tab, setTab] = useState<PermissionTab>('MENU')
   const [keyword, setKeyword] = useState('')
 
   const detailQuery = useQuery(permissionGroupDetailQueryOptions(group.id))
   const permissionsQuery = useQuery(permissionsAllQueryOptions)
 
-  const selectedIds =
-    selection?.groupId === group.id ? selection.ids : (detailQuery.data?.permissionIds ?? [])
+  const { selectedIds, toggle: togglePermission } = useSelectionState(
+    group.id,
+    detailQuery.data?.permissionIds ?? [],
+  )
   const loading = detailQuery.isPending || permissionsQuery.isPending
   const hasError = detailQuery.isError || permissionsQuery.isError
   const permissions = permissionsQuery.data ?? []
@@ -67,53 +69,34 @@ export function PermissionDialog({ group, onClose }: PermissionDialogProps) {
     onSuccess: onClose,
   })
 
-  function togglePermission(id: string, checked: boolean) {
-    const base =
-      selection?.groupId === group.id ? selection.ids : (detailQuery.data?.permissionIds ?? [])
-    const ids = checked
-      ? base.includes(id)
-        ? base
-        : [...base, id]
-      : base.filter((item) => item !== id)
-    setSelection({ groupId: group.id, ids })
-  }
-
   function renderPermissionList(items: PermissionItem[], emptyTitle: string) {
     if (loading) {
-      return (
-        <div className="flex flex-col gap-2 py-2">
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-8 w-full" />
-          ))}
-        </div>
-      )
+      return <DialogBodySkeleton rows={5} className="py-2" />
     }
     if (items.length === 0) {
       return <EmptyState title={emptyTitle} className="py-8" />
     }
     return (
-      <div className="flex max-h-96 flex-col gap-0.5 overflow-y-auto rounded-lg border border-border p-1.5">
+      <CheckboxList className="max-h-96">
         {items.map((item) => (
-          <Checkbox
+          <CheckboxListItem
             key={item.id}
-            className="w-full rounded-md px-2 py-2 hover:bg-surface-muted"
             checked={selectedIds.includes(item.id)}
             onCheckedChange={(checked) => togglePermission(item.id, checked)}
-          >
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="text-sm text-fg">{item.name}</span>
-              <span className="font-mono text-xs text-fg-subtle">
-                {item.type === 'MENU' ? item.uiPath : `${item.httpMethod} ${item.httpPath}`}
-              </span>
-              {item.status === 'DISABLED' && (
+            label={item.name}
+            code={
+              item.type === 'MENU' ? item.uiPath : `${item.httpMethod} ${item.httpPath}`
+            }
+            tag={
+              item.status === 'DISABLED' ? (
                 <Badge tone="neutral">
                   {t('system.permissionGroup.permissionDialog.disabledTag')}
                 </Badge>
-              )}
-            </span>
-          </Checkbox>
+              ) : null
+            }
+          />
         ))}
-      </div>
+      </CheckboxList>
     )
   }
 
@@ -128,29 +111,21 @@ export function PermissionDialog({ group, onClose }: PermissionDialogProps) {
       title={t('system.permissionGroup.permissionDialog.title')}
       size="2xl"
       footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            disabled={!detailQuery.isSuccess || !permissionsQuery.isSuccess}
-            loading={saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-          >
-            {t('common.action.save')}
-          </Button>
-        </>
+        <DialogActions
+          onCancel={onClose}
+          onConfirm={() => saveMutation.mutate()}
+          loading={saveMutation.isPending}
+          disabled={!detailQuery.isSuccess || !permissionsQuery.isSuccess}
+          confirmText={t('common.action.save')}
+        />
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5 text-sm">
-          <span className="shrink-0 text-fg-muted">
-            {t('system.permissionGroup.permissionDialog.groupLabel')}
-          </span>
-          <span className="truncate font-medium text-fg">{group.name}</span>
-          <span className="truncate font-mono text-xs text-fg-subtle">{group.code}</span>
-        </div>
+        <EntitySummary
+          label={t('system.permissionGroup.permissionDialog.groupLabel')}
+          name={group.name}
+          code={group.code}
+        />
         <span className="shrink-0 text-xs text-fg-muted">
           {t('system.permissionGroup.permissionDialog.selected', {
             count: selectedIds.length,
@@ -159,20 +134,20 @@ export function PermissionDialog({ group, onClose }: PermissionDialogProps) {
       </div>
 
       <div className="mt-4">
-        <Input
-          clearable
-          leadingIcon={<Search className="size-4" aria-hidden="true" />}
+        <FilterSearchInput
+          filter={{
+            value: keyword,
+            setValue: setKeyword,
+            clear: () => setKeyword(''),
+          }}
           placeholder={t('system.permissionGroup.permissionDialog.searchPlaceholder')}
-          value={keyword}
-          onChange={(event) => setKeyword(event.target.value)}
-          onClear={() => setKeyword('')}
         />
       </div>
 
       <div className="mt-3">
         {hasError ? (
           <QueryErrorState
-            className="border-0 bg-transparent px-0 py-8 shadow-none"
+            embedded
             onRetry={() => {
               void detailQuery.refetch()
               void permissionsQuery.refetch()

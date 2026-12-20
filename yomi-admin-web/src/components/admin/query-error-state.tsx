@@ -7,16 +7,25 @@ import { cn } from '@/lib/utils'
 export interface QueryErrorStateProps {
   onRetry: () => void
   retrying?: boolean
+  embedded?: boolean
   className?: string
 }
 
-export function QueryErrorState({ onRetry, retrying = false, className }: QueryErrorStateProps) {
+export function QueryErrorState({
+  onRetry,
+  retrying = false,
+  embedded = false,
+  className,
+}: QueryErrorStateProps) {
   const { t } = useTranslation()
 
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-border bg-surface px-6 py-12 text-center shadow-card',
+        'flex flex-col items-center justify-center text-center',
+        embedded
+          ? 'px-0 py-8'
+          : 'rounded-2xl border border-border bg-surface px-6 py-12 shadow-card',
         className,
       )}
     >

@@ -1,14 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DataTable } from '@/components/admin/data-table'
+import { FilterSearchInput } from '@/components/admin/filter-search-input'
+import { ListPage } from '@/components/admin/list-page'
 import { QueryErrorState } from '@/components/admin/query-error-state'
-import { ListToolbar } from '@/components/admin/list-toolbar'
 import { DateTimeRangePicker } from '@/components/ui/date-range-picker'
 import { Dialog } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getHttpRecordDetail, getHttpRecordPage } from '@/features/system-http-record/api'
@@ -21,7 +19,7 @@ import {
 } from '@/features/system-http-record/httpRecordMeta'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { usePageBounds } from '@/hooks/usePageBounds'
+import { useListPagination } from '@/hooks/useListPagination'
 import { todayRange } from '@/lib/datetime'
 import { queryKeys } from '@/lib/queryKeys'
 import { createEnumParamParser, parsePageSizeParam } from '@/lib/listParsers'
@@ -95,9 +93,12 @@ export function SystemHttpRecordPage() {
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
-  usePageBounds(params.page, query.isSuccess ? total : undefined, params.pageSize, (page) =>
-    updateParams({ page }),
-  )
+  const pagination = useListPagination({
+    params,
+    updateParams,
+    total,
+    ready: query.isSuccess,
+  })
 
   function handleReset() {
     keywordFilter.setValue('')
@@ -135,67 +136,50 @@ export function SystemHttpRecordPage() {
   const detail = detailQuery.data
 
   return (
-    <div>
-      <ListToolbar onReset={handleReset}>
-        <Input
-          className="w-72"
-          clearable
-          leadingIcon={<Search className="size-4" aria-hidden="true" />}
-          placeholder={t('system.httpRecord.searchPlaceholder')}
-          value={keywordFilter.value}
-          onChange={(event) => keywordFilter.setValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') keywordFilter.submit()
-          }}
-          onClear={keywordFilter.clear}
-        />
-        <Select
-          aria-label={t('system.httpRecord.columns.method')}
-          className="w-36"
-          value={params.method}
-          onValueChange={(value) =>
-            updateParams({ method: parseHttpMethod(value) ?? '' }, { resetPage: true })
-          }
-          options={methodOptions}
-        />
-        <Select
-          aria-label={t('common.field.status')}
-          className="w-36"
-          value={params.statusClass}
-          onValueChange={(value) =>
-            updateParams({ statusClass: parseStatusClass(value) ?? '' }, { resetPage: true })
-          }
-          options={statusClassOptions}
-        />
-        <DateTimeRangePicker
-          value={timeRange}
-          onChange={(range) =>
-            updateParams(
-              { startTime: range[0].getTime(), endTime: range[1].getTime() },
-              { resetPage: true },
-            )
-          }
-        />
-      </ListToolbar>
-
-      {query.isError ? (
-        <QueryErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={items}
-          loading={query.isFetching}
-          getRowId={(row) => row.id}
-          pagination={{
-            total,
-            page: params.page,
-            pageSize: params.pageSize,
-            onPageChange: (page) => updateParams({ page }),
-            onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
-          }}
-        />
-      )}
-
+    <ListPage
+      query={query}
+      filters={
+        <>
+          <FilterSearchInput
+            className="w-72"
+            filter={keywordFilter}
+            placeholder={t('system.httpRecord.searchPlaceholder')}
+          />
+          <Select
+            aria-label={t('system.httpRecord.columns.method')}
+            className="w-36"
+            value={params.method}
+            onValueChange={(value) =>
+              updateParams({ method: parseHttpMethod(value) ?? '' }, { resetPage: true })
+            }
+            options={methodOptions}
+          />
+          <Select
+            aria-label={t('common.field.status')}
+            className="w-36"
+            value={params.statusClass}
+            onValueChange={(value) =>
+              updateParams({ statusClass: parseStatusClass(value) ?? '' }, { resetPage: true })
+            }
+            options={statusClassOptions}
+          />
+          <DateTimeRangePicker
+            value={timeRange}
+            onChange={(range) =>
+              updateParams(
+                { startTime: range[0].getTime(), endTime: range[1].getTime() },
+                { resetPage: true },
+              )
+            }
+          />
+        </>
+      }
+      onReset={handleReset}
+      columns={columns}
+      data={items}
+      getRowId={(row) => row.id}
+      pagination={pagination}
+    >
       <Dialog
         open={detailId !== null}
         onOpenChange={(open) => {
@@ -206,7 +190,7 @@ export function SystemHttpRecordPage() {
       >
         {detailQuery.isError ? (
           <QueryErrorState
-            className="border-0 bg-transparent px-0 py-8 shadow-none"
+            embedded
             onRetry={() => void detailQuery.refetch()}
             retrying={detailQuery.isFetching}
           />
@@ -227,6 +211,6 @@ export function SystemHttpRecordPage() {
           <HttpRecordDetailContent detail={detail} />
         ) : null}
       </Dialog>
-    </div>
+    </ListPage>
   )
 }

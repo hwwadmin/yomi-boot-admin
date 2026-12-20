@@ -1,14 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DataTable } from '@/components/admin/data-table'
-import { QueryErrorState } from '@/components/admin/query-error-state'
-import { ListToolbar } from '@/components/admin/list-toolbar'
-import { Can } from '@/components/admin/can'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { CreateButton } from '@/components/admin/create-button'
+import { FilterSearchInput } from '@/components/admin/filter-search-input'
+import { ListPage } from '@/components/admin/list-page'
+import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { getPermissionPage } from '@/features/rbac/permission/api'
 import { PermissionFormDialog } from '@/features/rbac/permission/PermissionFormDialog'
@@ -16,11 +13,10 @@ import { createPermissionColumns } from '@/features/rbac/permission/permissionCo
 import { usePermissionActions } from '@/features/rbac/permission/usePermissionActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { usePageBounds } from '@/hooks/usePageBounds'
+import { useListPagination } from '@/hooks/useListPagination'
 import { usePermissions } from '@/app/permissions'
 import {
   createEnumParamParser,
-  normalizeStatus,
   parsePageSizeParam,
   parseStatusParam,
 } from '@/lib/listParsers'
@@ -83,9 +79,12 @@ export function SystemPermissionPage() {
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
-  usePageBounds(params.page, query.isSuccess ? total : undefined, params.pageSize, (page) =>
-    updateParams({ page }),
-  )
+  const pagination = useListPagination({
+    params,
+    updateParams,
+    total,
+    ready: query.isSuccess,
+  })
 
   const { pendingStatusId, deletingId, handleStatusChange, handleDelete } = usePermissionActions({
     items,
@@ -108,11 +107,6 @@ export function SystemPermissionPage() {
     { value: 'MENU', label: t('system.permission.type.menu') },
     { value: 'API', label: t('system.permission.type.api') },
   ]
-  const statusOptions: SelectOption[] = [
-    { value: '', label: t('system.permission.allStatus') },
-    { value: 'ENABLED', label: t('common.status.enabled') },
-    { value: 'DISABLED', label: t('common.status.disabled') },
-  ]
 
   const columns = useMemo(
     () =>
@@ -129,73 +123,48 @@ export function SystemPermissionPage() {
   )
 
   return (
-    <div>
-      <ListToolbar
-        onReset={handleReset}
-        actions={
-          <>
-            <Can permission="system:permission:create">
-              <Button variant="primary" onClick={() => setFormDialog({ editing: null })}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t('system.permission.add')}
-              </Button>
-            </Can>
-          </>
-        }
-      >
-        <Input
-          className="w-72"
-          clearable
-          leadingIcon={<Search className="size-4" aria-hidden="true" />}
-          placeholder={t('system.permission.searchPlaceholder')}
-          value={keywordFilter.value}
-          onChange={(event) => keywordFilter.setValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') keywordFilter.submit()
-          }}
-          onClear={keywordFilter.clear}
+    <ListPage
+      query={query}
+      filters={
+        <>
+          <FilterSearchInput
+            className="w-72"
+            filter={keywordFilter}
+            placeholder={t('system.permission.searchPlaceholder')}
+          />
+          <Select
+            aria-label={t('common.field.type')}
+            className="w-40"
+            value={params.type}
+            onValueChange={(value) =>
+              updateParams({ type: parsePermissionType(value) ?? '' }, { resetPage: true })
+            }
+            options={typeOptions}
+          />
+          <StatusFilterSelect
+            ariaLabel={t('common.field.status')}
+            value={params.status}
+            onChange={(status) => updateParams({ status }, { resetPage: true })}
+            allLabel={t('system.permission.allStatus')}
+          />
+        </>
+      }
+      actions={
+        <CreateButton
+          permission="system:permission:create"
+          label={t('system.permission.add')}
+          onClick={() => setFormDialog({ editing: null })}
         />
-        <Select
-          aria-label={t('common.field.type')}
-          className="w-40"
-          value={params.type}
-          onValueChange={(value) =>
-            updateParams({ type: parsePermissionType(value) ?? '' }, { resetPage: true })
-          }
-          options={typeOptions}
-        />
-        <Select
-          aria-label={t('common.field.status')}
-          className="w-40"
-          value={params.status}
-          onValueChange={(value) =>
-            updateParams({ status: normalizeStatus(value) }, { resetPage: true })
-          }
-          options={statusOptions}
-        />
-      </ListToolbar>
-
-      {query.isError ? (
-        <QueryErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={items}
-          loading={query.isFetching}
-          getRowId={(row) => row.id}
-          pagination={{
-            total,
-            page: params.page,
-            pageSize: params.pageSize,
-            onPageChange: (page) => updateParams({ page }),
-            onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
-          }}
-        />
-      )}
-
+      }
+      onReset={handleReset}
+      columns={columns}
+      data={items}
+      getRowId={(row) => row.id}
+      pagination={pagination}
+    >
       {formDialog && (
         <PermissionFormDialog editing={formDialog.editing} onClose={() => setFormDialog(null)} />
       )}
-    </div>
+    </ListPage>
   )
 }

@@ -101,7 +101,7 @@
   color: inherit;
   opacity: 0.55;
   transition:
-    transform 0.15s ease,
+    transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
     opacity 0.15s ease;
 }
 
@@ -132,12 +132,45 @@
   pointer-events: none;
 }
 
+.sidebar-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.18s ease,
+    visibility 0s linear 0.24s;
+}
+
+.sidebar-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s ease 0.04s,
+    visibility 0s;
+}
+
+.sidebar-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  transform: translateY(-0.25rem);
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sidebar-collapse.is-open > .sidebar-collapse-inner {
+  transform: none;
+}
+
 .sidebar-tree {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
   margin-left: var(--sidebar-tree-offset);
+  padding-top: 0.125rem;
 }
 
 .sidebar-tree::before {
@@ -194,4 +227,12 @@
   pointer-events: none;
   background: var(--sidebar-tree-line);
   transform: translateY(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-collapse,
+  .sidebar-collapse-inner,
+  .sidebar-item .sidebar-group-chevron {
+    transition: none;
+  }
 }

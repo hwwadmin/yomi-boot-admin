@@ -1,18 +1,15 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FormDialog } from '@/components/admin/form-dialog'
 import { FormField } from '@/components/admin/form-field'
-import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
 import { Input, Textarea } from '@/components/ui/input'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Select } from '@/components/ui/select'
 import { createPermission, updatePermission } from '@/features/rbac/permission/api'
 import { createPermissionSchema, type PermissionForm } from '@/features/rbac/permission/schema'
-import { useApiMutation } from '@/hooks/useApiMutation'
-import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
+import { useFieldId } from '@/hooks/useFieldId'
+import { useFormDialog } from '@/hooks/useFormDialog'
 import { queryKeys } from '@/lib/queryKeys'
 import type { PermissionItem } from '@/api/types'
 
@@ -25,22 +22,13 @@ export interface PermissionFormDialogProps {
 
 export function PermissionFormDialog({ editing, onClose }: PermissionFormDialogProps) {
   const { t } = useTranslation()
-  const idPrefix = useId()
-  const idempotency = useIdempotencyKey()
-  const [submitting, setSubmitting] = useState(false)
+  const fieldId = useFieldId()
   const isEdit = editing !== null
 
   const schema = useMemo(() => createPermissionSchema(t), [t])
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    clearErrors,
-    watch,
-    formState: { errors },
-  } = useForm<PermissionForm>({
-    resolver: zodResolver(schema),
+  const { form, pending, onSubmit } = useFormDialog<PermissionForm>({
+    schema,
     defaultValues: editing
       ? {
           type: editing.type,
@@ -60,18 +48,7 @@ export function PermissionFormDialog({ editing, onClose }: PermissionFormDialogP
           httpPath: '',
           remark: '',
         },
-    mode: 'onTouched',
-  })
-
-  const type = watch('type')
-
-  function handleTypeChange(next: string) {
-    setValue('type', next as 'MENU' | 'API')
-    clearErrors(['uiPath', 'httpMethod', 'httpPath'])
-  }
-
-  const saveMutation = useApiMutation({
-    mutationFn: (values: PermissionForm) => {
+    mutationFn: (values, idempotencyKey) => {
       const resource =
         values.type === 'MENU'
           ? { uiPath: values.uiPath.trim(), httpMethod: '', httpPath: '' }
@@ -86,7 +63,7 @@ export function PermissionFormDialog({ editing, onClose }: PermissionFormDialogP
       }
       return createPermission(
         { code: values.code.trim(), type: values.type, ...payload },
-        idempotency.get(),
+        idempotencyKey,
       )
     },
     successMessage: t(isEdit ? 'system.permission.saveSuccess' : 'system.permission.createSuccess'),
@@ -95,153 +72,137 @@ export function PermissionFormDialog({ editing, onClose }: PermissionFormDialogP
       queryKeys.permissions.all,
       queryKeys.auth.profileRoot,
     ],
-    onSuccess: () => {
-      idempotency.clear()
-      onClose()
-    },
+    onClose,
   })
 
-  const onSubmit = handleSubmit((values) => {
-    if (submitting) return
-    setSubmitting(true)
-    saveMutation.mutate(values, {
-      onSettled: () => {
-        setSubmitting(false)
-      },
-    })
-  })
+  const {
+    register,
+    setValue,
+    clearErrors,
+    watch,
+    formState: { errors },
+  } = form
+
+  const type = watch('type')
+
+  function handleTypeChange(next: string) {
+    setValue('type', next as 'MENU' | 'API')
+    clearErrors(['uiPath', 'httpMethod', 'httpPath'])
+  }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
+    <FormDialog
+      onClose={onClose}
       title={t(
         isEdit ? 'system.permission.dialog.editTitle' : 'system.permission.dialog.createTitle',
       )}
       size="xl"
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            loading={saveMutation.isPending || submitting}
-            onClick={() => void onSubmit()}
-          >
-            {t('common.action.confirm')}
-          </Button>
-        </>
-      }
+      submitting={pending}
+      onSubmit={onSubmit}
     >
-      <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden disabled={saveMutation.isPending || submitting} />
-        <FormField label={t('system.permission.dialog.type')} required>
-          <RadioGroup value={type} onValueChange={handleTypeChange} disabled={isEdit}>
-            <RadioOption value="MENU" disabled={isEdit} label={t('system.permission.type.menu')} />
-            <RadioOption value="API" disabled={isEdit} label={t('system.permission.type.api')} />
-          </RadioGroup>
-        </FormField>
+      <FormField label={t('system.permission.dialog.type')} required>
+        <RadioGroup value={type} onValueChange={handleTypeChange} disabled={isEdit}>
+          <RadioOption value="MENU" disabled={isEdit} label={t('system.permission.type.menu')} />
+          <RadioOption value="API" disabled={isEdit} label={t('system.permission.type.api')} />
+        </RadioGroup>
+      </FormField>
 
+      <FormField
+        label={t('system.permission.dialog.code')}
+        htmlFor={fieldId('code')}
+        required
+        error={errors.code?.message}
+      >
+        <Input
+          id={fieldId('code')}
+          disabled={isEdit}
+          inputClassName="font-mono"
+          placeholder={t('system.permission.dialog.codePlaceholder')}
+          maxLength={96}
+          invalid={Boolean(errors.code)}
+          {...register('code')}
+        />
+      </FormField>
+
+      <FormField
+        label={t('system.permission.dialog.name')}
+        htmlFor={fieldId('name')}
+        required
+        error={errors.name?.message}
+      >
+        <Input
+          id={fieldId('name')}
+          maxLength={32}
+          invalid={Boolean(errors.name)}
+          {...register('name')}
+        />
+      </FormField>
+
+      {type === 'MENU' ? (
         <FormField
-          label={t('system.permission.dialog.code')}
-          htmlFor={`${idPrefix}-code`}
+          label={t('system.permission.dialog.uiPath')}
+          htmlFor={fieldId('ui-path')}
           required
-          error={errors.code?.message}
+          error={errors.uiPath?.message}
         >
           <Input
-            id={`${idPrefix}-code`}
-            disabled={isEdit}
+            id={fieldId('ui-path')}
             inputClassName="font-mono"
-            placeholder={t('system.permission.dialog.codePlaceholder')}
-            maxLength={96}
-            invalid={Boolean(errors.code)}
-            {...register('code')}
+            placeholder={t('system.permission.dialog.uiPathPlaceholder')}
+            maxLength={191}
+            invalid={Boolean(errors.uiPath)}
+            {...register('uiPath')}
           />
         </FormField>
-
-        <FormField
-          label={t('system.permission.dialog.name')}
-          htmlFor={`${idPrefix}-name`}
-          required
-          error={errors.name?.message}
-        >
-          <Input
-            id={`${idPrefix}-name`}
-            maxLength={32}
-            invalid={Boolean(errors.name)}
-            {...register('name')}
-          />
-        </FormField>
-
-        {type === 'MENU' ? (
+      ) : (
+        <>
           <FormField
-            label={t('system.permission.dialog.uiPath')}
-            htmlFor={`${idPrefix}-ui-path`}
+            label={t('system.permission.dialog.httpMethod')}
+            htmlFor={fieldId('http-method')}
             required
-            error={errors.uiPath?.message}
+            error={errors.httpMethod?.message}
           >
-            <Input
-              id={`${idPrefix}-ui-path`}
-              inputClassName="font-mono"
-              placeholder={t('system.permission.dialog.uiPathPlaceholder')}
-              maxLength={191}
-              invalid={Boolean(errors.uiPath)}
-              {...register('uiPath')}
+            <Select
+              aria-label={t('system.permission.dialog.httpMethod')}
+              id={fieldId('http-method')}
+              value={watch('httpMethod')}
+              onValueChange={(value) => setValue('httpMethod', value)}
+              options={HTTP_METHODS.map((method) => ({ value: method, label: method }))}
+              invalid={Boolean(errors.httpMethod)}
             />
           </FormField>
-        ) : (
-          <>
-            <FormField
-              label={t('system.permission.dialog.httpMethod')}
-              htmlFor={`${idPrefix}-http-method`}
-              required
-              error={errors.httpMethod?.message}
-            >
-              <Select
-                aria-label={t('system.permission.dialog.httpMethod')}
-                id={`${idPrefix}-http-method`}
-                value={watch('httpMethod')}
-                onValueChange={(value) => setValue('httpMethod', value)}
-                options={HTTP_METHODS.map((method) => ({ value: method, label: method }))}
-                invalid={Boolean(errors.httpMethod)}
-              />
-            </FormField>
-            <FormField
-              label={t('system.permission.dialog.httpPath')}
-              htmlFor={`${idPrefix}-http-path`}
-              required
-              hint={t('system.permission.dialog.httpPathHint')}
-              error={errors.httpPath?.message}
-            >
-              <Input
-                id={`${idPrefix}-http-path`}
-                inputClassName="font-mono"
-                placeholder={t('system.permission.dialog.httpPathPlaceholder')}
-                maxLength={191}
-                invalid={Boolean(errors.httpPath)}
-                {...register('httpPath')}
-              />
-            </FormField>
-          </>
-        )}
+          <FormField
+            label={t('system.permission.dialog.httpPath')}
+            htmlFor={fieldId('http-path')}
+            required
+            hint={t('system.permission.dialog.httpPathHint')}
+            error={errors.httpPath?.message}
+          >
+            <Input
+              id={fieldId('http-path')}
+              inputClassName="font-mono"
+              placeholder={t('system.permission.dialog.httpPathPlaceholder')}
+              maxLength={191}
+              invalid={Boolean(errors.httpPath)}
+              {...register('httpPath')}
+            />
+          </FormField>
+        </>
+      )}
 
-        <FormField
-          label={t('common.field.remark')}
-          htmlFor={`${idPrefix}-remark`}
-          error={errors.remark?.message}
-        >
-          <Textarea
-            id={`${idPrefix}-remark`}
-            rows={3}
-            maxLength={255}
-            invalid={Boolean(errors.remark)}
-            {...register('remark')}
-          />
-        </FormField>
-      </form>
-    </Dialog>
+      <FormField
+        label={t('common.field.remark')}
+        htmlFor={fieldId('remark')}
+        error={errors.remark?.message}
+      >
+        <Textarea
+          id={fieldId('remark')}
+          rows={3}
+          maxLength={255}
+          invalid={Boolean(errors.remark)}
+          {...register('remark')}
+        />
+      </FormField>
+    </FormDialog>
   )
 }

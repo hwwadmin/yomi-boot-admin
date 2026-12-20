@@ -1,16 +1,13 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FormDialog } from '@/components/admin/form-dialog'
 import { FormField } from '@/components/admin/form-field'
-import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
 import { Input, Textarea } from '@/components/ui/input'
 import { createRole, updateRole } from '@/features/rbac/role/api'
 import { createRoleSchema, type RoleForm } from '@/features/rbac/role/schema'
-import { useApiMutation } from '@/hooks/useApiMutation'
-import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
+import { useFieldId } from '@/hooks/useFieldId'
+import { useFormDialog } from '@/hooks/useFormDialog'
 import { queryKeys } from '@/lib/queryKeys'
 import type { RoleItem } from '@/api/types'
 
@@ -21,27 +18,17 @@ export interface RoleFormDialogProps {
 
 export function RoleFormDialog({ editing, onClose }: RoleFormDialogProps) {
   const { t } = useTranslation()
-  const idPrefix = useId()
-  const idempotency = useIdempotencyKey()
-  const [submitting, setSubmitting] = useState(false)
+  const fieldId = useFieldId()
   const isEdit = editing !== null
 
   const schema = useMemo(() => createRoleSchema(t), [t])
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<RoleForm>({
-    resolver: zodResolver(schema),
+  const { form, pending, onSubmit } = useFormDialog<RoleForm>({
+    schema,
     defaultValues: editing
       ? { code: editing.code, name: editing.name, remark: editing.remark }
       : { code: '', name: '', remark: '' },
-    mode: 'onTouched',
-  })
-
-  const saveMutation = useApiMutation({
-    mutationFn: (values: RoleForm) => {
+    mutationFn: (values, idempotencyKey) => {
       if (editing) {
         return updateRole({
           id: editing.id,
@@ -55,95 +42,69 @@ export function RoleFormDialog({ editing, onClose }: RoleFormDialogProps) {
           name: values.name.trim(),
           remark: values.remark.trim(),
         },
-        idempotency.get(),
+        idempotencyKey,
       )
     },
     successMessage: t(isEdit ? 'system.role.saveSuccess' : 'system.role.createSuccess'),
     invalidateKeys: [queryKeys.roles.root, queryKeys.auth.profileRoot],
-    onSuccess: () => {
-      idempotency.clear()
-      onClose()
-    },
+    onClose,
   })
 
-  const onSubmit = handleSubmit((values) => {
-    if (submitting) return
-    setSubmitting(true)
-    saveMutation.mutate(values, {
-      onSettled: () => {
-        setSubmitting(false)
-      },
-    })
-  })
+  const {
+    register,
+    formState: { errors },
+  } = form
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
+    <FormDialog
+      onClose={onClose}
       title={t(isEdit ? 'system.role.dialog.editTitle' : 'system.role.dialog.createTitle')}
       size="md"
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common.action.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            loading={saveMutation.isPending || submitting}
-            onClick={() => void onSubmit()}
-          >
-            {t('common.action.confirm')}
-          </Button>
-        </>
-      }
+      submitting={pending}
+      onSubmit={onSubmit}
     >
-      <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <input type="submit" hidden disabled={saveMutation.isPending || submitting} />
-        <FormField
-          label={t('system.role.dialog.code')}
-          htmlFor={`${idPrefix}-code`}
-          required
-          error={errors.code?.message}
-        >
-          <Input
-            id={`${idPrefix}-code`}
-            disabled={isEdit}
-            inputClassName="font-mono"
-            placeholder={t('system.role.dialog.codePlaceholder')}
-            maxLength={32}
-            invalid={Boolean(errors.code)}
-            {...register('code')}
-          />
-        </FormField>
-        <FormField
-          label={t('system.role.dialog.name')}
-          htmlFor={`${idPrefix}-name`}
-          required
-          error={errors.name?.message}
-        >
-          <Input
-            id={`${idPrefix}-name`}
-            maxLength={32}
-            invalid={Boolean(errors.name)}
-            {...register('name')}
-          />
-        </FormField>
-        <FormField
-          label={t('common.field.remark')}
-          htmlFor={`${idPrefix}-remark`}
-          error={errors.remark?.message}
-        >
-          <Textarea
-            id={`${idPrefix}-remark`}
-            rows={3}
-            maxLength={255}
-            invalid={Boolean(errors.remark)}
-            {...register('remark')}
-          />
-        </FormField>
-      </form>
-    </Dialog>
+      <FormField
+        label={t('system.role.dialog.code')}
+        htmlFor={fieldId('code')}
+        required
+        error={errors.code?.message}
+      >
+        <Input
+          id={fieldId('code')}
+          disabled={isEdit}
+          inputClassName="font-mono"
+          placeholder={t('system.role.dialog.codePlaceholder')}
+          maxLength={32}
+          invalid={Boolean(errors.code)}
+          {...register('code')}
+        />
+      </FormField>
+      <FormField
+        label={t('system.role.dialog.name')}
+        htmlFor={fieldId('name')}
+        required
+        error={errors.name?.message}
+      >
+        <Input
+          id={fieldId('name')}
+          maxLength={32}
+          invalid={Boolean(errors.name)}
+          {...register('name')}
+        />
+      </FormField>
+      <FormField
+        label={t('common.field.remark')}
+        htmlFor={fieldId('remark')}
+        error={errors.remark?.message}
+      >
+        <Textarea
+          id={fieldId('remark')}
+          rows={3}
+          maxLength={255}
+          invalid={Boolean(errors.remark)}
+          {...register('remark')}
+        />
+      </FormField>
+    </FormDialog>
   )
 }

@@ -1,14 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DataTable } from '@/components/admin/data-table'
-import { QueryErrorState } from '@/components/admin/query-error-state'
-import { ListToolbar } from '@/components/admin/list-toolbar'
-import { Can } from '@/components/admin/can'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { CreateButton } from '@/components/admin/create-button'
+import { FilterSearchInput } from '@/components/admin/filter-search-input'
+import { ListPage } from '@/components/admin/list-page'
+import { StatusFilterSelect } from '@/components/admin/status-filter-select'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { getParamPage } from '@/features/system-param/api'
 import { PARAM_VALUE_TYPES, PARAM_VALUE_TYPE_KEYS } from '@/features/system-param/constants'
@@ -17,11 +14,10 @@ import { createParamColumns } from '@/features/system-param/paramColumns'
 import { useParamActions } from '@/features/system-param/useParamActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { usePageBounds } from '@/hooks/usePageBounds'
+import { useListPagination } from '@/hooks/useListPagination'
 import { usePermissions } from '@/app/permissions'
 import {
   createEnumParamParser,
-  normalizeStatus,
   parsePageSizeParam,
   parseStatusParam,
 } from '@/lib/listParsers'
@@ -81,9 +77,12 @@ export function SystemParamPage() {
   })
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
-  usePageBounds(params.page, query.isSuccess ? total : undefined, params.pageSize, (page) =>
-    updateParams({ page }),
-  )
+  const pagination = useListPagination({
+    params,
+    updateParams,
+    total,
+    ready: query.isSuccess,
+  })
 
   const { pendingStatusId, deletingId, handleStatusChange, handleDelete } = useParamActions({
     items,
@@ -105,11 +104,6 @@ export function SystemParamPage() {
       label: t(PARAM_VALUE_TYPE_KEYS[type]),
     })),
   ]
-  const statusOptions: SelectOption[] = [
-    { value: '', label: t('system.param.allStatus') },
-    { value: 'ENABLED', label: t('common.status.enabled') },
-    { value: 'DISABLED', label: t('common.status.disabled') },
-  ]
 
   const columns = useMemo(
     () =>
@@ -126,73 +120,48 @@ export function SystemParamPage() {
   )
 
   return (
-    <div>
-      <ListToolbar
-        onReset={handleReset}
-        actions={
-          <>
-            <Can permission="system:param:create">
-              <Button variant="primary" onClick={() => setFormDialog({ editing: null })}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t('system.param.add')}
-              </Button>
-            </Can>
-          </>
-        }
-      >
-        <Input
-          className="w-72"
-          clearable
-          leadingIcon={<Search className="size-4" aria-hidden="true" />}
-          placeholder={t('system.param.searchPlaceholder')}
-          value={keywordFilter.value}
-          onChange={(event) => keywordFilter.setValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') keywordFilter.submit()
-          }}
-          onClear={keywordFilter.clear}
+    <ListPage
+      query={query}
+      filters={
+        <>
+          <FilterSearchInput
+            className="w-72"
+            filter={keywordFilter}
+            placeholder={t('system.param.searchPlaceholder')}
+          />
+          <Select
+            aria-label={t('common.field.type')}
+            className="w-40"
+            value={params.valueType}
+            onValueChange={(value) =>
+              updateParams({ valueType: parseParamValueType(value) ?? '' }, { resetPage: true })
+            }
+            options={valueTypeOptions}
+          />
+          <StatusFilterSelect
+            ariaLabel={t('common.field.status')}
+            value={params.status}
+            onChange={(status) => updateParams({ status }, { resetPage: true })}
+            allLabel={t('system.param.allStatus')}
+          />
+        </>
+      }
+      actions={
+        <CreateButton
+          permission="system:param:create"
+          label={t('system.param.add')}
+          onClick={() => setFormDialog({ editing: null })}
         />
-        <Select
-          aria-label={t('common.field.type')}
-          className="w-40"
-          value={params.valueType}
-          onValueChange={(value) =>
-            updateParams({ valueType: parseParamValueType(value) ?? '' }, { resetPage: true })
-          }
-          options={valueTypeOptions}
-        />
-        <Select
-          aria-label={t('common.field.status')}
-          className="w-40"
-          value={params.status}
-          onValueChange={(value) =>
-            updateParams({ status: normalizeStatus(value) }, { resetPage: true })
-          }
-          options={statusOptions}
-        />
-      </ListToolbar>
-
-      {query.isError ? (
-        <QueryErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={items}
-          loading={query.isFetching}
-          getRowId={(row) => row.id}
-          pagination={{
-            total,
-            page: params.page,
-            pageSize: params.pageSize,
-            onPageChange: (page) => updateParams({ page }),
-            onPageSizeChange: (pageSize) => updateParams({ pageSize, page: 1 }),
-          }}
-        />
-      )}
-
+      }
+      onReset={handleReset}
+      columns={columns}
+      data={items}
+      getRowId={(row) => row.id}
+      pagination={pagination}
+    >
       {formDialog && (
         <ParamFormDialog editing={formDialog.editing} onClose={() => setFormDialog(null)} />
       )}
-    </div>
+    </ListPage>
   )
 }
