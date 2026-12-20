@@ -97,7 +97,7 @@ export function DataTable<TData>({
         />
       ) : (
         <div
-          className="overflow-x-auto rounded-t-panel focus-visible:-outline-offset-2"
+          className="overflow-x-auto rounded-t-panel"
           role="region"
           aria-label={t('common.tableRegion')}
           tabIndex={0}

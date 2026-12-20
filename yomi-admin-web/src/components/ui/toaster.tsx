@@ -47,7 +47,7 @@ export function Toaster() {
                 </div>
                 <Toast.Close
                   aria-label={t('common.action.close')}
-                  className="flex size-6 shrink-0 items-center justify-center rounded text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg"
+                  className="flex size-6 shrink-0 items-center justify-center rounded text-fg-subtle transition-colors hover:text-fg"
                 >
                   <X className="size-3.5" aria-hidden="true" />
                 </Toast.Close>

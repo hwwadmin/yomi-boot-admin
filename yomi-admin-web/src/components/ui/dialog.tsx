@@ -80,7 +80,7 @@ export function Dialog({
             )}
             <DialogPrimitive.Close
               aria-label={t('common.action.close')}
-              className="absolute top-5.5 right-5.5 flex size-7 items-center justify-center rounded-lg bg-surface-muted text-fg-subtle transition-colors hover:bg-border hover:text-fg"
+              className="absolute top-5.5 right-5.5 flex size-7 items-center justify-center rounded-lg text-fg-subtle transition-colors hover:text-fg"
             >
               <X className="size-4" aria-hidden="true" />
             </DialogPrimitive.Close>

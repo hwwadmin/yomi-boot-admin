@@ -5,7 +5,6 @@
   --app-fg-subtle: #a6bcda;
   --app-surface-muted: #284065;
   --app-danger: #ffabae;
-  --app-ring: #75ccff;
   --app-primary-gradient: linear-gradient(110deg, #2464fb, #106bec 53%, #007bbf);
   --app-shadow-primary: 0 6px 23px -6px #067dff61, inset 0 1px #ffffff57;
   background:
@@ -69,10 +68,6 @@
 
 .login-input::placeholder {
   color: #98acc8;
-}
-
-.login-input:focus {
-  border-color: var(--app-ring);
 }
 
 .login-input[aria-invalid='true'] {

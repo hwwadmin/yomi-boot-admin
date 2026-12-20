@@ -23,7 +23,7 @@ export function ListToolbar({ children, actions, onReset }: ListToolbarProps) {
             type="button"
             aria-label={t('common.action.reset')}
             onClick={onReset}
-            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-control border border-input-border text-fg-muted transition-colors hover:bg-surface-muted hover:text-primary-text"
+            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center text-fg-muted transition-colors hover:text-primary-text"
           >
             <RotateCcw className="size-4.25" aria-hidden="true" />
           </button>

@@ -39,7 +39,6 @@
   --app-info-soft: #edf2f8;
   --app-accent: #7148c4;
   --app-accent-soft: #f0ebff;
-  --app-ring: #135edc;
   --app-shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.05);
   --app-shadow-card: 0 1px 2px #1c386908, 0 8px 25px -12px #23457913;
   --app-shadow-popover:
@@ -89,7 +88,6 @@
   --app-info-soft: #253549;
   --app-accent: #baa2ff;
   --app-accent-soft: #2d2852;
-  --app-ring: #83baff;
   --app-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
   --app-shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.25), 0 14px 36px -18px rgb(0 0 0 / 0.5);
   --app-shadow-popover: 0 4px 12px -2px rgb(0 0 0 / 0.45), 0 16px 40px -16px rgb(0 0 0 / 0.55);
@@ -147,7 +145,6 @@
   --color-info-soft: var(--app-info-soft);
   --color-accent: var(--app-accent);
   --color-accent-soft: var(--app-accent-soft);
-  --color-ring: var(--app-ring);
   --shadow-xs: var(--app-shadow-xs);
   --shadow-card: var(--app-shadow-card);
   --shadow-popover: var(--app-shadow-popover);
@@ -178,14 +175,9 @@
     cursor: pointer;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--app-ring) !important;
-    outline-offset: 2px;
-  }
-
-  :is(input, textarea):focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--app-ring) 20%, transparent) !important;
-    outline-offset: 0;
+  *:focus,
+  *:focus-visible {
+    outline: none !important;
   }
 
   body {

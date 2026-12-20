@@ -52,7 +52,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
             type="button"
             aria-label={t('common.action.close')}
             onClick={onNavigate}
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-blue-100 transition-colors hover:bg-white/10 hover:text-white"
+            className="flex size-7 shrink-0 items-center justify-center rounded-md text-blue-100 transition-colors hover:text-white"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
