@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,8 +15,8 @@ import { RoleGroupDialog } from '@/features/rbac/role/RoleGroupDialog'
 import { createRoleColumns } from '@/features/rbac/role/roleColumns'
 import { useRoleActions } from '@/features/rbac/role/useRoleActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
-import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { useListPagination } from '@/hooks/useListPagination'
+import type { ListParamParsers } from '@/hooks/useListParams'
+import { useListQuery } from '@/hooks/useListQuery'
 import { useSmoothLoading } from '@/hooks/useSmoothLoading'
 import { usePermissions } from '@/app/permissions'
 import { parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
@@ -52,37 +51,26 @@ type RoleDialogState =
 export function SystemRolePage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
-  const [params, updateParams] = useListParams<RoleListParams>(DEFAULT_PARAMS, ROLE_PARSERS)
   const [dialog, setDialog] = useState<RoleDialogState>(null)
+  const { params, updateParams, query, items, pagination } = useListQuery({
+    defaults: DEFAULT_PARAMS,
+    parsers: ROLE_PARSERS,
+    queryKey: queryKeys.roles.list,
+    queryFn: (listParams, signal) =>
+      getRolePage(
+        {
+          page: listParams.page,
+          pageSize: listParams.pageSize,
+          keyword: listParams.keyword || undefined,
+          status: listParams.status || undefined,
+        },
+        signal,
+      ),
+  })
 
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
   )
-
-  const query = useQuery({
-    queryKey: queryKeys.roles.list(params),
-    queryFn: ({ signal }) =>
-      getRolePage(
-        {
-          page: params.page,
-          pageSize: params.pageSize,
-          keyword: params.keyword || undefined,
-          status: params.status || undefined,
-        },
-        signal,
-      ),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    placeholderData: keepPreviousData,
-  })
-  const items = query.data?.items ?? []
-  const total = query.data?.total ?? 0
-  const pagination = useListPagination({
-    params,
-    updateParams,
-    total,
-    ready: query.isSuccess,
-  })
 
   const {
     refreshing,

@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -14,8 +13,8 @@ import { ParamFormDialog } from '@/features/system-param/ParamFormDialog'
 import { createParamColumns } from '@/features/system-param/paramColumns'
 import { useParamActions } from '@/features/system-param/useParamActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
-import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { useListPagination } from '@/hooks/useListPagination'
+import type { ListParamParsers } from '@/hooks/useListParams'
+import { useListQuery } from '@/hooks/useListQuery'
 import { usePermissions } from '@/app/permissions'
 import { createEnumParamParser, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
@@ -51,38 +50,27 @@ type ParamDialogState =
 export function SystemParamPage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
-  const [params, updateParams] = useListParams<ParamListParams>(DEFAULT_PARAMS, PARAM_PARSERS)
   const [dialog, setDialog] = useState<ParamDialogState>(null)
+  const { params, updateParams, query, items, pagination } = useListQuery({
+    defaults: DEFAULT_PARAMS,
+    parsers: PARAM_PARSERS,
+    queryKey: queryKeys.params.list,
+    queryFn: (listParams, signal) =>
+      getParamPage(
+        {
+          page: listParams.page,
+          pageSize: listParams.pageSize,
+          keyword: listParams.keyword || undefined,
+          valueType: listParams.valueType || undefined,
+          status: listParams.status || undefined,
+        },
+        signal,
+      ),
+  })
 
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
   )
-
-  const query = useQuery({
-    queryKey: queryKeys.params.list(params),
-    queryFn: ({ signal }) =>
-      getParamPage(
-        {
-          page: params.page,
-          pageSize: params.pageSize,
-          keyword: params.keyword || undefined,
-          valueType: params.valueType || undefined,
-          status: params.status || undefined,
-        },
-        signal,
-      ),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    placeholderData: keepPreviousData,
-  })
-  const items = query.data?.items ?? []
-  const total = query.data?.total ?? 0
-  const pagination = useListPagination({
-    params,
-    updateParams,
-    total,
-    ready: query.isSuccess,
-  })
 
   const { pendingStatusId, deletingId, handleStatusChange, handleDelete } = useParamActions({
     items,

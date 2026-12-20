@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,8 +17,8 @@ import { UserSessionDialog } from '@/features/system-user/UserSessionDialog'
 import { createUserColumns } from '@/features/system-user/userColumns'
 import { useUserActions } from '@/features/system-user/useUserActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
-import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { useListPagination } from '@/hooks/useListPagination'
+import type { ListParamParsers } from '@/hooks/useListParams'
+import { useListQuery } from '@/hooks/useListQuery'
 import { usePermissions } from '@/app/permissions'
 import { parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
@@ -56,45 +56,40 @@ type UserDialogState =
 export function SystemUserPage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
-  const [params, updateParams] = useListParams<UserListParams>(DEFAULT_PARAMS, USER_PARSERS)
   const [dialog, setDialog] = useState<UserDialogState>(null)
   const canListRoles = can('system:role:list')
   const canToggleStatus = can('system:user:update')
+  const {
+    params,
+    updateParams,
+    query: usersQuery,
+    items,
+    pagination,
+  } = useListQuery({
+    defaults: DEFAULT_PARAMS,
+    parsers: USER_PARSERS,
+    queryKey: queryKeys.users.list,
+    queryFn: (listParams, signal) =>
+      getUserPage(
+        {
+          page: listParams.page,
+          pageSize: listParams.pageSize,
+          keyword: listParams.keyword || undefined,
+          roleId: listParams.roleId || undefined,
+          status: listParams.status || undefined,
+        },
+        signal,
+      ),
+  })
 
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
   )
 
-  const usersQuery = useQuery({
-    queryKey: queryKeys.users.list(params),
-    queryFn: ({ signal }) =>
-      getUserPage(
-        {
-          page: params.page,
-          pageSize: params.pageSize,
-          keyword: params.keyword || undefined,
-          roleId: params.roleId || undefined,
-          status: params.status || undefined,
-        },
-        signal,
-      ),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    placeholderData: keepPreviousData,
-  })
   const rolesQuery = useQuery({
     queryKey: queryKeys.roles.options,
     queryFn: ({ signal }) => listAllRoles(signal),
     enabled: canListRoles,
-  })
-
-  const items = usersQuery.data?.items ?? []
-  const total = usersQuery.data?.total ?? 0
-  const pagination = useListPagination({
-    params,
-    updateParams,
-    total,
-    ready: usersQuery.isSuccess,
   })
 
   const { pendingStatusId, deletingId, handleToggleStatus, handleDelete } = useUserActions({

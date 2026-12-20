@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,8 +12,8 @@ import { PermissionFormDialog } from '@/features/rbac/permission/PermissionFormD
 import { createPermissionColumns } from '@/features/rbac/permission/permissionColumns'
 import { usePermissionActions } from '@/features/rbac/permission/usePermissionActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
-import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { useListPagination } from '@/hooks/useListPagination'
+import type { ListParamParsers } from '@/hooks/useListParams'
+import { useListQuery } from '@/hooks/useListQuery'
 import { usePermissions } from '@/app/permissions'
 import { createEnumParamParser, parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
@@ -52,41 +51,27 @@ type PermissionDialogState =
 export function SystemPermissionPage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
-  const [params, updateParams] = useListParams<PermissionListParams>(
-    DEFAULT_PARAMS,
-    PERMISSION_PARSERS,
-  )
   const [dialog, setDialog] = useState<PermissionDialogState>(null)
+  const { params, updateParams, query, items, pagination } = useListQuery({
+    defaults: DEFAULT_PARAMS,
+    parsers: PERMISSION_PARSERS,
+    queryKey: queryKeys.permissions.list,
+    queryFn: (listParams, signal) =>
+      getPermissionPage(
+        {
+          page: listParams.page,
+          pageSize: listParams.pageSize,
+          keyword: listParams.keyword || undefined,
+          type: listParams.type || undefined,
+          status: listParams.status || undefined,
+        },
+        signal,
+      ),
+  })
 
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
   )
-
-  const query = useQuery({
-    queryKey: queryKeys.permissions.list(params),
-    queryFn: ({ signal }) =>
-      getPermissionPage(
-        {
-          page: params.page,
-          pageSize: params.pageSize,
-          keyword: params.keyword || undefined,
-          type: params.type || undefined,
-          status: params.status || undefined,
-        },
-        signal,
-      ),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    placeholderData: keepPreviousData,
-  })
-  const items = query.data?.items ?? []
-  const total = query.data?.total ?? 0
-  const pagination = useListPagination({
-    params,
-    updateParams,
-    total,
-    ready: query.isSuccess,
-  })
 
   const { pendingStatusId, deletingId, handleStatusChange, handleDelete } = usePermissionActions({
     items,

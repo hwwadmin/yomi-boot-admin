@@ -1,12 +1,12 @@
 import type { DataTablePagination } from '@/components/admin/data-table'
 import { usePageBounds } from '@/hooks/usePageBounds'
 
-interface PageParams {
+export interface ListPageParams {
   page: number
   pageSize: number
 }
 
-export interface UseListPaginationOptions<TParams extends PageParams> {
+export interface UseListPaginationOptions<TParams extends ListPageParams> {
   params: TParams
   updateParams: (patch: Partial<TParams>) => void
   total: number
@@ -14,7 +14,7 @@ export interface UseListPaginationOptions<TParams extends PageParams> {
 }
 
 /** 列表页分页构造：URL 参数同步、页码边界回退与 DataTable 分页入参 */
-export function useListPagination<TParams extends PageParams>({
+export function useListPagination<TParams extends ListPageParams>({
   params,
   updateParams,
   total,

@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,8 +9,8 @@ import { getAuditLogPage } from '@/features/system-audit-log/api'
 import { createAuditLogColumns } from '@/features/system-audit-log/auditLogColumns'
 import { EVENT_CODES, eventLabel } from '@/features/system-audit-log/auditLogMeta'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
-import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { useListPagination } from '@/hooks/useListPagination'
+import type { ListParamParsers } from '@/hooks/useListParams'
+import { useListQuery } from '@/hooks/useListQuery'
 import { todayRange } from '@/lib/datetime'
 import { queryKeys } from '@/lib/queryKeys'
 import { createEnumParamParser, parsePageSizeParam } from '@/lib/listParsers'
@@ -55,7 +54,28 @@ export function SystemAuditLogPage() {
     }),
     [initialRange],
   )
-  const [params, updateParams] = useListParams<AuditListParams>(defaults, AUDIT_PARSERS)
+  const { params, updateParams, query, items, pagination } = useListQuery({
+    defaults,
+    parsers: AUDIT_PARSERS,
+    queryKey: queryKeys.auditLogs.list,
+    queryFn: (listParams, signal) => {
+      const auditIdSearching = listParams.auditId.trim() !== ''
+      return getAuditLogPage(
+        {
+          page: listParams.page,
+          pageSize: listParams.pageSize,
+          keyword: listParams.keyword || undefined,
+          eventCode: listParams.eventCode || undefined,
+          phase: listParams.phase || undefined,
+          result: listParams.result || undefined,
+          auditId: listParams.auditId.trim() || undefined,
+          startTime: auditIdSearching ? undefined : listParams.startTime,
+          endTime: auditIdSearching ? undefined : listParams.endTime,
+        },
+        signal,
+      )
+    },
+  })
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
   )
@@ -67,36 +87,6 @@ export function SystemAuditLogPage() {
     () => [new Date(params.startTime), new Date(params.endTime)],
     [params.startTime, params.endTime],
   )
-
-  const query = useQuery({
-    queryKey: queryKeys.auditLogs.list(params),
-    queryFn: ({ signal }) =>
-      getAuditLogPage(
-        {
-          page: params.page,
-          pageSize: params.pageSize,
-          keyword: params.keyword || undefined,
-          eventCode: params.eventCode || undefined,
-          phase: params.phase || undefined,
-          result: params.result || undefined,
-          auditId: params.auditId.trim() || undefined,
-          startTime: auditIdSearching ? undefined : params.startTime,
-          endTime: auditIdSearching ? undefined : params.endTime,
-        },
-        signal,
-      ),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    placeholderData: keepPreviousData,
-  })
-  const items = query.data?.items ?? []
-  const total = query.data?.total ?? 0
-  const pagination = useListPagination({
-    params,
-    updateParams,
-    total,
-    ready: query.isSuccess,
-  })
 
   function handleSearch() {
     const keywordSubmitted = keywordFilter.submit()

@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,8 +12,8 @@ import { PermissionGroupFormDialog } from '@/features/rbac/permission-group/Perm
 import { createPermissionGroupColumns } from '@/features/rbac/permission-group/permissionGroupColumns'
 import { usePermissionGroupActions } from '@/features/rbac/permission-group/usePermissionGroupActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
-import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { useListPagination } from '@/hooks/useListPagination'
+import type { ListParamParsers } from '@/hooks/useListParams'
+import { useListQuery } from '@/hooks/useListQuery'
 import { usePermissions } from '@/app/permissions'
 import { parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
@@ -48,37 +47,26 @@ type GroupDialogState =
 export function SystemPermissionGroupPage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
-  const [params, updateParams] = useListParams<GroupListParams>(DEFAULT_PARAMS, GROUP_PARSERS)
   const [dialog, setDialog] = useState<GroupDialogState>(null)
+  const { params, updateParams, query, items, pagination } = useListQuery({
+    defaults: DEFAULT_PARAMS,
+    parsers: GROUP_PARSERS,
+    queryKey: queryKeys.permissionGroups.list,
+    queryFn: (listParams, signal) =>
+      getPermissionGroupPage(
+        {
+          page: listParams.page,
+          pageSize: listParams.pageSize,
+          keyword: listParams.keyword || undefined,
+          status: listParams.status || undefined,
+        },
+        signal,
+      ),
+  })
 
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
   )
-
-  const query = useQuery({
-    queryKey: queryKeys.permissionGroups.list(params),
-    queryFn: ({ signal }) =>
-      getPermissionGroupPage(
-        {
-          page: params.page,
-          pageSize: params.pageSize,
-          keyword: params.keyword || undefined,
-          status: params.status || undefined,
-        },
-        signal,
-      ),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    placeholderData: keepPreviousData,
-  })
-  const items = query.data?.items ?? []
-  const total = query.data?.total ?? 0
-  const pagination = useListPagination({
-    params,
-    updateParams,
-    total,
-    ready: query.isSuccess,
-  })
 
   const { pendingStatusId, deletingId, handleStatusChange, handleDelete } =
     usePermissionGroupActions({

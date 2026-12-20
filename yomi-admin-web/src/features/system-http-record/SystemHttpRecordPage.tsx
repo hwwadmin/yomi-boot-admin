@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -18,8 +18,8 @@ import {
   STATUS_CLASS_LABEL_KEYS,
 } from '@/features/system-http-record/httpRecordMeta'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
-import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
-import { useListPagination } from '@/hooks/useListPagination'
+import type { ListParamParsers } from '@/hooks/useListParams'
+import { useListQuery } from '@/hooks/useListQuery'
 import { todayRange } from '@/lib/datetime'
 import { queryKeys } from '@/lib/queryKeys'
 import { createEnumParamParser, parsePageSizeParam } from '@/lib/listParsers'
@@ -59,7 +59,24 @@ export function SystemHttpRecordPage() {
     }),
     [initialRange],
   )
-  const [params, updateParams] = useListParams<HttpRecordListParams>(defaults, HTTP_RECORD_PARSERS)
+  const { params, updateParams, query, items, pagination } = useListQuery({
+    defaults,
+    parsers: HTTP_RECORD_PARSERS,
+    queryKey: queryKeys.httpRecords.list,
+    queryFn: (listParams, signal) =>
+      getHttpRecordPage(
+        {
+          page: listParams.page,
+          pageSize: listParams.pageSize,
+          keyword: listParams.keyword || undefined,
+          method: listParams.method || undefined,
+          statusClass: listParams.statusClass || undefined,
+          startTime: listParams.startTime,
+          endTime: listParams.endTime,
+        },
+        signal,
+      ),
+  })
   const keywordFilter = useDebouncedFilterInput(params.keyword, (value) =>
     updateParams({ keyword: value }, { resetPage: true }),
   )
@@ -69,37 +86,10 @@ export function SystemHttpRecordPage() {
   )
   const [detailId, setDetailId] = useState<string | null>(null)
 
-  const query = useQuery({
-    queryKey: queryKeys.httpRecords.list(params),
-    queryFn: ({ signal }) =>
-      getHttpRecordPage(
-        {
-          page: params.page,
-          pageSize: params.pageSize,
-          keyword: params.keyword || undefined,
-          method: params.method || undefined,
-          statusClass: params.statusClass || undefined,
-          startTime: params.startTime,
-          endTime: params.endTime,
-        },
-        signal,
-      ),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    placeholderData: keepPreviousData,
-  })
   const detailQuery = useQuery({
     queryKey: queryKeys.httpRecords.detail(detailId),
     queryFn: ({ signal }) => getHttpRecordDetail(detailId ?? '', signal),
     enabled: detailId !== null,
-  })
-  const items = query.data?.items ?? []
-  const total = query.data?.total ?? 0
-  const pagination = useListPagination({
-    params,
-    updateParams,
-    total,
-    ready: query.isSuccess,
   })
 
   function handleSearch() {
