@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	appconsumer "yomi-admin-backend/apps/server/internal/consumer"
 	apphandler "yomi-admin-backend/apps/server/internal/handler"
 	httprecoreusecase "yomi-admin-backend/apps/server/internal/usecase/httprecord"
 
@@ -16,7 +17,7 @@ func registerHttpRecordConsumer(slot *plugin.PluginSlot, c container) {
 	if recordPlugin == nil {
 		return
 	}
-	recordPlugin.MustRegisterHandler(apphandler.NewHttpRecordConsumer(
+	recordPlugin.MustRegisterHandler(appconsumer.NewHttpRecordConsumer(
 		httprecoreusecase.NewSaveRecordUsecase(c.records.Records),
 	))
 }

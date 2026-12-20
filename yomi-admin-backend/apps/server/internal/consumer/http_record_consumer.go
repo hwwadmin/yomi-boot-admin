@@ -1,4 +1,5 @@
-package handler
+// Package consumer 入口适配层：插件消费回调
+package consumer
 
 import (
 	"context"
