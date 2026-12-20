@@ -20,6 +20,7 @@ export interface ListPageProps<TData> {
   getRowId?: (row: TData) => string
   filters?: ReactNode
   actions?: ReactNode
+  onSearch?: () => void
   onReset?: () => void
   children?: ReactNode
 }
@@ -33,12 +34,17 @@ export function ListPage<TData>({
   getRowId,
   filters,
   actions,
+  onSearch,
   onReset,
   children,
 }: ListPageProps<TData>) {
   return (
     <div>
-      <ListToolbar onReset={onReset} actions={actions}>
+      <ListToolbar
+        onSearch={onSearch ?? (() => void query.refetch())}
+        onReset={onReset}
+        actions={actions}
+      >
         {filters}
       </ListToolbar>
 

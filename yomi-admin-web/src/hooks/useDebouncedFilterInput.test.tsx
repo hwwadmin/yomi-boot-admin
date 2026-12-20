@@ -32,6 +32,11 @@ describe('useDebouncedFilterInput', () => {
 
     rerender({ applied: 'ops' })
     expect(result.current.value).toBe('  ops ')
+    let submitted = true
+    act(() => {
+      submitted = result.current.submit()
+    })
+    expect(submitted).toBe(false)
 
     rerender({ applied: 'reset' })
     expect(result.current.value).toBe('reset')
@@ -45,7 +50,11 @@ describe('useDebouncedFilterInput', () => {
     )
 
     act(() => result.current.setValue(' team '))
-    act(() => result.current.submit())
+    let submitted = false
+    act(() => {
+      submitted = result.current.submit()
+    })
+    expect(submitted).toBe(true)
     expect(commit).toHaveBeenLastCalledWith('team')
 
     rerender({ applied: 'team' })

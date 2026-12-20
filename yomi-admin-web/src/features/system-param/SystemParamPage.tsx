@@ -88,6 +88,11 @@ export function SystemParamPage() {
     onPageChange: (page) => updateParams({ page }),
   })
 
+  function handleSearch() {
+    if (keywordFilter.submit()) return
+    void query.refetch()
+  }
+
   function handleReset() {
     keywordFilter.setValue('')
     updateParams({ keyword: '', valueType: '', status: '' }, { resetPage: true })
@@ -165,6 +170,7 @@ export function SystemParamPage() {
           onClick={() => setDialog({ type: 'form', param: null })}
         />
       }
+      onSearch={handleSearch}
       onReset={handleReset}
       columns={columns}
       data={items}

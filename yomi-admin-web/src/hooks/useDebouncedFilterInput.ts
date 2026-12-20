@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 export interface DebouncedFilterInput {
   value: string
   setValue: (value: string) => void
-  submit: () => void
+  submit: () => boolean
   clear: () => void
 }
 
@@ -35,7 +35,9 @@ export function useDebouncedFilterInput(
     setValue: setInput,
     submit() {
       const trimmed = input.trim()
-      if (trimmed !== appliedValue) commit(trimmed)
+      if (trimmed === appliedValue) return false
+      commit(trimmed)
+      return true
     },
     clear() {
       setInput('')

@@ -94,6 +94,11 @@ export function SystemRolePage() {
     onPageChange: (page) => updateParams({ page }),
   })
 
+  function handleSearch() {
+    if (keywordFilter.submit()) return
+    void query.refetch()
+  }
+
   function handleReset() {
     keywordFilter.setValue('')
     updateParams({ keyword: '', status: '' }, { resetPage: true })
@@ -169,6 +174,7 @@ export function SystemRolePage() {
           />
         </>
       }
+      onSearch={handleSearch}
       onReset={handleReset}
       columns={columns}
       data={items}

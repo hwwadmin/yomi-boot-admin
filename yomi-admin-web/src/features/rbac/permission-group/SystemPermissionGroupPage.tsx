@@ -85,6 +85,11 @@ export function SystemPermissionGroupPage() {
       onPageChange: (page) => updateParams({ page }),
     })
 
+  function handleSearch() {
+    if (keywordFilter.submit()) return
+    void query.refetch()
+  }
+
   function handleReset() {
     keywordFilter.setValue('')
     updateParams({ keyword: '', status: '' }, { resetPage: true })
@@ -154,6 +159,7 @@ export function SystemPermissionGroupPage() {
           onClick={() => setDialog({ type: 'form', group: null })}
         />
       }
+      onSearch={handleSearch}
       onReset={handleReset}
       columns={columns}
       data={items}

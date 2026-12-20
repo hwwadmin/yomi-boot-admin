@@ -96,6 +96,12 @@ export function SystemAuditLogPage() {
     ready: query.isSuccess,
   })
 
+  function handleSearch() {
+    const keywordSubmitted = keywordFilter.submit()
+    const auditIdSubmitted = auditIdFilter.submit()
+    if (!keywordSubmitted && !auditIdSubmitted) void query.refetch()
+  }
+
   function handleReset() {
     keywordFilter.setValue('')
     auditIdFilter.setValue('')
@@ -184,6 +190,7 @@ export function SystemAuditLogPage() {
           />
         </>
       }
+      onSearch={handleSearch}
       onReset={handleReset}
       columns={columns}
       data={items}

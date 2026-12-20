@@ -1,5 +1,6 @@
 {
   "action": {
+    "search": "Search",
     "reset": "Reset",
     "edit": "Edit",
     "detail": "Details",

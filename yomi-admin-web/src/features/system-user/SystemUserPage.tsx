@@ -106,6 +106,11 @@ export function SystemUserPage() {
     ...(rolesQuery.data ?? []).map((role) => ({ value: role.id, label: role.name })),
   ]
 
+  function handleSearch() {
+    if (keywordFilter.submit()) return
+    void usersQuery.refetch()
+  }
+
   function resetFilters() {
     keywordFilter.setValue('')
     updateParams({ keyword: '', roleId: '', status: '' }, { resetPage: true })
@@ -192,6 +197,7 @@ export function SystemUserPage() {
           onClick={() => setDialog({ type: 'form', user: null })}
         />
       }
+      onSearch={handleSearch}
       onReset={resetFilters}
       columns={columns}
       data={items}

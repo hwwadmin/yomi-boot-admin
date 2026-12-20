@@ -100,6 +100,11 @@ export function SystemHttpRecordPage() {
     ready: query.isSuccess,
   })
 
+  function handleSearch() {
+    if (keywordFilter.submit()) return
+    void query.refetch()
+  }
+
   function handleReset() {
     keywordFilter.setValue('')
     updateParams(
@@ -174,6 +179,7 @@ export function SystemHttpRecordPage() {
           />
         </>
       }
+      onSearch={handleSearch}
       onReset={handleReset}
       columns={columns}
       data={items}

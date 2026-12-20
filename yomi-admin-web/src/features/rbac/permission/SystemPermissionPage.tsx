@@ -92,6 +92,11 @@ export function SystemPermissionPage() {
     onPageChange: (page) => updateParams({ page }),
   })
 
+  function handleSearch() {
+    if (keywordFilter.submit()) return
+    void query.refetch()
+  }
+
   function handleReset() {
     keywordFilter.setValue('')
     updateParams({ keyword: '', type: '', status: '' }, { resetPage: true })
@@ -170,6 +175,7 @@ export function SystemPermissionPage() {
           onClick={() => setDialog({ type: 'form', permission: null })}
         />
       }
+      onSearch={handleSearch}
       onReset={handleReset}
       columns={columns}
       data={items}

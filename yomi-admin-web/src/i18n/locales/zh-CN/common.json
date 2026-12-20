@@ -1,5 +1,6 @@
 {
   "action": {
+    "search": "查询",
     "reset": "重置",
     "edit": "编辑",
     "detail": "详情",
