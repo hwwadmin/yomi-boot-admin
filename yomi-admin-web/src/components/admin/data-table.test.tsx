@@ -63,5 +63,20 @@ describe('DataTable', () => {
     expect(screen.queryByText('共有 0 条')).not.toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(screen.queryByText('Nothing here')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('加载中')
+  })
+
+  it('shows a loading overlay while refreshing existing rows', () => {
+    render(<DataTable columns={columns} data={rows} loading />)
+    expect(screen.getByRole('status')).toHaveTextContent('加载中')
+    expect(screen.getByText('Alpha')).toBeInTheDocument()
+  })
+
+  it('shows a loading overlay when a refresh starts from the idle state', () => {
+    const { rerender } = render(<DataTable columns={columns} data={rows} />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    rerender(<DataTable columns={columns} data={rows} loading />)
+    expect(screen.getByRole('status')).toHaveTextContent('加载中')
   })
 })

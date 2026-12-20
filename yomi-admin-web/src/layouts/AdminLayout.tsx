@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation, useNavigation } from 'react-router'
 
 import { CommandPalette } from '@/components/admin/command-palette'
+import { FullPageLoading } from '@/components/admin/full-page-loading'
 import { useAppStore } from '@/stores/app'
 import { cn } from '@/lib/utils'
 
@@ -10,6 +11,7 @@ import { Sidebar } from './Sidebar'
 
 export function AdminLayout() {
   const location = useLocation()
+  const navigation = useNavigation()
   const isDashboard = location.pathname === '/dashboard'
   const sidebarCollapsed = useAppStore((state) => state.sidebarCollapsed)
   const mobileNavOpen = useAppStore((state) => state.mobileNavOpen)
@@ -73,7 +75,7 @@ export function AdminLayout() {
             !isDashboard && 'px-4 py-5 md:px-7.5 md:py-6.5',
           )}
         >
-          <Outlet />
+          {navigation.state === 'loading' ? <FullPageLoading /> : <Outlet />}
         </main>
       </div>
 

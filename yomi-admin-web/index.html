@@ -12,16 +12,72 @@
         try {
           var stored = localStorage.getItem('yomi:theme')
           var prefersDark =
-            !stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+            !stored &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
           if (stored === 'dark' || prefersDark) document.documentElement.classList.add('dark')
         } catch (error) {
           // localStorage 不可用时按系统样式走
         }
       })()
     </script>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+      }
+      .boot-loading {
+        display: flex;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #f0f4fa;
+        color: #52637c;
+        font:
+          14px/1.5 'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      html.dark .boot-loading {
+        background: #090f1e;
+        color: #afc0d8;
+      }
+      .boot-spinner {
+        width: 20px;
+        height: 20px;
+        border: 2px solid currentColor;
+        border-top-color: #1261df;
+        border-radius: 999px;
+        animation: boot-spin 0.8s linear infinite;
+      }
+      html.dark .boot-spinner {
+        border-top-color: #2564dc;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-spinner {
+          animation-duration: 1.6s;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-loading" role="status" aria-label="加载中">
+        <span class="boot-spinner" aria-hidden="true"></span>
+        <span>加载中</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

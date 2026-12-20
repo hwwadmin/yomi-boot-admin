@@ -18,6 +18,7 @@ import { useRoleActions } from '@/features/rbac/role/useRoleActions'
 import { useDebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
 import { useListPagination } from '@/hooks/useListPagination'
+import { useSmoothLoading } from '@/hooks/useSmoothLoading'
 import { usePermissions } from '@/app/permissions'
 import { parsePageSizeParam, parseStatusParam } from '@/lib/listParsers'
 import { queryKeys } from '@/lib/queryKeys'
@@ -70,6 +71,8 @@ export function SystemRolePage() {
         },
         signal,
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
     placeholderData: keepPreviousData,
   })
   const items = query.data?.items ?? []
@@ -93,6 +96,7 @@ export function SystemRolePage() {
     page: params.page,
     onPageChange: (page) => updateParams({ page }),
   })
+  const refreshLoading = useSmoothLoading(refreshing)
 
   function handleSearch() {
     if (keywordFilter.submit()) return
@@ -160,7 +164,7 @@ export function SystemRolePage() {
           <Can permission="system:rbac_cache:refresh">
             <Button
               variant="secondary"
-              loading={refreshing}
+              loading={refreshLoading}
               onClick={() => void handleRefreshCache()}
             >
               <RefreshCw className="size-4" aria-hidden="true" />

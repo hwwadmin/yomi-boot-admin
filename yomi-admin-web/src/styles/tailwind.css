@@ -157,6 +157,19 @@
   --font-mono: var(--app-font-mono);
 }
 
+@theme {
+  --animate-row-enter: row-enter 220ms ease-out;
+
+  @keyframes row-enter {
+    from {
+      transform: translateY(4px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+
 @layer base {
   *,
   ::before,

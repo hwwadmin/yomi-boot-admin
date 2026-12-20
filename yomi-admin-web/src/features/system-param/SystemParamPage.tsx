@@ -71,6 +71,8 @@ export function SystemParamPage() {
         },
         signal,
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
     placeholderData: keepPreviousData,
   })
   const items = query.data?.items ?? []

@@ -84,6 +84,8 @@ export function SystemHttpRecordPage() {
         },
         signal,
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
     placeholderData: keepPreviousData,
   })
   const detailQuery = useQuery({

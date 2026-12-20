@@ -11,6 +11,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Tooltip } from '@/components/ui/tooltip'
 import { getUserSessions, revokeUserSession, revokeUserSessions } from '@/features/system-user/api'
 import { useApiMutation } from '@/hooks/useApiMutation'
+import { useSmoothLoading } from '@/hooks/useSmoothLoading'
 import { usePermissions } from '@/app/permissions'
 import { createUserSessionColumns } from '@/features/system-user/userSessionColumns'
 import { queryKeys } from '@/lib/queryKeys'
@@ -45,6 +46,7 @@ export function UserSessionDialog({ user, onClose }: UserSessionDialogProps) {
 
   const { mutate: mutateRevoke } = revokeMutation
   const { mutate: mutateRevokeAll } = revokeAllMutation
+  const refreshLoading = useSmoothLoading(query.isFetching)
   const sessions = query.data ?? []
   const hasCurrentSession = sessions.some((session) => session.current)
   const displayName = user.nickname || user.username || ''
@@ -137,7 +139,7 @@ export function UserSessionDialog({ user, onClose }: UserSessionDialogProps) {
                 <Button
                   variant="secondary"
                   size="sm"
-                  loading={query.isFetching}
+                  loading={refreshLoading}
                   onClick={() => void query.refetch()}
                 >
                   <RefreshCw className="size-3.5" aria-hidden="true" />
