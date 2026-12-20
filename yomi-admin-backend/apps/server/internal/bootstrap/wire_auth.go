@@ -13,11 +13,13 @@ func newAuthRegistrar(c container) router.Registrar {
 		Login: authusecase.NewLoginUsecase(
 			c.users.Users, c.rbac.Auth, c.token, c.captchaVerifier, c.loginGuard, c.auditRecorder,
 		),
-		Captcha:        c.captcha,
-		Profile:        authusecase.NewProfileUsecase(c.users.Users, c.rbac.Auth),
-		UpdateProfile:  authusecase.NewUpdateProfileUsecase(c.users.Users, c.rbac.Auth),
-		Logout:         authusecase.NewLogoutUsecase(c.token),
-		ChangePassword: authusecase.NewChangePasswordUsecase(c.users.Users, c.token, c.idem, c.tx, c.auditRecorder),
-		LoginConfig:    c.loginConfig,
+		Captcha:       c.captcha,
+		Profile:       authusecase.NewProfileUsecase(c.users.Users, c.rbac.Auth),
+		UpdateProfile: authusecase.NewUpdateProfileUsecase(c.users.Users, c.rbac.Auth),
+		Logout:        authusecase.NewLogoutUsecase(c.token),
+		ChangePassword: authusecase.NewChangePasswordUsecase(
+			c.users.Users, c.token, c.idem, c.tx, c.auditRecorder, c.limiter, c.idemReplay,
+		),
+		LoginConfig: c.loginConfig,
 	})
 }

@@ -187,6 +187,16 @@ func TestAuthenticate(t *testing.T) {
 	}
 }
 
+func TestDummyPasswordHashUsesDefaultCost(t *testing.T) {
+	cost, err := passwd.Cost(dummyPasswordHash)
+	if err != nil {
+		t.Fatalf("dummy 哈希非法: %v", err)
+	}
+	if cost != passwd.DefaultCost {
+		t.Fatalf("dummy 哈希成本 = %d, want %d", cost, passwd.DefaultCost)
+	}
+}
+
 func TestCreateUser(t *testing.T) {
 	ctx := context.Background()
 	repo := newFakeUserRepo()
@@ -338,14 +348,22 @@ func TestChangePassword(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := svc.ChangePassword(ctx, tc.in); !errors.Is(err, tc.want) {
+			if err := svc.VerifyPasswordChange(ctx, tc.in); !errors.Is(err, tc.want) {
 				t.Fatalf("期望 %v，实际 %v", tc.want, err)
 			}
 		})
 	}
 
-	// 成功路径：新密码可登录，原密码失效
-	if err := svc.ChangePassword(ctx, &input.ChangePasswordInput{ID: admin.ID, OldPassword: "admin123", NewPassword: "newpass1"}); err != nil {
+	// 成功路径：校验通过后写入新密码，新密码可登录，原密码失效
+	change := &input.ChangePasswordInput{ID: admin.ID, OldPassword: "admin123", NewPassword: "newpass1"}
+	if err := svc.VerifyPasswordChange(ctx, change); err != nil {
+		t.Fatalf("校验改密入参失败: %v", err)
+	}
+	if err := svc.UpdatePassword(ctx, &input.UpdatePasswordInput{
+		ID:          admin.ID,
+		NewPassword: change.NewPassword,
+		OperatorID:  admin.ID,
+	}); err != nil {
 		t.Fatalf("修改密码失败: %v", err)
 	}
 	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "admin", Password: "newpass1"}); err != nil {

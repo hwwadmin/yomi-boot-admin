@@ -12,6 +12,7 @@ import (
 	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 	userentity "yomi-admin-backend/domains/user/pkg/shared/entity"
+	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 	useroutput "yomi-admin-backend/domains/user/pkg/shared/output"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
@@ -23,16 +24,33 @@ import (
 // fakeUserService 是用户领域服务测试桩
 type fakeUserService struct {
 	usercontract.UserService
-	calls int
-	got   *userinput.AuthenticateInput
-	out   *useroutput.AuthenticateOutput
-	err   error
+	calls    int
+	got      *userinput.AuthenticateInput
+	out      *useroutput.AuthenticateOutput
+	err      error
+	getUser  *userentity.User
+	getErr   error
+	getCalls int
 }
 
 func (f *fakeUserService) Authenticate(_ context.Context, in *userinput.AuthenticateInput) (*useroutput.AuthenticateOutput, error) {
 	f.calls++
 	f.got = in
 	return f.out, f.err
+}
+
+func (f *fakeUserService) GetByID(_ context.Context, _ int64) (*userentity.User, error) {
+	f.getCalls++
+	if f.getErr != nil {
+		return nil, f.getErr
+	}
+	if f.getUser != nil {
+		return f.getUser, nil
+	}
+	if f.out != nil && f.out.User != nil {
+		return f.out.User, nil
+	}
+	return nil, errors.Sentinel(usercontract.ErrUserNotFound)
 }
 
 // fakeAuthService 是 RBAC 授权查询测试桩
@@ -58,9 +76,11 @@ func (f *fakeAuthService) ListMenus(context.Context, int64) ([]*rbacentity.Permi
 // fakeTokenService 是令牌服务测试桩；可注入签发失败
 type fakeTokenService struct {
 	token.TokenService
-	value   string
-	err     error
-	session *token.TokenSession
+	value     string
+	err       error
+	session   *token.TokenSession
+	revoked   []string
+	revokeErr error
 }
 
 func (f *fakeTokenService) Issue(_ context.Context, session *token.TokenSession) (string, error) {
@@ -69,6 +89,14 @@ func (f *fakeTokenService) Issue(_ context.Context, session *token.TokenSession)
 		return "", f.err
 	}
 	return f.value, nil
+}
+
+func (f *fakeTokenService) Revoke(_ context.Context, tokenValue string) error {
+	if f.revokeErr != nil {
+		return f.revokeErr
+	}
+	f.revoked = append(f.revoked, tokenValue)
+	return nil
 }
 
 // fakeCaptchaVerifier 是登录验证码测试桩
@@ -146,6 +174,7 @@ func TestLoginVerifiesCaptchaThenIssuesToken(t *testing.T) {
 		ID:       7,
 		Username: "admin",
 		Nickname: "超级管理员",
+		Status:   userenums.UserStatusEnabled,
 	}}}
 	auth := &fakeAuthService{
 		permissions: []string{"*"},
@@ -330,6 +359,7 @@ func TestLoginIgnoresGuardResetFailure(t *testing.T) {
 		ID:       7,
 		Username: "admin",
 		Nickname: "超级管理员",
+		Status:   userenums.UserStatusEnabled,
 	}}}
 	guard := &fakeLoginGuard{successErr: errors.New("redis down")}
 
@@ -350,6 +380,7 @@ func TestLoginKeepsFailureBudgetWhenIssueFails(t *testing.T) {
 		ID:       7,
 		Username: "admin",
 		Nickname: "超级管理员",
+		Status:   userenums.UserStatusEnabled,
 	}}}
 	guard := &fakeLoginGuard{}
 
@@ -436,5 +467,57 @@ func TestLoginRejectsOversizedInput(t *testing.T) {
 					guard.beforeCalls, captcha.calls, users.calls)
 			}
 		})
+	}
+}
+
+func TestLoginRevokesTokenWhenUserDisabledAfterIssue(t *testing.T) {
+	users := &fakeUserService{
+		out: &useroutput.AuthenticateOutput{User: &userentity.User{
+			ID:       7,
+			Username: "admin",
+			Nickname: "超级管理员",
+			Status:   userenums.UserStatusEnabled,
+		}},
+		getUser: &userentity.User{ID: 7, Status: userenums.UserStatusDisabled},
+	}
+	tokens := &fakeTokenService{value: "tok"}
+	guard := &fakeLoginGuard{}
+	uc := NewLoginUsecase(users, &fakeAuthService{}, tokens, &fakeCaptchaVerifier{}, guard, nil)
+
+	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
+	if !errors.Is(err, usercontract.ErrUserDisabled) {
+		t.Fatalf("期望 ErrUserDisabled，实际 %v", err)
+	}
+	if len(tokens.revoked) != 1 || tokens.revoked[0] != "tok" {
+		t.Fatalf("复核失败应回滚已签发令牌: %v", tokens.revoked)
+	}
+	if guard.successCalls != 1 {
+		t.Fatalf("密码正确但账号已禁用应清空失败预算: %d", guard.successCalls)
+	}
+}
+
+func TestLoginRevokesTokenWhenUserDeletedAfterIssue(t *testing.T) {
+	users := &fakeUserService{
+		out: &useroutput.AuthenticateOutput{User: &userentity.User{
+			ID:       7,
+			Username: "admin",
+			Nickname: "超级管理员",
+			Status:   userenums.UserStatusEnabled,
+		}},
+		getErr: errors.Sentinel(usercontract.ErrUserNotFound),
+	}
+	tokens := &fakeTokenService{value: "tok"}
+	guard := &fakeLoginGuard{}
+	uc := NewLoginUsecase(users, &fakeAuthService{}, tokens, &fakeCaptchaVerifier{}, guard, nil)
+
+	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
+	if !errors.Is(err, usercontract.ErrInvalidCredential) {
+		t.Fatalf("期望 ErrInvalidCredential，实际 %v", err)
+	}
+	if len(tokens.revoked) != 1 || tokens.revoked[0] != "tok" {
+		t.Fatalf("复核失败应回滚已签发令牌: %v", tokens.revoked)
+	}
+	if guard.releaseCalls != 1 {
+		t.Fatalf("用户已删除应释放预占: %d", guard.releaseCalls)
 	}
 }

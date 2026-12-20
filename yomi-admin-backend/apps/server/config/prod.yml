@@ -12,6 +12,8 @@ http:
   idle_timeout_seconds: 90
   shutdown_timeout_seconds: 10
   max_request_body_bytes: 1048576
+  # 可信反向代理 IP/CIDR；生产经 Nginx/LB 转发时必须包含代理地址，否则客户端 IP 全部取代理地址
+  trusted_proxies: ${YOMI_ADMIN_HTTP_TRUSTED_PROXIES:["127.0.0.1", "::1"]}
 
 masking:
   placeholder: "***"

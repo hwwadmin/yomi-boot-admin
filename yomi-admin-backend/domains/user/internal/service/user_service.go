@@ -22,6 +22,8 @@ import (
 const (
 	minPasswordBytes = 6
 	maxNicknameRunes = 32
+	// dummyPasswordHash 是用户不存在时参与 bcrypt 比对的固定哈希，用于抹平登录耗时差异
+	dummyPasswordHash = "$2a$10$3cgxANk0gaQbx.Sz7QlF6uNxREYPJIXV1zz8GahaLOIRfUkhqwiUy"
 )
 
 var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_]{4,32}$`)
@@ -51,6 +53,7 @@ func (s *UserService) Authenticate(ctx context.Context, in *input.AuthenticateIn
 		return nil, err
 	}
 	if !found {
+		_ = passwd.Verify(dummyPasswordHash, in.Password)
 		return nil, errors.Sentinel(service_contract.ErrInvalidCredential)
 	}
 
@@ -256,8 +259,8 @@ func (s *UserService) Delete(ctx context.Context, in *input.DeleteUserInput) err
 	return s.users.SoftDelete(ctx, in.ID, in.OperatorID)
 }
 
-// ChangePassword 校验原密码后修改密码；调用方负责撤销该用户的登录令牌
-func (s *UserService) ChangePassword(ctx context.Context, in *input.ChangePasswordInput) error {
+// VerifyPasswordChange 校验改密入参与原密码，不写库
+func (s *UserService) VerifyPasswordChange(ctx context.Context, in *input.ChangePasswordInput) error {
 	if in.ID <= 0 {
 		return errors.Sentinel(service_contract.ErrUserNotFound)
 	}
@@ -283,12 +286,23 @@ func (s *UserService) ChangePassword(ctx context.Context, in *input.ChangePasswo
 	if in.NewPassword == in.OldPassword {
 		return errors.Sentinel(service_contract.ErrPasswordUnchanged)
 	}
+	return nil
+}
+
+// UpdatePassword 校验并写入新密码
+func (s *UserService) UpdatePassword(ctx context.Context, in *input.UpdatePasswordInput) error {
+	if in == nil || in.ID <= 0 {
+		return errors.Sentinel(service_contract.ErrUserNotFound)
+	}
+	if err := validatePassword(in.NewPassword); err != nil {
+		return err
+	}
 
 	passwordHash, err := hashPassword(in.NewPassword)
 	if err != nil {
 		return err
 	}
-	return s.users.UpdatePassword(ctx, in.ID, passwordHash, in.ID)
+	return s.users.UpdatePassword(ctx, in.ID, passwordHash, in.OperatorID)
 }
 
 // ResetPassword 直接重置密码；调用方负责超管权限校验与撤销该用户的登录令牌

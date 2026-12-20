@@ -24,8 +24,10 @@ type UserService interface {
 	UpdateProfile(ctx context.Context, in *input.UpdateProfileInput) (*entity.User, error)
 	// Delete 软删除用户；调用方负责最后一名超管与自操作校验
 	Delete(ctx context.Context, in *input.DeleteUserInput) error
-	// ChangePassword 校验原密码后修改密码；调用方负责撤销该用户的登录令牌
-	ChangePassword(ctx context.Context, in *input.ChangePasswordInput) error
+	// VerifyPasswordChange 校验改密入参与原密码，不写库
+	VerifyPasswordChange(ctx context.Context, in *input.ChangePasswordInput) error
+	// UpdatePassword 校验并写入新密码；调用方负责撤销该用户的登录令牌
+	UpdatePassword(ctx context.Context, in *input.UpdatePasswordInput) error
 	// ResetPassword 直接重置密码（不需要原密码）；调用方负责权限校验与撤销该用户的登录令牌
 	ResetPassword(ctx context.Context, in *input.ResetPasswordInput) error
 	// GetNamesByIDs 按用户 ID 批量取用户名（供其他域的列表回填）；不存在或已软删除的 ID 不出现在结果里

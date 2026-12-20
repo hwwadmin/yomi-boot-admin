@@ -61,6 +61,13 @@ type ChangePasswordInput struct {
 	NewPassword string
 }
 
+// UpdatePasswordInput 写入新密码入参；调用方负责原密码或权限校验
+type UpdatePasswordInput struct {
+	ID          int64
+	NewPassword string
+	OperatorID  int64
+}
+
 // ResetPasswordInput 重置他人密码入参；不需要原密码，权限由调用方在编排层校验
 type ResetPasswordInput struct {
 	ID          int64

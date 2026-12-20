@@ -66,3 +66,34 @@ func RunIdempotent[T any](
 	}
 	return frameworkidem.Execute(guard, runner, ctx, key, fn)
 }
+
+// IdempotencyRecordFinder 按幂等键查询记录
+type IdempotencyRecordFinder interface {
+	FindByKey(ctx context.Context, bizID, bizSubID string) (*frameworkidem.SysBiz, error)
+}
+
+// IdempotencyReplayChecker 查询幂等键是否已有已完成记录
+type IdempotencyReplayChecker interface {
+	Completed(ctx context.Context, key frameworkidem.Key) (bool, error)
+}
+
+type idempotencyReplayChecker struct {
+	finder IdempotencyRecordFinder
+}
+
+// NewIdempotencyReplayChecker 创建已完成幂等记录查询器
+func NewIdempotencyReplayChecker(finder IdempotencyRecordFinder) IdempotencyReplayChecker {
+	return &idempotencyReplayChecker{finder: finder}
+}
+
+// Completed 判断幂等键是否已完成
+func (c *idempotencyReplayChecker) Completed(ctx context.Context, key frameworkidem.Key) (bool, error) {
+	if c == nil || c.finder == nil || key.BizID == "" {
+		return false, nil
+	}
+	row, err := c.finder.FindByKey(ctx, key.BizID, key.BizSubID)
+	if err != nil {
+		return false, err
+	}
+	return row != nil && row.Status == frameworkidem.StatusCompleted, nil
+}

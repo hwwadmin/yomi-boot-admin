@@ -12,6 +12,7 @@ http:
   idle_timeout_seconds: 90
   shutdown_timeout_seconds: 10
   max_request_body_bytes: 1048576
+  trusted_proxies: ${YOMI_ADMIN_HTTP_TRUSTED_PROXIES:["127.0.0.1", "::1"]}
 
 masking:
   placeholder: "***"

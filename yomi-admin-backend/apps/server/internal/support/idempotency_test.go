@@ -81,3 +81,63 @@ func TestRunIdempotentWithoutKeyRunsOnce(t *testing.T) {
 		t.Fatalf("runner.runs = %d, calls = %d, want 1/1", runner.runs, calls)
 	}
 }
+
+type fakeIdempotencyFinder struct {
+	row *frameworkidem.SysBiz
+	err error
+	got [2]string
+}
+
+func (f *fakeIdempotencyFinder) FindByKey(_ context.Context, bizID, bizSubID string) (*frameworkidem.SysBiz, error) {
+	f.got = [2]string{bizID, bizSubID}
+	return f.row, f.err
+}
+
+func TestIdempotencyReplayChecker(t *testing.T) {
+	key := frameworkidem.Key{BizID: "biz", BizSubID: "op"}
+
+	cases := []struct {
+		name string
+		row  *frameworkidem.SysBiz
+		want bool
+	}{
+		{name: "无记录", row: nil, want: false},
+		{name: "处理中", row: &frameworkidem.SysBiz{Status: frameworkidem.StatusProcessing}, want: false},
+		{name: "已完成", row: &frameworkidem.SysBiz{Status: frameworkidem.StatusCompleted}, want: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			finder := &fakeIdempotencyFinder{row: tc.row}
+			checker := NewIdempotencyReplayChecker(finder)
+			got, err := checker.Completed(context.Background(), key)
+			if err != nil {
+				t.Fatalf("Completed 失败: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("Completed = %v, want %v", got, tc.want)
+			}
+			if finder.got != [2]string{"biz", "op"} {
+				t.Fatalf("查询入参不符: %v", finder.got)
+			}
+		})
+	}
+
+	t.Run("空键直接返回 false", func(t *testing.T) {
+		finder := &fakeIdempotencyFinder{row: &frameworkidem.SysBiz{Status: frameworkidem.StatusCompleted}}
+		got, err := NewIdempotencyReplayChecker(finder).Completed(context.Background(), frameworkidem.Key{})
+		if err != nil || got {
+			t.Fatalf("空键应为 false/nil，实际 got=%v err=%v", got, err)
+		}
+		if finder.got != [2]string{} {
+			t.Fatalf("空键不应查库: %v", finder.got)
+		}
+	})
+
+	t.Run("查询错误向上返回", func(t *testing.T) {
+		boom := errors.New("db down")
+		finder := &fakeIdempotencyFinder{err: boom}
+		if _, err := NewIdempotencyReplayChecker(finder).Completed(context.Background(), key); !errors.Is(err, boom) {
+			t.Fatalf("期望查询错误，实际 %v", err)
+		}
+	})
+}

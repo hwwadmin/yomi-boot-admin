@@ -3,12 +3,14 @@ package auth
 
 import (
 	"context"
+	"time"
 	"yomi-admin-backend/apps/server/internal/support/audit"
 	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
 
 	loginguard "yomi-admin-backend/apps/server/internal/support/loginguard"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
+	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
 	"github.com/hwwadmin/yomi-boot/component/common/token"
@@ -22,6 +24,8 @@ const (
 	maxLoginUsernameBytes = 64
 	// maxUserAgentBytes 是写入令牌上下文的 User-Agent 上限，避免异常长头撑大会话快照
 	maxUserAgentBytes = 512
+	// issuedTokenRevokeTimeout 是登录复核失败后回滚已签发令牌的超时时间
+	issuedTokenRevokeTimeout = 2 * time.Second
 )
 
 // captchaVerifier 校验登录图像验证码
@@ -170,6 +174,18 @@ func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP
 		return nil, errors.Wrap(err, "签发令牌失败")
 	}
 
+	if checkErr := uc.checkIssuedUser(ctx, out.User.ID); checkErr != nil {
+		uc.revokeIssuedToken(ctx, tokenValue)
+		if errors.Is(checkErr, service_contract.ErrUserDisabled) {
+			if guardErr := uc.guard.RecordSuccess(ctx, in.Username, clientIP); guardErr != nil {
+				logger.Warn(ctx, "清空账号登录失败计数失败", "error", guardErr)
+			}
+		} else {
+			uc.releaseReservation(ctx, in.Username, clientIP)
+		}
+		return nil, checkErr
+	}
+
 	// 整条登录链路成功后才清空失败预算：聚合权限或签发令牌失败时保留计数，
 	// 下一次尝试仍受既有预算约束。清零失败只记日志，不影响登录返回。
 	if err := uc.guard.RecordSuccess(ctx, in.Username, clientIP); err != nil {
@@ -177,6 +193,30 @@ func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP
 	}
 
 	return &view.LoginOutput{Token: tokenValue, User: identity}, nil
+}
+
+// checkIssuedUser 在签发令牌后复核用户仍为启用状态，避免与禁用/删除并发竞态
+func (uc *LoginUsecase) checkIssuedUser(ctx context.Context, userID int64) error {
+	user, err := uc.users.GetByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, service_contract.ErrUserNotFound) {
+			return errors.Sentinel(service_contract.ErrInvalidCredential)
+		}
+		return errors.Wrap(err, "复核登录用户状态失败")
+	}
+	if user == nil || user.Status != userenums.UserStatusEnabled {
+		return errors.Sentinel(service_contract.ErrUserDisabled)
+	}
+	return nil
+}
+
+// revokeIssuedToken 撤销刚签发但复核未通过的令牌
+func (uc *LoginUsecase) revokeIssuedToken(ctx context.Context, tokenValue string) {
+	revokeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), issuedTokenRevokeTimeout)
+	defer cancel()
+	if err := uc.token.Revoke(revokeCtx, tokenValue); err != nil {
+		logger.Warn(ctx, "回滚已签发登录令牌失败", "error", err)
+	}
 }
 
 // releaseReservation 释放失败预算预占；仅用于不走失败计数、也不清空预算的出口

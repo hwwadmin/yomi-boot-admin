@@ -12,6 +12,7 @@
     "ADMIN_CAPTCHA_REQUIRED": "请输入验证码",
     "ADMIN_CAPTCHA_TOO_FREQUENT": "操作过于频繁，请稍后重试",
     "ADMIN_CAPTCHA_UNAVAILABLE": "验证码服务暂不可用，请稍后重试",
+    "ADMIN_CHANGE_PASSWORD_RATE_LIMITED": "改密操作过于频繁，请稍后重试",
     "ADMIN_HTTP_RECORD_NOT_FOUND": "访问记录不存在",
     "ADMIN_IDEMPOTENCY_KEY_INVALID": "幂等键不合法，请刷新页面后重试",
     "ADMIN_INVALID_CREDENTIAL": "用户名或密码错误",

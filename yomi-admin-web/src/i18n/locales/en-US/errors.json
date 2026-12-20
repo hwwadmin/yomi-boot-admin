@@ -12,6 +12,7 @@
     "ADMIN_CAPTCHA_REQUIRED": "Please enter the captcha",
     "ADMIN_CAPTCHA_TOO_FREQUENT": "Too many requests. Please try again later",
     "ADMIN_CAPTCHA_UNAVAILABLE": "The captcha service is unavailable. Please try again later",
+    "ADMIN_CHANGE_PASSWORD_RATE_LIMITED": "Too many password change attempts. Please try again later",
     "ADMIN_HTTP_RECORD_NOT_FOUND": "Access record not found",
     "ADMIN_IDEMPOTENCY_KEY_INVALID": "Invalid idempotency key. Please refresh the page and try again",
     "ADMIN_INVALID_CREDENTIAL": "Incorrect username or password",

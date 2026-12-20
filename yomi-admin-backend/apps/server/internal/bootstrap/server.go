@@ -21,6 +21,7 @@ import (
 	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
 	"github.com/hwwadmin/yomi-boot/component/common/distlock"
 	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
+	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/appctx"
 	"github.com/hwwadmin/yomi-boot/component/core/config"
@@ -57,6 +58,8 @@ type container struct {
 	tx              tx.Executor
 	token           token.TokenService
 	idem            *frameworkidem.Guard
+	idemReplay      support.IdempotencyReplayChecker
+	limiter         redisratelimit.LimitService
 	captcha         *authusecase.GenerateCaptchaUsecase
 	captchaVerifier *support.CaptchaVerifier
 	loginGuard      *loginguard.Guard
@@ -90,8 +93,9 @@ func load(slot *plugin.PluginSlot) container {
 		}
 
 		// 业务幂等守卫：t_sys_biz 为真源、Redis 结果缓存为快路径、分布式锁串行同键请求
+		idemRepo := frameworkidem.NewRepository(db.DB())
 		idemGuard := frameworkidem.NewGuard(
-			frameworkidem.NewRepository(db.DB()),
+			idemRepo,
 			snowflakePlugin.Generator(),
 			redisPlugin.Service(),
 			redisPlugin.DistLockFactory(),
@@ -162,9 +166,11 @@ func load(slot *plugin.PluginSlot) container {
 				DBType:      db.Type(),
 				IDGenerator: snowflakePlugin.Generator(),
 			}),
-			tx:    txPlugin.Executor(),
-			token: tokenPlugin.Service(),
-			idem:  idemGuard,
+			tx:         txPlugin.Executor(),
+			token:      tokenPlugin.Service(),
+			idem:       idemGuard,
+			idemReplay: support.NewIdempotencyReplayChecker(idemRepo),
+			limiter:    rateLimitPlugin.Limiter(),
 			captcha: authusecase.NewGenerateCaptchaUsecase(
 				captchaService,
 				rateLimitPlugin.Limiter(),
@@ -203,12 +209,15 @@ func toRbacCacheOptions(cfg svcconfig.RbacCacheConfig) rbacprovider.CacheOptions
 	}
 }
 
-// Middlewares 在默认中间件链后追加 RBAC 鉴权
+// Middlewares 在默认中间件链后追加用户状态校验与 RBAC 鉴权
 func Middlewares(slot *plugin.PluginSlot) []gin.HandlerFunc {
 	c := load(slot)
 
 	middlewares := server.DefaultMiddlewares(slot)
-	return append(middlewares, middleware.RBAC(c.rbac.Auth, c.rbacSkip))
+	return append(middlewares,
+		middleware.ActiveUser(c.users.Users, c.token),
+		middleware.RBAC(c.rbac.Auth, c.rbacSkip),
+	)
 }
 
 // splitPublicRoutes 把公开路由拆成 RBAC 跳过集合与免令牌路径清单。
