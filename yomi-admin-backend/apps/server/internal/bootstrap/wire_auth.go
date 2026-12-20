@@ -10,7 +10,7 @@ import (
 // newAuthRegistrar 组装认证模块：验证码、登录、个人资料与改密
 func newAuthRegistrar(c container) router.Registrar {
 	return apphandler.NewAuthHandler(apphandler.AuthHandlerDeps{
-		Login:          authusecase.NewLoginUsecase(c.users.Users, c.rbac.Auth, c.token, c.captcha, c.loginGuard),
+		Login:          authusecase.NewLoginUsecase(c.users.Users, c.rbac.Auth, c.token, c.captchaVerifier, c.loginGuard),
 		Captcha:        c.captcha,
 		Profile:        authusecase.NewProfileUsecase(c.users.Users, c.rbac.Auth),
 		UpdateProfile:  authusecase.NewUpdateProfileUsecase(c.users.Users, c.rbac.Auth),

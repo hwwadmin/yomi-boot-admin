@@ -5,6 +5,7 @@ import (
 	"sync"
 	svcconfig "yomi-admin-backend/apps/server/internal/config"
 	"yomi-admin-backend/apps/server/internal/middleware"
+	"yomi-admin-backend/apps/server/internal/support"
 	"yomi-admin-backend/apps/server/internal/support/audit"
 	"yomi-admin-backend/apps/server/internal/support/loginguard"
 	authusecase "yomi-admin-backend/apps/server/internal/usecase/auth"
@@ -47,20 +48,21 @@ func Options() boot.Options {
 
 // container 保存 Wire 与 Middlewares 共用的装配结果
 type container struct {
-	users         userprovider.Module
-	rbac          rbacprovider.Module
-	records       httprecordprovider.Module
-	audit         auditlogprovider.Module
-	auditRecorder audit.Recorder
-	sysparam      sysparamprovider.Module
-	tx            tx.Executor
-	token         token.TokenService
-	idem          *frameworkidem.Guard
-	captcha       *authusecase.CaptchaUsecase
-	loginGuard    *loginguard.Guard
-	loginConfig   *authusecase.LoginConfigUsecase
-	appCtx        appctx.AppCtx
-	lock          distlock.DistLockFactory
+	users           userprovider.Module
+	rbac            rbacprovider.Module
+	records         httprecordprovider.Module
+	audit           auditlogprovider.Module
+	auditRecorder   audit.Recorder
+	sysparam        sysparamprovider.Module
+	tx              tx.Executor
+	token           token.TokenService
+	idem            *frameworkidem.Guard
+	captcha         *authusecase.GenerateCaptchaUsecase
+	captchaVerifier *support.CaptchaVerifier
+	loginGuard      *loginguard.Guard
+	loginConfig     *authusecase.LoginConfigUsecase
+	appCtx          appctx.AppCtx
+	lock            distlock.DistLockFactory
 	// rbacSkip 是免接口权限校验的路由集合，键为 "GET /api/auth/login"，由 biz.auth.public_paths 生成
 	rbacSkip map[string]struct{}
 }
@@ -115,6 +117,7 @@ func load(slot *plugin.PluginSlot) container {
 		if err != nil {
 			panic(err)
 		}
+		captchaService := captcha.MustNew(captchaStore, bizCfg.Captcha.ToConfig())
 
 		rbacModule, err := rbacprovider.Provide(rbacprovider.Deps{
 			DB:          db.DB(),
@@ -162,12 +165,12 @@ func load(slot *plugin.PluginSlot) container {
 			tx:    txPlugin.Executor(),
 			token: tokenPlugin.Service(),
 			idem:  idemGuard,
-			captcha: authusecase.NewCaptchaUsecase(
-				captcha.MustNew(captchaStore, bizCfg.Captcha.ToConfig()),
+			captcha: authusecase.NewGenerateCaptchaUsecase(
+				captchaService,
 				rateLimitPlugin.Limiter(),
 				bizCfg.Captcha.RefreshInterval(),
-				bizCfg.Captcha.EnabledOrDefault(),
 			),
+			captchaVerifier: support.NewCaptchaVerifier(captchaService, bizCfg.Captcha.EnabledOrDefault()),
 			loginGuard: loginguard.New(
 				redisPlugin.Service(),
 				rateLimitPlugin.Limiter(),

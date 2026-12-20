@@ -18,7 +18,7 @@ import (
 // AuthHandler 认证相关路由
 type AuthHandler struct {
 	loginUC         *authusecase.LoginUsecase
-	captchaUC       *authusecase.CaptchaUsecase
+	captchaUC       *authusecase.GenerateCaptchaUsecase
 	profileUC       *authusecase.ProfileUsecase
 	updateProfileUC *authusecase.UpdateProfileUsecase
 	logoutUC        *authusecase.LogoutUsecase
@@ -32,7 +32,7 @@ type AuthHandler struct {
 // AuthHandlerDeps 认证 Handler 依赖
 type AuthHandlerDeps struct {
 	Login          *authusecase.LoginUsecase
-	Captcha        *authusecase.CaptchaUsecase
+	Captcha        *authusecase.GenerateCaptchaUsecase
 	Profile        *authusecase.ProfileUsecase
 	UpdateProfile  *authusecase.UpdateProfileUsecase
 	Logout         *authusecase.LogoutUsecase
@@ -80,7 +80,7 @@ func (h *AuthHandler) loginConfig(c *gin.Context) {
 func (h *AuthHandler) captcha(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	handle(c, func(ctx context.Context) (*authusecase.CaptchaOutput, error) {
-		return h.captchaUC.Generate(ctx, ginutil.ClientIP(c))
+		return h.captchaUC.Execute(ctx, ginutil.ClientIP(c))
 	})
 }
 

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"yomi-admin-backend/apps/server/internal/support"
 	"yomi-admin-backend/apps/server/internal/support/loginguard"
 
 	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
@@ -200,7 +201,7 @@ func TestLoginVerifiesCaptchaThenIssuesToken(t *testing.T) {
 
 func TestLoginStopsWhenCaptchaFails(t *testing.T) {
 	users := &fakeUserService{}
-	captcha := &fakeCaptchaVerifier{err: errors.Sentinel(ErrCaptchaMismatch)}
+	captcha := &fakeCaptchaVerifier{err: errors.Sentinel(support.ErrCaptchaMismatch)}
 	guard := &fakeLoginGuard{}
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, captcha, guard)
@@ -210,7 +211,7 @@ func TestLoginStopsWhenCaptchaFails(t *testing.T) {
 		CaptchaID:   "cid",
 		CaptchaCode: "0000",
 	}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, ErrCaptchaMismatch) {
+	if !errors.Is(err, support.ErrCaptchaMismatch) {
 		t.Fatalf("期望 ErrCaptchaMismatch，实际 %v", err)
 	}
 	if users.calls != 0 {

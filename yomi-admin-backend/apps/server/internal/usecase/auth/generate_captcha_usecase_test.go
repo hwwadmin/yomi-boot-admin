@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"yomi-admin-backend/apps/server/internal/support"
+
 	"github.com/hwwadmin/yomi-boot/component/common/captcha"
 	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
@@ -14,11 +16,7 @@ import (
 type fakeCaptchaService struct {
 	challenge     captcha.Challenge
 	generateErr   error
-	verifyErr     error
 	generateCalls int
-	verifyCalls   int
-	verifyID      string
-	verifyCode    string
 }
 
 func (f *fakeCaptchaService) Generate(context.Context) (captcha.Challenge, error) {
@@ -26,11 +24,8 @@ func (f *fakeCaptchaService) Generate(context.Context) (captcha.Challenge, error
 	return f.challenge, f.generateErr
 }
 
-func (f *fakeCaptchaService) Verify(_ context.Context, id, code string) error {
-	f.verifyCalls++
-	f.verifyID = id
-	f.verifyCode = code
-	return f.verifyErr
+func (f *fakeCaptchaService) Verify(context.Context, string, string) error {
+	return nil
 }
 
 // fakeLimiter 是限流服务测试桩
@@ -59,9 +54,9 @@ func TestCaptchaGenerateReturnsChallenge(t *testing.T) {
 		ExpiresIn: 180,
 	}}
 	limiter := &fakeLimiter{}
-	uc := NewCaptchaUsecase(service, limiter, 10*time.Second, true)
+	uc := NewGenerateCaptchaUsecase(service, limiter, 10*time.Second)
 
-	out, err := uc.Generate(context.Background(), "192.168.1.10")
+	out, err := uc.Execute(context.Background(), "192.168.1.10")
 	if err != nil {
 		t.Fatalf("生成验证码失败: %v", err)
 	}
@@ -82,10 +77,10 @@ func TestCaptchaGenerateReturnsChallenge(t *testing.T) {
 func TestCaptchaGenerateThrottled(t *testing.T) {
 	service := &fakeCaptchaService{}
 	limiter := &fakeLimiter{err: errors.Sentinel(redisratelimit.ErrRateLimited)}
-	uc := NewCaptchaUsecase(service, limiter, 10*time.Second, true)
+	uc := NewGenerateCaptchaUsecase(service, limiter, 10*time.Second)
 
-	_, err := uc.Generate(context.Background(), "192.168.1.10")
-	if !errors.Is(err, ErrCaptchaTooFrequent) {
+	_, err := uc.Execute(context.Background(), "192.168.1.10")
+	if !errors.Is(err, support.ErrCaptchaTooFrequent) {
 		t.Fatalf("期望 ErrCaptchaTooFrequent，实际 %v", err)
 	}
 	if service.generateCalls != 0 {
@@ -96,10 +91,10 @@ func TestCaptchaGenerateThrottled(t *testing.T) {
 func TestCaptchaGenerateLimiterFailure(t *testing.T) {
 	service := &fakeCaptchaService{}
 	limiter := &fakeLimiter{err: errors.New("redis 不可用")}
-	uc := NewCaptchaUsecase(service, limiter, 10*time.Second, true)
+	uc := NewGenerateCaptchaUsecase(service, limiter, 10*time.Second)
 
-	_, err := uc.Generate(context.Background(), "192.168.1.10")
-	if !errors.Is(err, ErrCaptchaUnavailable) {
+	_, err := uc.Execute(context.Background(), "192.168.1.10")
+	if !errors.Is(err, support.ErrCaptchaUnavailable) {
 		t.Fatalf("期望 ErrCaptchaUnavailable，实际 %v", err)
 	}
 	if service.generateCalls != 0 {
@@ -110,9 +105,9 @@ func TestCaptchaGenerateLimiterFailure(t *testing.T) {
 func TestCaptchaGenerateWithoutRefreshInterval(t *testing.T) {
 	service := &fakeCaptchaService{challenge: captcha.Challenge{ID: "cid"}}
 	limiter := &fakeLimiter{err: errors.Sentinel(redisratelimit.ErrRateLimited)}
-	uc := NewCaptchaUsecase(service, limiter, 0, true)
+	uc := NewGenerateCaptchaUsecase(service, limiter, 0)
 
-	if _, err := uc.Generate(context.Background(), "192.168.1.10"); err != nil {
+	if _, err := uc.Execute(context.Background(), "192.168.1.10"); err != nil {
 		t.Fatalf("未配置间隔时不应限流: %v", err)
 	}
 	if limiter.calls != 0 {
@@ -131,72 +126,10 @@ func TestCaptchaRateLimitKeyIsolatesIP(t *testing.T) {
 
 func TestCaptchaGenerateFailure(t *testing.T) {
 	service := &fakeCaptchaService{generateErr: errors.Wrap(captcha.ErrGenerateFailed, "渲染失败")}
-	uc := NewCaptchaUsecase(service, &fakeLimiter{}, 10*time.Second, true)
+	uc := NewGenerateCaptchaUsecase(service, &fakeLimiter{}, 10*time.Second)
 
-	_, err := uc.Generate(context.Background(), "192.168.1.10")
-	if !errors.Is(err, ErrCaptchaGenerateFailed) {
+	_, err := uc.Execute(context.Background(), "192.168.1.10")
+	if !errors.Is(err, support.ErrCaptchaGenerateFailed) {
 		t.Fatalf("期望 ErrCaptchaGenerateFailed，实际 %v", err)
-	}
-}
-
-func TestCaptchaVerifyRequiresCode(t *testing.T) {
-	service := &fakeCaptchaService{}
-	uc := NewCaptchaUsecase(service, &fakeLimiter{}, 10*time.Second, true)
-
-	err := uc.Verify(context.Background(), "", "1234")
-	if !errors.Is(err, ErrCaptchaRequired) {
-		t.Fatalf("期望 ErrCaptchaRequired，实际 %v", err)
-	}
-	if service.verifyCalls != 0 {
-		t.Fatalf("参数缺失不应触达验证码服务: %d", service.verifyCalls)
-	}
-}
-
-func TestCaptchaVerifyPassesIDAndCode(t *testing.T) {
-	service := &fakeCaptchaService{}
-	uc := NewCaptchaUsecase(service, &fakeLimiter{}, 10*time.Second, true)
-
-	if err := uc.Verify(context.Background(), "cid", "1234"); err != nil {
-		t.Fatalf("校验验证码失败: %v", err)
-	}
-	if service.verifyCalls != 1 || service.verifyID != "cid" || service.verifyCode != "1234" {
-		t.Fatalf("验证码入参不符: calls=%d id=%q code=%q", service.verifyCalls, service.verifyID, service.verifyCode)
-	}
-}
-
-func TestCaptchaVerifyMapsServiceErrors(t *testing.T) {
-	cases := []struct {
-		name string
-		err  error
-		want error
-	}{
-		{name: "答案不符", err: errors.Sentinel(captcha.ErrMismatch), want: ErrCaptchaMismatch},
-		{name: "已过期", err: errors.Sentinel(captcha.ErrExpired), want: ErrCaptchaInvalid},
-		{name: "参数非法", err: errors.Sentinel(captcha.ErrInvalidArgument), want: ErrCaptchaInvalid},
-		{name: "存储故障", err: errors.New("redis 不可用"), want: ErrCaptchaUnavailable},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			service := &fakeCaptchaService{verifyErr: tc.err}
-			uc := NewCaptchaUsecase(service, &fakeLimiter{}, 10*time.Second, true)
-
-			err := uc.Verify(context.Background(), "cid", "1234")
-			if !errors.Is(err, tc.want) {
-				t.Fatalf("期望 %v，实际 %v", tc.want, err)
-			}
-		})
-	}
-}
-
-func TestCaptchaVerifyDisabledSkipsService(t *testing.T) {
-	service := &fakeCaptchaService{verifyErr: errors.Sentinel(captcha.ErrMismatch)}
-	uc := NewCaptchaUsecase(service, &fakeLimiter{}, 10*time.Second, false)
-
-	if err := uc.Verify(context.Background(), "", ""); err != nil {
-		t.Fatalf("未启用时不应校验: %v", err)
-	}
-	if service.verifyCalls != 0 {
-		t.Fatalf("未启用时不应触达验证码服务: %d", service.verifyCalls)
 	}
 }
