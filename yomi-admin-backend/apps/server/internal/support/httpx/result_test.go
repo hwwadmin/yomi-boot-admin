@@ -8,8 +8,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
+	"github.com/hwwadmin/yomi-boot/component/common/token"
 	bizerr "github.com/hwwadmin/yomi-boot/component/core/errors"
 	"github.com/hwwadmin/yomi-boot/component/core/response"
 	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
@@ -56,16 +58,29 @@ func TestHandleFailureCodes(t *testing.T) {
 			return nil, fmt.Errorf("查询失败: %w", context.Canceled)
 		})
 	})
+	router.GET("/raw-error", func(c *gin.Context) {
+		WriteError(c, errors.New("dial tcp 127.0.0.1:3306: connect: connection refused"), nil)
+	})
+	router.GET("/wrapped-sentinel", func(c *gin.Context) {
+		WriteError(c, bizerr.Wrap(sharederr.ErrInvalidInput, "解析查询参数失败"), nil)
+	})
+	router.GET("/token-invalid", func(c *gin.Context) {
+		WriteError(c, bizerr.Sentinel(token.ErrTokenInvalid), nil)
+	})
 
 	tests := []struct {
 		path string
 		code string
+		leak string
 	}{
-		{path: "/unknown", code: "INTERNAL_ERROR"},
+		{path: "/unknown", code: "INTERNAL_ERROR", leak: "repo: query failed"},
 		{path: "/biz", code: "ADMIN_ROLE_NOT_FOUND"},
 		{path: "/timeout", code: "REQUEST_TIMEOUT"},
 		{path: "/invalid-input", code: "INVALID_INPUT"},
-		{path: "/canceled-error", code: "INTERNAL_ERROR"},
+		{path: "/canceled-error", code: "INTERNAL_ERROR", leak: "查询失败"},
+		{path: "/raw-error", code: "INTERNAL_ERROR", leak: "dial tcp"},
+		{path: "/wrapped-sentinel", code: "INTERNAL_ERROR", leak: "解析查询参数失败"},
+		{path: "/token-invalid", code: "TOKEN_INVALID"},
 	}
 
 	for _, tt := range tests {
@@ -80,6 +95,9 @@ func TestHandleFailureCodes(t *testing.T) {
 		}
 		if body.Code != tt.code {
 			t.Fatalf("%s 期望 code=%s，实际 code=%s", tt.path, tt.code, body.Code)
+		}
+		if tt.leak != "" && strings.Contains(recorder.Body.String(), tt.leak) {
+			t.Fatalf("%s 响应泄漏内部错误文本 %q: %s", tt.path, tt.leak, recorder.Body.String())
 		}
 	}
 }

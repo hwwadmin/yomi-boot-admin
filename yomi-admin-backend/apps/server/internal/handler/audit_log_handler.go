@@ -41,12 +41,12 @@ func (h *AuditLogHandler) Routes(router *gin.RouterGroup) {
 func (h *AuditLogHandler) page(c *gin.Context) {
 	result, err := auditlogenums.ParseResult(c.Query("result"))
 	if err != nil {
-		httpx.WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), nil)
+		httpx.WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), sharederr.ErrInvalidInput)
 		return
 	}
 	phase, err := auditlogenums.ParsePhase(c.Query("phase"))
 	if err != nil {
-		httpx.WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), nil)
+		httpx.WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), sharederr.ErrInvalidInput)
 		return
 	}
 	in := &view.PageLogsInput{

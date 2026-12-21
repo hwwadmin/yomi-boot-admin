@@ -4,6 +4,7 @@ package httpx
 import (
 	"context"
 
+	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
 	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
 	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
@@ -19,6 +20,17 @@ var wireSentinels = []error{
 	sharederr.ErrRequestBodyTooLarge,
 }
 
+// publicSentinels 是允许原样作为对外 code 的普通哨兵错误。
+var publicSentinels = []error{
+	sharederr.ErrInvalidBody,
+	sharederr.ErrInvalidInput,
+	sharederr.ErrRequestTimeout,
+	sharederr.ErrRequestBodyTooLarge,
+	token.ErrTokenRequired,
+	token.ErrTokenInvalid,
+	token.ErrTokenValidateFailed,
+}
+
 // statusClientClosedRequest 是客户端取消请求时的记录状态码（nginx 约定）。
 const statusClientClosedRequest = 499
 
@@ -32,6 +44,23 @@ func failureFallback(err error) error {
 	return sharederr.ErrInternal
 }
 
+// isPublicError 判断错误是否可原样对外返回：BizError，或未被包装改写的哨兵错误。
+func isPublicError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var biz *errors.BizError
+	if errors.As(err, &biz) && biz != nil && biz.Code != "" {
+		return true
+	}
+	for _, sentinel := range publicSentinels {
+		if errors.Is(err, sentinel) && err.Error() == sentinel.Error() {
+			return true
+		}
+	}
+	return false
+}
+
 // IsClientCanceled 判断请求是否已被客户端取消。
 func IsClientCanceled(c *gin.Context) bool {
 	if c == nil || c.Request == nil {
@@ -41,10 +70,14 @@ func IsClientCanceled(c *gin.Context) bool {
 }
 
 // WriteError 输出失败响应；客户端已取消的请求不写响应体，也不记错误日志。
+// 未指定 fallback 且错误不适合对外展示时，统一收敛为 INTERNAL_ERROR。
 func WriteError(c *gin.Context, err error, fallback error) {
 	if IsClientCanceled(c) {
 		c.AbortWithStatus(statusClientClosedRequest)
 		return
+	}
+	if fallback == nil && !isPublicError(err) {
+		fallback = sharederr.ErrInternal
 	}
 	corehandler.WriteBusinessErrorWithFallback(c, err, fallback)
 }

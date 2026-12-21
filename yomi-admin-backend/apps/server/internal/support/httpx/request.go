@@ -15,7 +15,7 @@ import (
 func OperatorID(c *gin.Context) (int64, bool) {
 	id, err := token.OperatorID(c.Request.Context())
 	if err != nil {
-		WriteError(c, err, nil)
+		WriteError(c, err, token.ErrTokenInvalid)
 		return 0, false
 	}
 	return id, true
@@ -25,7 +25,7 @@ func OperatorID(c *gin.Context) (int64, bool) {
 func QueryID(c *gin.Context, name string) (int64, bool) {
 	id, err := strconv.ParseInt(c.Query(name), 10, 64)
 	if err != nil || id <= 0 {
-		WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), nil)
+		WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), sharederr.ErrInvalidInput)
 		return 0, false
 	}
 	return id, true

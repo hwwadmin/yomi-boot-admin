@@ -39,7 +39,7 @@ func ActiveUser(users usercontract.UserService, tokens token.TokenService) gin.H
 		}
 
 		revokeToken(ctx, tokens)
-		httpx.WriteError(c, errors.Sentinel(token.ErrTokenInvalid), nil)
+		httpx.WriteError(c, errors.Sentinel(token.ErrTokenInvalid), token.ErrTokenInvalid)
 		c.Abort()
 	}
 }

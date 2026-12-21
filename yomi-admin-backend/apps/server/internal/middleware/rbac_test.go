@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
@@ -71,6 +72,25 @@ func bodyCode(t *testing.T, recorder *httptest.ResponseRecorder) string {
 		t.Fatalf("解析响应体失败: %v body=%s", err, recorder.Body.String())
 	}
 	return body.Code
+}
+
+// TestRBACHidesInternalErrorDetails 验证权限查询异常时不向响应泄漏内部错误文本
+func TestRBACHidesInternalErrorDetails(t *testing.T) {
+	auth := &fakeAuthService{
+		err: fmt.Errorf("查询用户权限失败: %w", fmt.Errorf("dial tcp 127.0.0.1:3306: connect: connection refused")),
+	}
+	engine := newRBACEngine(t, auth, nil)
+	recorder := serve(engine, http.MethodGet, "/api/system/role")
+
+	if code := bodyCode(t, recorder); code != "INTERNAL_ERROR" {
+		t.Fatalf("权限查询失败应返回 INTERNAL_ERROR，实际 %s body=%s", code, recorder.Body.String())
+	}
+	body := recorder.Body.String()
+	for _, leaked := range []string{"127.0.0.1", "dial tcp", "查询用户权限失败"} {
+		if strings.Contains(body, leaked) {
+			t.Fatalf("响应泄漏了内部错误细节 %q: %s", leaked, body)
+		}
+	}
 }
 
 // TestRBACSkipsCanceledRequest 验证客户端取消请求时不输出错误响应
