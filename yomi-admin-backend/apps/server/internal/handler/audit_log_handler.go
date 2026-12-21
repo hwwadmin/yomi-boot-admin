@@ -11,7 +11,6 @@ import (
 	auditlogenums "yomi-admin-backend/domains/auditlog/pkg/shared/enums"
 
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
 
@@ -42,12 +41,12 @@ func (h *AuditLogHandler) Routes(router *gin.RouterGroup) {
 func (h *AuditLogHandler) page(c *gin.Context) {
 	result, err := auditlogenums.ParseResult(c.Query("result"))
 	if err != nil {
-		corehandler.WriteBusinessError(c, errors.Sentinel(sharederr.ErrInvalidInput))
+		httpx.WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), nil)
 		return
 	}
 	phase, err := auditlogenums.ParsePhase(c.Query("phase"))
 	if err != nil {
-		corehandler.WriteBusinessError(c, errors.Sentinel(sharederr.ErrInvalidInput))
+		httpx.WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), nil)
 		return
 	}
 	in := &view.PageLogsInput{

@@ -4,11 +4,11 @@ package middleware
 import (
 	"net/http"
 	"strings"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
 
 	"github.com/gin-gonic/gin"
 )
@@ -31,26 +31,26 @@ func RBAC(auth rbaccontract.RbacAuthService, skip map[string]struct{}) gin.Handl
 		path := c.FullPath()
 		if path == "" {
 			// 未匹配到路由（404/405）：默认拒绝，避免将来挂上兜底处理器时绕过鉴权
-			corehandler.WriteBusinessError(c, errors.Sentinel(rbaccontract.ErrPermissionDenied))
+			httpx.WriteError(c, errors.Sentinel(rbaccontract.ErrPermissionDenied), nil)
 			c.Abort()
 			return
 		}
 
 		userID, err := token.OperatorID(c.Request.Context())
 		if err != nil {
-			corehandler.WriteBusinessError(c, err)
+			httpx.WriteError(c, err, nil)
 			c.Abort()
 			return
 		}
 
 		allowed, err := auth.CanAccessAPI(c.Request.Context(), userID, strings.ToUpper(c.Request.Method), path)
 		if err != nil {
-			corehandler.WriteBusinessError(c, err)
+			httpx.WriteError(c, err, nil)
 			c.Abort()
 			return
 		}
 		if !allowed {
-			corehandler.WriteBusinessError(c, errors.Sentinel(rbaccontract.ErrPermissionDenied))
+			httpx.WriteError(c, errors.Sentinel(rbaccontract.ErrPermissionDenied), nil)
 			c.Abort()
 			return
 		}

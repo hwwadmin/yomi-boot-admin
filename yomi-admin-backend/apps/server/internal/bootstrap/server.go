@@ -14,6 +14,7 @@ import (
 	rbacprovider "yomi-admin-backend/domains/rbac/provider"
 	sysparamprovider "yomi-admin-backend/domains/sysparam/provider"
 	userprovider "yomi-admin-backend/domains/user/provider"
+	"yomi-admin-backend/persist/orm"
 
 	"github.com/hwwadmin/yomi-boot/boot"
 	"github.com/hwwadmin/yomi-boot/boot/server"
@@ -91,6 +92,7 @@ func load(slot *plugin.PluginSlot) container {
 			redisPlugin.DistLockFactory() == nil {
 			panic("yomi-admin: 需要启用 db、redis、token、snowflake 插件")
 		}
+		orm.SuppressCanceledSQLLog(db.DB())
 
 		// 业务幂等守卫：t_sys_biz 为真源、Redis 结果缓存为快路径、分布式锁串行同键请求
 		idemRepo := frameworkidem.NewRepository(db.DB())

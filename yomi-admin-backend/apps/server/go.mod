@@ -12,6 +12,7 @@ require (
 	yomi-admin-backend/domains/rbac v0.0.0
 	yomi-admin-backend/domains/sysparam v0.0.0
 	yomi-admin-backend/domains/user v0.0.0
+	yomi-admin-backend/persist v0.0.0
 )
 
 require (
@@ -112,7 +113,6 @@ require (
 	gorm.io/driver/mysql v1.6.0 // indirect
 	gorm.io/driver/postgres v1.6.3 // indirect
 	gorm.io/gorm v1.31.2 // indirect
-	yomi-admin-backend/persist v0.0.0 // indirect
 )
 
 replace yomi-admin-backend/domains/auditlog => ../../domains/auditlog

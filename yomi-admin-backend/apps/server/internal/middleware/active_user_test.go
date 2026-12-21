@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -111,6 +112,23 @@ func TestActiveUserFailsClosedOnStatusCheckError(t *testing.T) {
 	}
 	if len(tokens.revoked) != 0 {
 		t.Fatalf("状态查询失败不应撤销令牌: %v", tokens.revoked)
+	}
+}
+
+func TestActiveUserSkipsCanceledRequest(t *testing.T) {
+	users := &fakeActiveUserService{err: fmt.Errorf("按主键查询用户失败: %w", context.Canceled)}
+	tokens := &fakeTokenRevoker{}
+	recorder := httptest.NewRecorder()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest(http.MethodGet, "/secure", nil).WithContext(ctx)
+	newActiveUserEngine(t, users, tokens, true).ServeHTTP(recorder, req)
+
+	if recorder.Code != 499 || recorder.Body.Len() != 0 {
+		t.Fatalf("客户端取消不应写错误响应: status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if len(tokens.revoked) != 0 {
+		t.Fatalf("客户端取消不应撤销令牌: %v", tokens.revoked)
 	}
 }
 

@@ -3,12 +3,12 @@ package middleware
 import (
 	"context"
 	"time"
+	"yomi-admin-backend/apps/server/internal/support/httpx"
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
 	"github.com/hwwadmin/yomi-boot/component/core/logger"
 	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
 
@@ -33,13 +33,13 @@ func ActiveUser(users usercontract.UserService, tokens token.TokenService) gin.H
 			return
 		}
 		if err != nil && !errors.Is(err, usercontract.ErrUserNotFound) {
-			corehandler.WriteBusinessErrorWithFallback(c, err, sharederr.ErrInternal)
+			httpx.WriteError(c, err, sharederr.ErrInternal)
 			c.Abort()
 			return
 		}
 
 		revokeToken(ctx, tokens)
-		corehandler.WriteBusinessError(c, errors.Sentinel(token.ErrTokenInvalid))
+		httpx.WriteError(c, errors.Sentinel(token.ErrTokenInvalid), nil)
 		c.Abort()
 	}
 }

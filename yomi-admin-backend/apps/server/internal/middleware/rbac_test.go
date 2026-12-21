@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -19,6 +20,7 @@ import (
 type fakeAuthService struct {
 	rbaccontract.RbacAuthService
 	allowed  bool
+	err      error
 	calls    int
 	lastUser int64
 	lastPath string
@@ -28,7 +30,7 @@ func (f *fakeAuthService) CanAccessAPI(_ context.Context, userID int64, _, path 
 	f.calls++
 	f.lastUser = userID
 	f.lastPath = path
-	return f.allowed, nil
+	return f.allowed, f.err
 }
 
 // newRBACEngine 构造带令牌会话与 RBAC 中间件的测试引擎
@@ -69,6 +71,21 @@ func bodyCode(t *testing.T, recorder *httptest.ResponseRecorder) string {
 		t.Fatalf("解析响应体失败: %v body=%s", err, recorder.Body.String())
 	}
 	return body.Code
+}
+
+// TestRBACSkipsCanceledRequest 验证客户端取消请求时不输出错误响应
+func TestRBACSkipsCanceledRequest(t *testing.T) {
+	auth := &fakeAuthService{err: fmt.Errorf("权限查询失败: %w", context.Canceled)}
+	engine := newRBACEngine(t, auth, nil)
+	recorder := httptest.NewRecorder()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	request := httptest.NewRequest(http.MethodGet, "/api/system/role", nil).WithContext(ctx)
+	engine.ServeHTTP(recorder, request)
+
+	if recorder.Code != 499 || recorder.Body.Len() != 0 {
+		t.Fatalf("客户端取消不应写错误响应: status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
 }
 
 // TestRBACDeniesUnmatchedRoute 校验未匹配路由按默认拒绝处理，不再放行

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -50,6 +51,11 @@ func TestHandleFailureCodes(t *testing.T) {
 			return sharederr.ErrInvalidInput
 		})
 	})
+	router.GET("/canceled-error", func(c *gin.Context) {
+		Handle(c, func(context.Context) (any, error) {
+			return nil, fmt.Errorf("查询失败: %w", context.Canceled)
+		})
+	})
 
 	tests := []struct {
 		path string
@@ -59,6 +65,7 @@ func TestHandleFailureCodes(t *testing.T) {
 		{path: "/biz", code: "ADMIN_ROLE_NOT_FOUND"},
 		{path: "/timeout", code: "REQUEST_TIMEOUT"},
 		{path: "/invalid-input", code: "INVALID_INPUT"},
+		{path: "/canceled-error", code: "INTERNAL_ERROR"},
 	}
 
 	for _, tt := range tests {
@@ -74,5 +81,30 @@ func TestHandleFailureCodes(t *testing.T) {
 		if body.Code != tt.code {
 			t.Fatalf("%s 期望 code=%s，实际 code=%s", tt.path, tt.code, body.Code)
 		}
+	}
+}
+
+// TestHandleClientCanceled 验证客户端取消请求时不写响应体也不输出 INTERNAL_ERROR
+func TestHandleClientCanceled(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	router := gin.New()
+	router.GET("/canceled", func(c *gin.Context) {
+		Handle(c, func(context.Context) (any, error) {
+			return nil, fmt.Errorf("查询失败: %w", context.Canceled)
+		})
+	})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest(http.MethodGet, "/canceled", nil).WithContext(ctx)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, req)
+
+	if recorder.Code != statusClientClosedRequest {
+		t.Fatalf("客户端取消期望状态码 %d，实际 %d", statusClientClosedRequest, recorder.Code)
+	}
+	if recorder.Body.Len() != 0 {
+		t.Fatalf("客户端取消不应写响应体，实际 %s", recorder.Body.String())
 	}
 }

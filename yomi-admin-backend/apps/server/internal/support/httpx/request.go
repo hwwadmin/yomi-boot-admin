@@ -6,7 +6,6 @@ import (
 
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
 	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
 
 	"github.com/gin-gonic/gin"
@@ -16,7 +15,7 @@ import (
 func OperatorID(c *gin.Context) (int64, bool) {
 	id, err := token.OperatorID(c.Request.Context())
 	if err != nil {
-		corehandler.WriteBusinessError(c, err)
+		WriteError(c, err, nil)
 		return 0, false
 	}
 	return id, true
@@ -26,7 +25,7 @@ func OperatorID(c *gin.Context) (int64, bool) {
 func QueryID(c *gin.Context, name string) (int64, bool) {
 	id, err := strconv.ParseInt(c.Query(name), 10, 64)
 	if err != nil || id <= 0 {
-		corehandler.WriteBusinessError(c, errors.Sentinel(sharederr.ErrInvalidInput))
+		WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), nil)
 		return 0, false
 	}
 	return id, true
