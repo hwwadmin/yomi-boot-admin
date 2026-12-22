@@ -59,8 +59,11 @@
   },
   "dateRange": {
     "label": "Date range",
-    "startTime": "Start",
-    "endTime": "End",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "quickSelect": "Quick select",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
     "today": "Today",
     "yesterday": "Yesterday",
     "last7Days": "Last 7 days",

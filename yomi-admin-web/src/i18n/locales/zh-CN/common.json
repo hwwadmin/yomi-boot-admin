@@ -59,8 +59,11 @@
   },
   "dateRange": {
     "label": "时间范围",
-    "startTime": "开始",
-    "endTime": "结束",
+    "startTime": "开始时间",
+    "endTime": "结束时间",
+    "quickSelect": "快捷选择",
+    "previousMonth": "上个月",
+    "nextMonth": "下个月",
     "today": "今天",
     "yesterday": "昨天",
     "last7Days": "近 7 天",

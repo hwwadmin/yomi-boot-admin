@@ -393,7 +393,7 @@
     color 0.15s ease;
 }
 
-.rdp-root .rdp-day_button:hover:not(:disabled) {
+.rdp-root .rdp-day:not(.rdp-selected):not(.rdp-preview) .rdp-day_button:hover:not(:disabled) {
   background-color: var(--app-surface-muted);
 }
 
@@ -408,10 +408,21 @@
 
 .rdp-root .rdp-range_start .rdp-day_button,
 .rdp-root .rdp-range_end .rdp-day_button,
-.rdp-root .rdp-range_start.rdp-range_end .rdp-day_button {
+.rdp-root .rdp-range_start.rdp-range_end .rdp-day_button,
+.rdp-root .rdp-draft-start .rdp-day_button {
   background-color: var(--app-primary);
   color: var(--app-primary-foreground);
   font-weight: 600;
+}
+
+.rdp-root .rdp-preview {
+  background-color: var(--app-primary-soft);
+}
+
+.rdp-root .rdp-preview-hover:not(.rdp-selected) .rdp-day_button {
+  border-color: var(--app-primary);
+  color: var(--app-primary-text);
+  font-weight: 500;
 }
 
 .rdp-root .rdp-range_middle .rdp-day_button {

@@ -179,6 +179,12 @@ export function SystemAuditLogPage() {
                 { resetPage: true },
               )
             }
+            onClear={() =>
+              updateParams(
+                { startTime: defaults.startTime, endTime: defaults.endTime },
+                { resetPage: true },
+              )
+            }
           />
         </>
       }

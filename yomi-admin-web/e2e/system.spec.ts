@@ -401,17 +401,36 @@ test.describe('system pages', () => {
     await page.getByRole('button', { name: '重置' }).click()
     await expect(page.locator('tbody tr').first()).toBeVisible()
 
-    // 时间范围：连续选择起止日期并应用
+    // 时间范围：连续选择起止日期、修改时间并应用
     await page.getByRole('button', { name: '时间范围' }).click()
     const now = new Date()
-    const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    const pad2 = (value: number) => String(value).padStart(2, '0')
+    const monthPrefix = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`
     const dayButtons = page.locator('.rdp-month td:not(.rdp-outside) button.rdp-day_button')
     await dayButtons.filter({ hasText: /^10$/ }).click()
     await dayButtons.filter({ hasText: /^12$/ }).click()
+    await page.getByLabel('开始时间').fill('9:30')
     await page.getByRole('button', { name: '应用' }).click()
     const rangeTrigger = page.getByRole('button', { name: '时间范围' })
-    await expect(rangeTrigger).toContainText(`${monthPrefix}-10 00:00`)
+    await expect(rangeTrigger).toContainText(`${monthPrefix}-10 09:30`)
     await expect(rangeTrigger).toContainText(`${monthPrefix}-12 23:59`)
+
+    // 清除：恢复默认的今天范围并关闭弹层
+    await rangeTrigger.click()
+    await page.getByRole('button', { name: '清除' }).click()
+    await expect(page.locator('.rdp-root')).toHaveCount(0)
+    await expect(rangeTrigger).toContainText(
+      `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} 00:00`,
+    )
+
+    // 快捷选择：单击即生效并关闭弹层
+    await rangeTrigger.click()
+    await page.getByRole('button', { name: '近 7 天' }).click()
+    await expect(page.locator('.rdp-root')).toHaveCount(0)
+    const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6)
+    await expect(rangeTrigger).toContainText(
+      `${sevenDaysAgo.getFullYear()}-${pad2(sevenDaysAgo.getMonth() + 1)}-${pad2(sevenDaysAgo.getDate())} 00:00`,
+    )
     await page.getByRole('button', { name: '重置' }).click()
     await expect(page.locator('tbody tr').first()).toBeVisible()
 

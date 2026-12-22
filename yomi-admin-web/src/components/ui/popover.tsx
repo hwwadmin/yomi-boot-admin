@@ -14,6 +14,7 @@ export interface PopoverProps {
   align?: 'start' | 'center' | 'end'
   side?: 'top' | 'bottom' | 'left' | 'right'
   sideOffset?: number
+  ariaLabel?: string
   className?: string
 }
 
@@ -25,6 +26,7 @@ export function Popover({
   align = 'start',
   side = 'bottom',
   sideOffset = 6,
+  ariaLabel,
   className,
 }: PopoverProps) {
   return (
@@ -37,7 +39,7 @@ export function Popover({
           sideOffset={sideOffset}
           className="z-50 outline-none"
         >
-          <PopoverPrimitive.Popup className={cn(popupPanelClass, className)}>
+          <PopoverPrimitive.Popup aria-label={ariaLabel} className={cn(popupPanelClass, className)}>
             {children}
           </PopoverPrimitive.Popup>
         </PopoverPrimitive.Positioner>

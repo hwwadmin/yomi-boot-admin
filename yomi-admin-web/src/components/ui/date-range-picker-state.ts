@@ -23,9 +23,11 @@ function timeValue(date: Date) {
 }
 
 function mergeDateTime(day: Date, time: string, isEnd: boolean) {
-  const [hours = '0', minutes = '0'] = time.split(':')
+  const [rawHours, rawMinutes] = time.split(':')
+  const hours = Number(rawHours) || 0
+  const minutes = Number(rawMinutes) || 0
   const next = new Date(day)
-  next.setHours(Number(hours), Number(minutes), isEnd ? 59 : 0, isEnd ? 999 : 0)
+  next.setHours(hours, minutes, isEnd ? 59 : 0, isEnd ? 999 : 0)
   return next
 }
 
@@ -33,6 +35,35 @@ function startOfDay(date: Date) {
   const next = new Date(date)
   next.setHours(0, 0, 0, 0)
   return next
+}
+
+function startOfMonth(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1)
+}
+
+/** 解析 HH:mm 输入，支持 09:30 / 9:30 / 0930 / 930 等写法 */
+export function normalizeTimeInput(raw: string): string | null {
+  const value = raw.trim()
+  if (!value) return null
+
+  let hours: number
+  let minutes: number
+  const withColon = value.match(/^(\d{1,2}):(\d{1,2})$/)
+  if (withColon) {
+    hours = Number(withColon[1])
+    minutes = Number(withColon[2])
+  } else if (/^\d{1,4}$/.test(value)) {
+    const minutePart = value.length >= 3 ? value.slice(-2) : '0'
+    const hourPart = value.length >= 3 ? value.slice(0, -2) : value
+    hours = Number(hourPart)
+    minutes = Number(minutePart)
+  } else {
+    return null
+  }
+
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null
+  return `${pad(hours)}:${pad(minutes)}`
 }
 
 export function formatDateRange(value: DateRangeValue | null, format: 'datetime' | 'date') {
@@ -65,7 +96,7 @@ export function useDateRangePickerState({
   )
   const [startTime, setStartTime] = useState(() => (value ? timeValue(value[0]) : '00:00'))
   const [endTime, setEndTime] = useState(() => (value ? timeValue(value[1]) : '23:59'))
-  const [month, setMonth] = useState(() => (value ? new Date(value[0]) : new Date()))
+  const [month, setMonth] = useState(() => startOfMonth(value ? value[0] : new Date()))
   const [syncedValue, setSyncedValue] = useState(value)
 
   function syncFrom(nextValue: DateRangeValue | null) {
@@ -73,13 +104,13 @@ export function useDateRangePickerState({
       setRangeDraft({})
       setStartTime('00:00')
       setEndTime('23:59')
-      setMonth(new Date())
+      setMonth(startOfMonth(new Date()))
       return
     }
     setRangeDraft({ from: new Date(nextValue[0]), to: new Date(nextValue[1]) })
     setStartTime(timeValue(nextValue[0]))
     setEndTime(timeValue(nextValue[1]))
-    setMonth(new Date(nextValue[0]))
+    setMonth(startOfMonth(nextValue[0]))
   }
 
   // 打开期间外部 value 变化时同步草稿状态
@@ -100,13 +131,7 @@ export function useDateRangePickerState({
       return
     }
     setRangeDraft({ from: selected.from, to: selected.to })
-  }
-
-  function applyPreset(range: DateRangeValue) {
-    setRangeDraft({ from: range[0], to: range[1] })
-    setStartTime(timeValue(range[0]))
-    setEndTime(timeValue(range[1]))
-    setMonth(new Date(range[0]))
+    setMonth(startOfMonth(selected.to ?? selected.from))
   }
 
   function handleApply() {
@@ -115,7 +140,8 @@ export function useDateRangePickerState({
     let start = mergeDateTime(rangeDraft.from, startTime, false)
     let end = mergeDateTime(endDay, endTime, true)
     if (start.getTime() > end.getTime()) {
-      ;[start, end] = [end, start]
+      start = mergeDateTime(rangeDraft.from, endTime, false)
+      end = mergeDateTime(endDay, startTime, true)
     }
     onChange([start, end])
     setOpen(false)
@@ -132,7 +158,6 @@ export function useDateRangePickerState({
     setMonth,
     handleOpenChange,
     handleSelect,
-    applyPreset,
     handleApply,
     close: () => setOpen(false),
   }
