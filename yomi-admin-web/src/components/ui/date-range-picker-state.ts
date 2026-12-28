@@ -72,10 +72,11 @@ export function formatDateRange(value: DateRangeValue | null, format: 'datetime'
   return `${formatCompact(value[0])} – ${formatCompact(value[1])}`
 }
 
-export function buildRangePreset(daysAgo: number): DateRangeValue {
+export function buildRangePreset(startDaysAgo: number, endDaysAgo = 0): DateRangeValue {
   const endDay = startOfDay(new Date())
   const startDay = new Date(endDay)
-  startDay.setDate(startDay.getDate() - daysAgo)
+  startDay.setDate(startDay.getDate() - startDaysAgo)
+  endDay.setDate(endDay.getDate() - endDaysAgo)
   return [mergeDateTime(startDay, '00:00', false), mergeDateTime(endDay, '23:59', true)]
 }
 

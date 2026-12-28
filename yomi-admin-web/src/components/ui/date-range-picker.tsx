@@ -118,7 +118,7 @@ export function DateTimeRangePicker({
 
   const presets: Array<{ key: string; label: string; range: DateRangeValue }> = [
     { key: 'today', label: t('common.dateRange.today'), range: buildRangePreset(0) },
-    { key: 'yesterday', label: t('common.dateRange.yesterday'), range: buildRangePreset(1) },
+    { key: 'yesterday', label: t('common.dateRange.yesterday'), range: buildRangePreset(1, 1) },
     { key: 'last7', label: t('common.dateRange.last7Days'), range: buildRangePreset(6) },
     { key: 'last30', label: t('common.dateRange.last30Days'), range: buildRangePreset(29) },
   ]
