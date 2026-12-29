@@ -21,6 +21,7 @@ import (
 	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
 	"github.com/hwwadmin/yomi-boot/component/core/logger"
+	"github.com/hwwadmin/yomi-boot/component/core/task"
 )
 
 const (
@@ -160,44 +161,61 @@ func (s *Store) Refresh(ctx context.Context) (*snapshot.Snapshot, error) {
 	return s.buildAndStore(ctx)
 }
 
-// StartBackground 启动预热、内存同步与定时刷新；ctx 取消后全部退出
-func (s *Store) StartBackground(ctx context.Context) {
-	if s.cfg.BootstrapWarmup {
-		go func() {
-			// 多实例或滚动重启时，已有可用投影的实例不重复构建
-			if err := s.WarmUp(ctx); err != nil && !errors.Is(err, ErrBusy) {
-				logger.Warn(ctx, "[RBAC] 启动期预热授权投影失败", "error", err)
+// RegisterBackground 只登记任务，应用就绪后执行。预热失败仍可由鉴权服务回源 SQL。
+func (s *Store) RegisterBackground(tasks task.Loops) error {
+	if s.cfg.BootstrapWarmup || s.cfg.RefreshInterval > 0 {
+		if err := tasks.Loop("rbac-refresh", func(w task.Work) error {
+			if s.cfg.BootstrapWarmup {
+				runOnce(w, func(ctx context.Context) {
+					if err := s.WarmUp(ctx); err != nil && !errors.Is(err, ErrBusy) {
+						logger.Warn(ctx, "[RBAC] 启动期预热授权投影失败", "error", err)
+					}
+				})
 			}
-		}()
+			return periodic(w, s.cfg.RefreshInterval, func(ctx context.Context) {
+				if _, err := s.Refresh(ctx); err != nil && !errors.Is(err, ErrBusy) {
+					logger.Warn(ctx, "[RBAC] 定时刷新授权投影失败", "error", err)
+				}
+			})
+		}); err != nil {
+			return err
+		}
 	}
-	if s.cfg.MemorySync > 0 {
-		go func() {
-			// 先同步一次：滚动重启后第一个请求即可命中内存，失败由循环按周期重试
-			if err := s.syncMemoryOnce(ctx); err != nil {
-				logger.Warn(ctx, "[RBAC] 启动期同步内存投影失败", "error", err)
-			}
-			s.memLoop(ctx)
-		}()
+	if s.cfg.MemorySync <= 0 {
+		return nil
 	}
-	if s.cfg.RefreshInterval <= 0 {
-		return
-	}
-	logger.Info(ctx, "[RBAC] 定时刷新授权投影已启用", "interval", s.cfg.RefreshInterval.String())
-	go s.refreshLoop(ctx)
+	return tasks.Loop("rbac-memory", func(w task.Work) error {
+		// 首次立即同步。失败时保留旧快照，syncMemoryOnce 内部已限频告警。
+		syncMemory := func(ctx context.Context) { _ = s.syncMemoryOnce(ctx) }
+		runOnce(w, syncMemory)
+		return periodic(w, s.cfg.MemorySync, syncMemory)
+	})
 }
 
-// memLoop 按固定周期把 Redis 中的投影切换进内存；失败保留旧快照，由下个周期重试
-func (s *Store) memLoop(ctx context.Context) {
-	ticker := time.NewTicker(s.cfg.MemorySync)
-	defer ticker.Stop()
+// 每轮从读取到写回、解锁都计入在途工作，停机时拒绝下一轮。
+func runOnce(w task.Work, fn func(context.Context)) {
+	done, ok := w.AwaitAdmission()
+	if !ok {
+		return
+	}
+	defer done()
+	fn(w.Active)
+}
 
+func periodic(w task.Work, interval time.Duration, fn func(context.Context)) error {
+	if interval <= 0 {
+		// 仅启用预热时没有周期任务，保持受管循环直到应用停收。
+		<-w.Intake.Done()
+		return w.Intake.Err()
+	}
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
 	for {
 		select {
-		case <-ctx.Done():
-			return
+		case <-w.Intake.Done():
+			return w.Intake.Err()
 		case <-ticker.C:
-			// 失败已在内部限流告警，保留旧快照继续服务
-			_ = s.syncMemoryOnce(ctx)
+			runOnce(w, fn)
 		}
 	}
 }
@@ -252,23 +270,6 @@ func (s *Store) WarmUp(ctx context.Context) error {
 		"permission_groups", built.PermissionGroupCount(),
 		"duration_ms", s.now().Sub(startedAt).Milliseconds())
 	return nil
-}
-
-// refreshLoop 按固定间隔刷新投影；抢不到锁说明其它实例正在刷新，本轮跳过
-func (s *Store) refreshLoop(ctx context.Context) {
-	ticker := time.NewTicker(s.cfg.RefreshInterval)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			if _, err := s.Refresh(ctx); err != nil && !errors.Is(err, ErrBusy) {
-				logger.Warn(ctx, "[RBAC] 定时刷新授权投影失败", "error", err)
-			}
-		}
-	}
 }
 
 // read 读取并解析投影；未命中或载荷不可用时返回 hit=false

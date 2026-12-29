@@ -3,7 +3,7 @@ package view
 import (
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
 
-	commonhttprecord "github.com/hwwadmin/yomi-boot/component/common/httprecord"
+	"github.com/hwwadmin/yomi-boot/component/core/accesslog"
 	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
 )
 
@@ -116,7 +116,7 @@ func ToRecordDetail(record *entity.Record) *RecordDetail {
 }
 
 // NewSaveRecordInput 将插件访问记录转换为落库用例入参
-func NewSaveRecordInput(record *commonhttprecord.HttpRecord) *SaveRecordInput {
+func NewSaveRecordInput(record *accesslog.Record) *SaveRecordInput {
 	return &SaveRecordInput{
 		ServiceType:           record.ServiceType,
 		ServiceVersion:        record.ServiceVersion,

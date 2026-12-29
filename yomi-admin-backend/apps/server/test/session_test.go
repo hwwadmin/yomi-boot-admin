@@ -6,8 +6,6 @@ import (
 	"net/url"
 	"testing"
 	"time"
-
-	"github.com/hwwadmin/yomi-boot/component/core/response"
 )
 
 type userSessionItem struct {
@@ -154,19 +152,19 @@ func profileOK(token string) bool {
 	if !ok {
 		return false
 	}
-	parsed, ok := response.Enc().Parse([]byte(body))
-	return ok && response.Enc().IsSuccess(parsed.Code)
+	parsed, ok := apiEncoder.Parse([]byte(body))
+	return ok && apiEncoder.IsSuccess(parsed.Code)
 }
 
 // errorCode 解析失败响应的业务码
 func errorCode(t *testing.T, body string) string {
 	t.Helper()
 
-	parsed, ok := response.Enc().Parse([]byte(body))
+	parsed, ok := apiEncoder.Parse([]byte(body))
 	if !ok {
 		t.Fatalf("响应不符合默认协议: %s", body)
 	}
-	if response.Enc().IsSuccess(parsed.Code) {
+	if apiEncoder.IsSuccess(parsed.Code) {
 		t.Fatalf("期望失败响应，实际成功: %s", body)
 	}
 	return parsed.Code

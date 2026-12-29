@@ -38,9 +38,9 @@ func (f *fakeAuthService) CanAccessAPI(_ context.Context, userID int64, _, path 
 func newRBACEngine(t *testing.T, auth rbaccontract.RbacAuthService, skip map[string]struct{}) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	response.RegisterDefaultForTest(t)
 
 	engine := gin.New()
+	engine.Use(response.Middleware(response.DefaultEncoder{}))
 	engine.Use(func(c *gin.Context) {
 		session := &token.TokenSession{UserID: 7}
 		c.Request = c.Request.WithContext(token.WithSession(c.Request.Context(), session))

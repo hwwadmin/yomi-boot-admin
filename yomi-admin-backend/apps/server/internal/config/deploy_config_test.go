@@ -3,61 +3,42 @@ package config
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
-	"strings"
 	"testing"
 
+	"github.com/hwwadmin/yomi-boot/boot/server"
 	coreconfig "github.com/hwwadmin/yomi-boot/component/core/config"
+	"github.com/hwwadmin/yomi-boot/plugin/builtin"
 	routerplugin "github.com/hwwadmin/yomi-boot/plugin/builtin/router"
-
-	"github.com/spf13/viper"
 )
 
-// TestDeployConfigTrustedProxies 校验部署配置为反向代理场景配置了可信代理。
+// 按框架实际的 YAML 标量展开和切片解码规则验证代理列表。
 func TestDeployConfigTrustedProxies(t *testing.T) {
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("获取测试文件路径失败")
-	}
-	configDir := filepath.Join(filepath.Dir(file), "..", "..", "config")
-
 	const envName = "YOMI_ADMIN_HTTP_TRUSTED_PROXIES"
-	original, existed := os.LookupEnv(envName)
-	if err := os.Unsetenv(envName); err != nil {
-		t.Fatalf("取消环境变量失败: %v", err)
-	}
-	t.Cleanup(func() {
-		if existed {
-			_ = os.Setenv(envName, original)
-			return
-		}
-		_ = os.Unsetenv(envName)
-	})
-
 	for _, name := range []string{"dev.yml", "prod.yml"} {
 		t.Run(name, func(t *testing.T) {
-			raw, err := os.ReadFile(filepath.Join(configDir, name))
-			if err != nil {
-				t.Fatalf("读取配置失败: %v", err)
+			check := func(want []string) {
+				t.Helper()
+				reg := coreconfig.NewRegistry().Register(ConfigSection())
+				for _, section := range builtin.DefaultConfigs(server.Layers) {
+					reg.Register(section())
+				}
+				cfg, err := coreconfig.LoadConfig(filepath.Join("..", "..", "config", name), reg)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got := coreconfig.MustSection[routerplugin.BootConfig](cfg, routerplugin.SectionKey).TrustedProxies
+				if !slices.Equal(got, want) {
+					t.Fatalf("trusted_proxies = %q, want %q", got, want)
+				}
 			}
-			expanded, err := coreconfig.ExpandEnvDefaults(string(raw))
-			if err != nil {
-				t.Fatalf("展开配置占位符失败: %v", err)
+			t.Setenv(envName, "")
+			if err := os.Unsetenv(envName); err != nil {
+				t.Fatal(err)
 			}
-
-			v := viper.New()
-			v.SetConfigType("yml")
-			if err := v.ReadConfig(strings.NewReader(expanded)); err != nil {
-				t.Fatalf("解析配置失败: %v", err)
-			}
-			var httpCfg routerplugin.BootConfig
-			if err := v.UnmarshalKey(routerplugin.SectionKey, &httpCfg); err != nil {
-				t.Fatalf("解析 http 配置段失败: %v", err)
-			}
-			if !slices.Contains(httpCfg.TrustedProxies, "127.0.0.1") {
-				t.Fatalf("trusted_proxies 缺少默认代理地址: %v", httpCfg.TrustedProxies)
-			}
+			check([]string{"127.0.0.1", "::1"})
+			t.Setenv(envName, "192.0.2.0/24,::1")
+			check([]string{"192.0.2.0/24", "::1"})
 		})
 	}
 }

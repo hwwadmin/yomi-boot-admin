@@ -3,7 +3,7 @@ module yomi-admin-backend/persist
 go 1.26.0
 
 require (
-	github.com/hwwadmin/yomi-boot v1.0.2
+	github.com/hwwadmin/yomi-boot v1.0.3-rc.1
 	gorm.io/gorm v1.31.2
 )
 

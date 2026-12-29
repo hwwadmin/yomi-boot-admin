@@ -10,10 +10,9 @@ http:
   write_timeout_seconds: 30
   read_header_timeout_seconds: 5
   idle_timeout_seconds: 90
-  shutdown_timeout_seconds: 10
   max_request_body_bytes: 1048576
   # 可信反向代理 IP/CIDR；生产经 Nginx/LB 转发时必须包含代理地址，否则客户端 IP 全部取代理地址
-  trusted_proxies: ${YOMI_ADMIN_HTTP_TRUSTED_PROXIES:["127.0.0.1", "::1"]}
+  trusted_proxies: ${YOMI_ADMIN_HTTP_TRUSTED_PROXIES:127.0.0.1,::1}
 
 masking:
   placeholder: "***"
@@ -172,7 +171,6 @@ http_record:
   memory:
     queue_size: 2048
     workers: 4
-  consumer: # kafka / redis_stream 生效；memory 恒消费，enabled 只影响其余两种 provider
-    enabled: true
+  consumer: # memory 随 http_record.enabled 启停，远端消费需显式设置 enabled: true
     group_id: yomi-admin-httprecord # 留空时按 app.name + "-httprecord" 派生
     max_retry: 3 # kafka：同一记录最大重试次数，超限直接丢弃；0 表示不重试

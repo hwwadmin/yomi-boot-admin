@@ -10,12 +10,8 @@ import (
 	"github.com/hwwadmin/yomi-boot/component/core/response"
 )
 
-func TestMain(m *testing.M) {
-	response.MustRegister(response.DefaultEncoder{})
-	os.Exit(m.Run())
-}
-
 var (
+	apiEncoder    response.DefaultEncoder
 	baseURL       = envOrDefault("YOMI_TEST_BASE_URL", "http://127.0.0.1:8080")
 	adminUsername = envOrDefault("YOMI_TEST_ADMIN_USERNAME", "admin")
 	adminPassword = envOrDefault("YOMI_TEST_ADMIN_PASSWORD", "admin123")
@@ -53,14 +49,14 @@ func login(t *testing.T, username, password string) string {
 		t.Fatalf("登录接口不可达: %s", body)
 	}
 
-	parsed, ok := response.Enc().Parse([]byte(body))
+	parsed, ok := apiEncoder.Parse([]byte(body))
 	if !ok {
 		t.Fatalf("响应不符合默认协议: %s", body)
 	}
 	if _, required := captchaFailureCodes[parsed.Code]; required {
 		t.Skip("服务启用了登录图像验证码：请以 biz.captcha.enabled=false（或 YOMI_ADMIN_BIZ_CAPTCHA_ENABLED=false）启动服务后运行集成测试")
 	}
-	if !response.Enc().IsSuccess(parsed.Code) {
+	if !apiEncoder.IsSuccess(parsed.Code) {
 		t.Fatalf("登录失败 code=%s body=%s", parsed.Code, body)
 	}
 
@@ -80,11 +76,11 @@ func login(t *testing.T, username, password string) string {
 func parseSuccess(t *testing.T, body string) response.Response {
 	t.Helper()
 
-	parsed, ok := response.Enc().Parse([]byte(body))
+	parsed, ok := apiEncoder.Parse([]byte(body))
 	if !ok {
 		t.Fatalf("响应不符合默认协议: %s", body)
 	}
-	if !response.Enc().IsSuccess(parsed.Code) {
+	if !apiEncoder.IsSuccess(parsed.Code) {
 		t.Fatalf("业务失败 code=%s body=%s", parsed.Code, body)
 	}
 	return parsed
@@ -112,11 +108,11 @@ func parsePage[T any](t *testing.T, body string) pageData[T] {
 func assertFailure(t *testing.T, body string) {
 	t.Helper()
 
-	parsed, ok := response.Enc().Parse([]byte(body))
+	parsed, ok := apiEncoder.Parse([]byte(body))
 	if !ok {
 		t.Fatalf("响应不符合默认协议: %s", body)
 	}
-	if response.Enc().IsSuccess(parsed.Code) {
+	if apiEncoder.IsSuccess(parsed.Code) {
 		t.Fatalf("期望失败响应，实际成功: %s", body)
 	}
 }

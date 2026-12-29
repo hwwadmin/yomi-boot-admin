@@ -8,16 +8,18 @@ import (
 	"runtime"
 	"sort"
 	"strconv"
-	"strings"
 	"testing"
+
 	svcconfig "yomi-admin-backend/apps/server/internal/config"
 
+	"github.com/hwwadmin/yomi-boot/boot/server"
 	"github.com/hwwadmin/yomi-boot/component/core/appctx"
 	coreconfig "github.com/hwwadmin/yomi-boot/component/core/config"
 	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
+	"github.com/hwwadmin/yomi-boot/plugin/builtin"
+	routerplugin "github.com/hwwadmin/yomi-boot/plugin/builtin/router"
 
 	"github.com/gin-gonic/gin"
-	"github.com/spf13/viper"
 )
 
 // TestRBACRouteCatalogCoverage 校验已注册路由、权限种子与公开路由配置三方一致。
@@ -92,8 +94,6 @@ func TestRBACRouteCatalogCoverage(t *testing.T) {
 }
 
 // readPublicRoutes 从 config/dev.yml 解析路由前缀与公开路由。
-//
-// 走与运行时一致的读取方式：先展开 ${VAR:default} 占位符再交给 viper 解析。
 func readPublicRoutes(t *testing.T) (string, map[string]struct{}) {
 	t.Helper()
 
@@ -103,28 +103,16 @@ func readPublicRoutes(t *testing.T) (string, map[string]struct{}) {
 	}
 	configPath := filepath.Join(filepath.Dir(file), "..", "..", "config", "dev.yml")
 
-	raw, err := os.ReadFile(configPath)
+	reg := coreconfig.NewRegistry().Register(svcconfig.ConfigSection())
+	for _, section := range builtin.DefaultConfigs(server.Layers) {
+		reg.Register(section())
+	}
+	cfg, err := coreconfig.LoadConfig(configPath, reg)
 	if err != nil {
-		t.Fatalf("读取开发配置失败: %v", err)
+		t.Fatal(err)
 	}
-
-	expanded, err := coreconfig.ExpandEnvDefaults(string(raw))
-	if err != nil {
-		t.Fatalf("展开配置占位符失败: %v", err)
-	}
-
-	v := viper.New()
-	v.SetConfigType("yml")
-	if err := v.ReadConfig(strings.NewReader(expanded)); err != nil {
-		t.Fatalf("解析开发配置失败: %v", err)
-	}
-
-	var bizCfg svcconfig.BootConfig
-	if err := v.UnmarshalKey(svcconfig.SectionKey, &bizCfg); err != nil {
-		t.Fatalf("解析 biz 配置段失败: %v", err)
-	}
-	// router_prefix 未配置时为空串：路由的 /api 前缀已写在各 handler 的 URI 里
-	prefix := strings.TrimSpace(v.GetString("http.router_prefix"))
+	bizCfg := coreconfig.MustSection[svcconfig.BootConfig](cfg, svcconfig.SectionKey)
+	prefix := coreconfig.MustSection[routerplugin.BootConfig](cfg, routerplugin.SectionKey).ToConfig().RouterPrefixClean()
 
 	routes := make(map[string]struct{}, len(bizCfg.Auth.PublicPaths))
 	for _, route := range bizCfg.Auth.PublicRoutes() {

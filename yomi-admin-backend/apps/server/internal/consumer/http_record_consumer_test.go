@@ -10,7 +10,7 @@ import (
 
 	httprecoreusecase "yomi-admin-backend/apps/server/internal/usecase/httprecord"
 
-	"github.com/hwwadmin/yomi-boot/component/common/httprecord"
+	"github.com/hwwadmin/yomi-boot/component/core/accesslog"
 )
 
 // fakeRecordSaver 记录用例入参并返回预设错误
@@ -28,7 +28,7 @@ func TestHttpRecordConsumerDropsNilRecord(t *testing.T) {
 	saver := &fakeRecordSaver{}
 	got := newHttpRecordConsumer(saver)(context.Background(), nil)
 
-	if got.Status != httprecord.RecordHandleDrop {
+	if got.Status != accesslog.Drop {
 		t.Fatalf("nil 记录期望丢弃，实际 %v", got.Status)
 	}
 	if saver.input != nil {
@@ -39,7 +39,7 @@ func TestHttpRecordConsumerDropsNilRecord(t *testing.T) {
 func TestHttpRecordConsumerMapsRecord(t *testing.T) {
 	saver := &fakeRecordSaver{}
 	requestAt := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
-	record := &httprecord.HttpRecord{
+	record := &accesslog.Record{
 		ServiceType:           "admin-bff",
 		ServiceVersion:        "v1",
 		TraceParent:           "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
@@ -64,7 +64,7 @@ func TestHttpRecordConsumerMapsRecord(t *testing.T) {
 	}
 
 	got := newHttpRecordConsumer(saver)(context.Background(), record)
-	if got.Status != httprecord.RecordHandleOK {
+	if got.Status != accesslog.OK {
 		t.Fatalf("期望处理成功，实际 %v", got.Status)
 	}
 
@@ -98,18 +98,18 @@ func TestHttpRecordConsumerMapsRecord(t *testing.T) {
 
 func TestHttpRecordConsumerDropsInvalidRecord(t *testing.T) {
 	saver := &fakeRecordSaver{err: fmt.Errorf("wrapped: %w", httprecoreusecase.ErrInvalidRecord)}
-	got := newHttpRecordConsumer(saver)(context.Background(), &httprecord.HttpRecord{Method: "GET", Path: "/"})
+	got := newHttpRecordConsumer(saver)(context.Background(), &accesslog.Record{Method: "GET", Path: "/"})
 
-	if got.Status != httprecord.RecordHandleDrop {
+	if got.Status != accesslog.Drop {
 		t.Fatalf("非法记录期望丢弃，实际 %v", got.Status)
 	}
 }
 
 func TestHttpRecordConsumerRetriesOnSaveFailure(t *testing.T) {
 	saver := &fakeRecordSaver{err: fmt.Errorf("db unavailable")}
-	got := newHttpRecordConsumer(saver)(context.Background(), &httprecord.HttpRecord{Method: "GET", Path: "/"})
+	got := newHttpRecordConsumer(saver)(context.Background(), &accesslog.Record{Method: "GET", Path: "/"})
 
-	if got.Status != httprecord.RecordHandleRetry {
+	if got.Status != accesslog.Retry {
 		t.Fatalf("落库失败期望重试，实际 %v", got.Status)
 	}
 }

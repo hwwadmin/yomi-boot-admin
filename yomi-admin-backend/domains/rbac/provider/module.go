@@ -2,7 +2,6 @@
 package provider
 
 import (
-	"context"
 	"time"
 	"yomi-admin-backend/domains/rbac/internal/projection"
 	"yomi-admin-backend/domains/rbac/internal/repo"
@@ -14,6 +13,7 @@ import (
 	"github.com/hwwadmin/yomi-boot/component/common/redis"
 	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
 	"github.com/hwwadmin/yomi-boot/component/core/shared/enums"
+	"github.com/hwwadmin/yomi-boot/component/core/task"
 
 	"gorm.io/gorm"
 )
@@ -46,8 +46,8 @@ type Module struct {
 	Admin service_contract.RbacAdminService
 	Auth  service_contract.RbacAuthService
 	Cache service_contract.RbacCacheService
-	// StartBackground 启动启动期刷新与定时刷新；缓存未启用时为空操作
-	StartBackground func(ctx context.Context)
+	// RegisterBackground 登记预热、定时刷新和内存同步；缓存未启用时为空操作
+	RegisterBackground func(task.Loops) error
 }
 
 // Provide 装配 rbac 域
@@ -75,10 +75,11 @@ func Provide(deps Deps) (Module, error) {
 		Admin: service.NewRbacAdminService(rbacRepo, deps.IDGenerator),
 		Auth:  service.NewRbacAuthService(rbacRepo, authProjection),
 		Cache: service.NewRbacCacheService(authProjection),
-		StartBackground: func(ctx context.Context) {
-			if authProjection != nil {
-				authProjection.StartBackground(ctx)
+		RegisterBackground: func(tasks task.Loops) error {
+			if authProjection == nil {
+				return nil
 			}
+			return authProjection.RegisterBackground(tasks)
 		},
 	}, nil
 }

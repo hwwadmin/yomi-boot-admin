@@ -7,25 +7,15 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/hwwadmin/yomi-boot/component/common/token"
 	bizerr "github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/response"
 	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
 
 	"github.com/gin-gonic/gin"
 )
-
-// TestMain 注册默认编码器：生产环境由 boot.Run 完成，单测需要显式注册。
-func TestMain(m *testing.M) {
-	if !response.Registered() {
-		response.MustRegister(response.DefaultEncoder{})
-	}
-	os.Exit(m.Run())
-}
 
 // TestHandleFailureCodes 验证用例出口的错误码收敛：
 // 领域 BizError 保留 code，未知内部错误统一 INTERNAL_ERROR，超时映射 REQUEST_TIMEOUT。

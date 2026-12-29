@@ -7,7 +7,7 @@ import (
 
 	httprecoreusecase "yomi-admin-backend/apps/server/internal/usecase/httprecord"
 
-	"github.com/hwwadmin/yomi-boot/component/common/httprecord"
+	"github.com/hwwadmin/yomi-boot/component/core/accesslog"
 	"github.com/hwwadmin/yomi-boot/component/core/errors"
 	"github.com/hwwadmin/yomi-boot/component/core/logger"
 	"github.com/hwwadmin/yomi-boot/component/core/traceid"
@@ -21,15 +21,15 @@ type recordSaver interface {
 // NewHttpRecordConsumer 构造访问记录消费适配器：把插件记录映射为用例入参并落库。
 //
 // 记录不合法说明消息本身有问题，直接丢弃避免毒消息反复重投；落库失败按可重试处理。
-func NewHttpRecordConsumer(save *httprecoreusecase.SaveRecordUsecase) httprecord.RecordHandler {
+func NewHttpRecordConsumer(save *httprecoreusecase.SaveRecordUsecase) accesslog.Handler {
 	return newHttpRecordConsumer(save)
 }
 
 // newHttpRecordConsumer 接受接口，便于单测注入保存结果。
-func newHttpRecordConsumer(save recordSaver) httprecord.RecordHandler {
-	return func(ctx context.Context, record *httprecord.HttpRecord) httprecord.RecordHandleResult {
+func newHttpRecordConsumer(save recordSaver) accesslog.Handler {
+	return func(ctx context.Context, record *accesslog.Record) accesslog.Result {
 		if record == nil {
-			return httprecord.HandleDrop()
+			return accesslog.HandleDrop()
 		}
 
 		err := save.Execute(ctx, view.NewSaveRecordInput(record))
@@ -40,7 +40,7 @@ func newHttpRecordConsumer(save recordSaver) httprecord.RecordHandler {
 					"method", record.Method,
 					"path", record.Path,
 				)
-				return httprecord.HandleDrop()
+				return accesslog.HandleDrop()
 			}
 			logger.Warn(ctx, "HTTP 访问记录落库失败",
 				"error", err,
@@ -48,8 +48,8 @@ func newHttpRecordConsumer(save recordSaver) httprecord.RecordHandler {
 				"method", record.Method,
 				"path", record.Path,
 			)
-			return httprecord.HandleRetry()
+			return accesslog.HandleRetry()
 		}
-		return httprecord.HandleOK()
+		return accesslog.HandleOK()
 	}
 }

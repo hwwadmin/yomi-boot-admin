@@ -5,8 +5,6 @@ import (
 	"os"
 	"testing"
 	"time"
-
-	"github.com/hwwadmin/yomi-boot/component/core/response"
 )
 
 // TestLoginGuardLocksRepeatedFailures 验证连续凭证失败后触发临时锁定。
@@ -29,7 +27,7 @@ func TestLoginGuardLocksRepeatedFailures(t *testing.T) {
 		if !ok {
 			t.Fatalf("登录接口不可达: %s", body)
 		}
-		parsed, ok := response.Enc().Parse([]byte(body))
+		parsed, ok := apiEncoder.Parse([]byte(body))
 		if !ok {
 			t.Fatalf("响应不符合默认协议: %s", body)
 		}

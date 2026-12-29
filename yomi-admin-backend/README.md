@@ -1,6 +1,6 @@
 # yomi-admin-backend
 
-Yomi 管理后台后端：Go 1.26 + [yomi-boot](https://github.com/hwwadmin/yomi-boot)。前端在 `../yomi-admin-web`。
+Yomi 管理后台后端：Go 1.26 + [yomi-boot v1.0.3-rc.1](https://github.com/hwwadmin/yomi-boot/tree/v1.0.3-rc.1)。前端在 `../yomi-admin-web`。
 
 ## 环境要求
 
@@ -30,6 +30,15 @@ YOMI_CONFIG=dev go run ./cmd
 ```
 
 服务默认监听 `8080`。
+
+## 从 yomi-boot v1.0.2 升级
+
+7 个 Go 模块使用同一版本。启动入口见 [cmd/main.go](apps/server/cmd/main.go)，业务装配见 [bootstrap.New](apps/server/internal/bootstrap/server.go)。使用外部配置文件时，请同步以下设置。
+
+- 删除 `http.shutdown_timeout_seconds`。应用通过 `app.Options.ShutdownTimeout` 设置停机总预算，默认 10 秒。停机时先等待在途请求，再排空审计和访问记录队列，最后释放数据库等资源。内存队列满或强制退出时仍可能丢失记录。
+- `YOMI_ADMIN_HTTP_TRUSTED_PROXIES` 使用英文逗号分隔多个地址，例如 `127.0.0.1,::1`。原来传 JSON 数组的部署需要改成这个格式。直接在 YAML 里配置时也可使用原生列表。
+- `http_record.provider=memory` 时，消费跟随 `http_record.enabled`。若改用 Kafka 或 Redis Stream 并在本进程消费，须显式设置 `http_record.consumer.enabled=true`。
+- 开启登录保护或将 `biz.captcha.refresh_interval_seconds` 设为正数时，须启用 `ratelimit.enabled`。启动前可在后端根目录运行 `go test ./apps/server/internal/bootstrap ./apps/server/internal/config` 校验仓库中的两套配置。
 
 ## 使用
 

@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
+
 	auditloginput "yomi-admin-backend/domains/auditlog/pkg/shared/input"
 	auditlogcontract "yomi-admin-backend/domains/auditlog/service_contract"
 
@@ -18,8 +19,6 @@ const (
 	defaultQueueSize = 1024
 	// writeTimeout 是单条审计写入上限，避免慢库把消费协程卡死
 	writeTimeout = 500 * time.Millisecond
-	// drainTimeout 是退出时冲刷剩余队列的最长时间，超时即丢弃
-	drainTimeout = 2 * time.Second
 	// dropLogInterval 是队列满时的日志采样间隔，避免把日志刷爆
 	dropLogInterval = 100
 )
@@ -30,14 +29,13 @@ const (
 // 全程不等数据库。审计允许少量丢失（审计日志的常规取舍），换来业务零阻塞；
 // 消费协程用独立 context 写库，不参与业务事务，也不受请求取消影响。
 type TwoPhaseRecorder struct {
-	writer           auditlogcontract.AuditLogWriter
-	ids              snowflake.Generator
-	tasks            chan writeTask
-	dropped          atomic.Int64
-	started          atomic.Bool
-	notStartedWarned atomic.Bool
-	startOnce        sync.Once
-	done             chan struct{}
+	writer  auditlogcontract.AuditLogWriter
+	ids     snowflake.Generator
+	tasks   chan writeTask
+	dropped atomic.Int64
+	mu      sync.Mutex
+	sealed  bool
+	done    chan struct{}
 }
 
 // writeTask 是一条待落库的审计记录；值拷贝，投递后不再依赖请求上下文
@@ -67,18 +65,6 @@ func newTwoPhaseRecorder(writer auditlogcontract.AuditLogWriter, ids snowflake.G
 	}
 }
 
-// StartBackground 启动消费协程；ctx 结束时冲刷队列并退出。必须在装配处调用一次（重复调用为空操作）。
-func (r *TwoPhaseRecorder) StartBackground(ctx context.Context) {
-	if r == nil {
-		return
-	}
-	r.startOnce.Do(func() {
-		r.started.Store(true)
-		logger.Info(context.Background(), "审计队列已启动", "queue", cap(r.tasks))
-		go r.consume(ctx)
-	})
-}
-
 // Start 生成 audit_id 并投递 STARTED 记录；投递不阻塞，队列满则丢弃。
 //
 // 雪花 ID 生成失败时返回空 Ref，Finish 会因此跳过，整对记录一起放弃。
@@ -94,7 +80,7 @@ func (r *TwoPhaseRecorder) Start(ctx context.Context, spec Spec) Ref {
 	}
 
 	ref := Ref{AuditID: auditID}
-	r.enqueue(writeTask{
+	r.enqueue(ctx, writeTask{
 		ref:        ref,
 		spec:       spec,
 		phase:      enums.PhaseStarted,
@@ -109,7 +95,7 @@ func (r *TwoPhaseRecorder) Finish(ctx context.Context, ref Ref, spec Spec, outco
 	if r == nil || r.writer == nil || ref.AuditID <= 0 {
 		return
 	}
-	r.enqueue(writeTask{
+	r.enqueue(ctx, writeTask{
 		ref:        ref,
 		spec:       spec,
 		phase:      enums.PhaseFinished,
@@ -119,66 +105,76 @@ func (r *TwoPhaseRecorder) Finish(ctx context.Context, ref Ref, spec Spec, outco
 	})
 }
 
-// enqueue 非阻塞入队；队列满直接丢弃并采样告警
-func (r *TwoPhaseRecorder) enqueue(task writeTask) {
-	// 忘调 StartBackground 时没有消费协程，记录会静默堆积到队列满才告警；这里在第一条就喊一声
-	if !r.started.Load() && r.notStartedWarned.CompareAndSwap(false, true) {
-		logger.Warn(context.Background(), "审计消费协程未启动，记录不会落库，请检查装配是否调用了 StartBackground",
-			"event", task.spec.Event)
-	}
-
-	select {
-	case r.tasks <- task:
-	default:
-		dropped := r.dropped.Add(1)
-		if dropped == 1 || dropped%dropLogInterval == 0 {
-			logger.Warn(context.Background(), "审计队列已满，丢弃记录",
-				"totalDropped", dropped, "event", task.spec.Event, "phase", task.phase)
-		}
-	}
-}
-
-// consume 串行消费队列：同一请求的 STARTED 先于 FINISHED 入队，落库顺序也一致
-func (r *TwoPhaseRecorder) consume(ctx context.Context) {
-	defer close(r.done)
-	for {
+// enqueue 与 seal 在同一把锁下决定是否接收，不等待消费者写库。
+func (r *TwoPhaseRecorder) enqueue(ctx context.Context, task writeTask) {
+	r.mu.Lock()
+	sealed := r.sealed
+	if !sealed {
 		select {
-		case task := <-r.tasks:
-			r.deliver(task)
-		case <-ctx.Done():
-			r.drain()
-			return
-		}
-	}
-}
-
-// drain 退出前把队列里剩下的记录写完，最多等 drainTimeout
-func (r *TwoPhaseRecorder) drain() {
-	timer := time.NewTimer(drainTimeout)
-	defer timer.Stop()
-	for {
-		select {
-		case task := <-r.tasks:
-			r.deliver(task)
-		case <-timer.C:
-			logger.Warn(context.Background(), "审计队列冲刷超时，丢弃剩余记录", "totalDropped", r.dropped.Load())
+		case r.tasks <- task:
+			r.mu.Unlock()
 			return
 		default:
-			return
 		}
+	}
+	r.mu.Unlock()
+	dropped := r.dropped.Add(1)
+	if dropped == 1 || dropped%dropLogInterval == 0 {
+		logger.Warn(ctx, "审计队列拒绝记录", "sealed", sealed,
+			"totalDropped", dropped, "event", task.spec.Event, "phase", task.phase)
+	}
+}
+
+func (r *TwoPhaseRecorder) seal() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.sealed {
+		r.sealed = true
+		close(r.tasks)
+	}
+}
+
+// Drain 在所有请求结束后封口，已接收记录继续写入，等待时间受应用停机预算约束。
+func (r *TwoPhaseRecorder) Drain(ctx context.Context) error {
+	r.seal()
+	select {
+	case <-r.done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// Run 由应用托管，串行写入 STARTED 和 FINISHED，只有强停或启动回滚才取消 ctx。
+func (r *TwoPhaseRecorder) Run(ctx context.Context) {
+	defer close(r.done)
+	logger.Info(ctx, "审计队列已启动", "queue", cap(r.tasks))
+	for ctx.Err() == nil {
+		select {
+		case task, ok := <-r.tasks:
+			if !ok {
+				return
+			}
+			r.deliver(ctx, task)
+		case <-ctx.Done():
+		}
+	}
+	r.seal()
+	if n := len(r.tasks); n > 0 {
+		logger.Warn(ctx, "审计队列强制停止", "pending", n, "totalDropped", r.dropped.Add(int64(n)))
 	}
 }
 
 // deliver 写一条审计记录；失败或 panic 只告警，不影响后续消费
-func (r *TwoPhaseRecorder) deliver(task writeTask) {
+func (r *TwoPhaseRecorder) deliver(ctx context.Context, task writeTask) {
 	defer func() {
 		if rec := recover(); rec != nil {
-			logger.Warn(context.Background(), "审计写入 panic",
+			logger.Warn(ctx, "审计写入 panic",
 				"event", task.spec.Event, "auditId", task.ref.AuditID, "panic", rec)
 		}
 	}()
 
-	writeCtx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+	writeCtx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
 
 	err := r.writer.Record(writeCtx, &auditloginput.RecordInput{

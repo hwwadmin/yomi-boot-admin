@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
+
 	auditloginput "yomi-admin-backend/domains/auditlog/pkg/shared/input"
 )
 
@@ -69,7 +70,7 @@ func TestRecorderDeliversBothPhases(t *testing.T) {
 	rec := newTwoPhaseRecorder(writer, &fakeIDs{}, 4)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	rec.StartBackground(ctx)
+	go rec.Run(ctx)
 
 	startSpec := Spec{Event: EventLogin, Operator: Operator{Name: "admin"}, ClientIP: "1.2.3.4"}
 	ref := rec.Start(ctx, startSpec)
@@ -115,19 +116,36 @@ func TestRecorderDropsWhenQueueFull(t *testing.T) {
 func TestRecorderDrainsOnStop(t *testing.T) {
 	writer := &fakeWriter{records: make(chan *auditloginput.RecordInput, 4)}
 	rec := newTwoPhaseRecorder(writer, &fakeIDs{}, 4)
-	ctx, cancel := context.WithCancel(context.Background())
-	rec.StartBackground(ctx)
-
-	rec.Start(ctx, Spec{Event: EventLogin})
-	cancel()
-
-	select {
-	case <-rec.done:
-	case <-time.After(3 * time.Second):
-		t.Fatal("消费协程未在 ctx 结束后退出")
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	spec := Spec{Event: EventLogin}
+	ref := rec.Start(ctx, spec)
+	rec.Finish(ctx, ref, spec, Outcome{Result: enums.ResultSuccess})
+	go rec.Run(ctx)
+	if err := rec.Drain(ctx); err != nil {
+		t.Fatal(err)
 	}
-	if len(writer.records) != 1 {
+	if len(writer.records) != 2 {
 		t.Fatalf("退出时应冲刷队列，实际落库 %d 条", len(writer.records))
+	}
+	rec.Start(ctx, spec)
+	if rec.dropped.Load() != 1 {
+		t.Fatal("封口后应拒绝新记录")
+	}
+}
+
+// 启动回滚或强制停机取消 Active，消费者应退出并记下未投递的记录。
+func TestRecorderForcedStop(t *testing.T) {
+	writer := &fakeWriter{records: make(chan *auditloginput.RecordInput, 2)}
+	rec := newTwoPhaseRecorder(writer, &fakeIDs{}, 2)
+	ctx, cancel := context.WithCancel(t.Context())
+	spec := Spec{Event: EventLogin}
+	ref := rec.Start(ctx, spec)
+	rec.Finish(ctx, ref, spec, Outcome{Result: enums.ResultSuccess})
+	cancel()
+	rec.Run(ctx)
+	if got := rec.dropped.Load(); got != 2 || len(writer.records) != 0 {
+		t.Fatalf("强停后丢弃 %d 条，写入 %d 条", got, len(writer.records))
 	}
 }
 
@@ -137,7 +155,7 @@ func TestRecorderSurvivesWriterPanic(t *testing.T) {
 	rec := newTwoPhaseRecorder(writer, &fakeIDs{}, 4)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	rec.StartBackground(ctx)
+	go rec.Run(ctx)
 
 	rec.Start(ctx, Spec{Event: EventLogin}) // 消费时 panic
 	rec.Start(ctx, Spec{Event: EventLogin}) // 之后仍应继续消费

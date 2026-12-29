@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
 	userentity "yomi-admin-backend/domains/user/pkg/shared/entity"
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
@@ -47,9 +48,9 @@ func (f *fakeTokenRevoker) Revoke(_ context.Context, tokenValue string) error {
 func newActiveUserEngine(t *testing.T, users usercontract.UserService, tokens token.TokenService, withSession bool) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	response.RegisterDefaultForTest(t)
 
 	engine := gin.New()
+	engine.Use(response.Middleware(response.DefaultEncoder{}))
 	if withSession {
 		engine.Use(func(c *gin.Context) {
 			ctx := token.WithSession(c.Request.Context(), &token.TokenSession{UserID: 7})
