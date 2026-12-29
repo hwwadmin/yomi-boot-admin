@@ -1,6 +1,6 @@
 # yomi-admin-backend
 
-Yomi 管理后台后端：Go 1.26 + [yomi-boot v1.0.3-rc.2](https://github.com/hwwadmin/yomi-boot/tree/v1.0.3-rc.2)。前端在 `../yomi-admin-web`。
+Yomi 管理后台后端：Go 1.26 + [yomi-boot v1.0.3](https://github.com/hwwadmin/yomi-boot/tree/v1.0.3)。前端在 `../yomi-admin-web`。
 
 ## 环境要求
 
