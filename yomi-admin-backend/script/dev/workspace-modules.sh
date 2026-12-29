@@ -1,18 +1,14 @@
 #!/usr/bin/env bash
-# yomi-admin-backend workspace 模块列表（相对仓库根目录）
+# 按 go.work 发现所有主模块，不再维护第二份清单。
 # 用法: source script/dev/workspace-modules.sh
 
-WORKSPACE_MODULES=(
-  "persist"
-  "apps/server"
-  "domains/auditlog"
-  "domains/httprecord"
-  "domains/rbac"
-  "domains/sysparam"
-  "domains/user"
-)
-
-# 集成测试 / 镜像构建针对编排层
-SERVICE_MODULES=(
-  "apps/server"
-)
+module_paths="$(cd "${root}" && go list -m -f '{{.Path}}')"
+WORKSPACE_MODULES=()
+while IFS= read -r mod; do
+  mod="${mod%$'\r'}"
+  case "$mod" in
+    yomi-admin-backend/apps/server|yomi-admin-backend/persist|yomi-admin-backend/domains/*)
+      WORKSPACE_MODULES+=("${mod#yomi-admin-backend/}") ;;
+    *) echo "未识别的工作区模块: $mod" >&2; exit 1 ;;
+  esac
+done <<< "$module_paths"

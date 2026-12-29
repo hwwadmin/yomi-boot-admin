@@ -1,14 +1,15 @@
-// Package handler API 文档与路由对账
-package handler
+package bootstrap
 
 import (
 	"sort"
 	"strings"
 	"testing"
 	"yomi-admin-backend/apps/server/api"
+	"yomi-admin-backend/apps/server/internal/handler"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/gin-gonic/gin"
+	"github.com/hwwadmin/yomi-boot/component/core/router"
 )
 
 // apidocSelfRoutes 是 API 文档自身路由，不写入文档
@@ -19,30 +20,29 @@ var apidocSelfRoutes = map[string]struct{}{
 	"GET /api/system/api-doc/swagger-ui-bundle.js": {},
 }
 
-// TestAPIDocCoverage 校验 openapi.yaml 与已注册路由双向一致。
-// API 文档自身的 4 条路由不写入文档，健康检查探针不注册在本测试引擎中。
-func TestAPIDocCoverage(t *testing.T) {
+// 复用生产装配。只注册路由，不执行请求，无需数据库或 Redis。
+// 两项对账均包含文档路由，只有权限目录需要健康检查探针。
+func registeredRoutes(prefix string, health router.Registrar) map[string]struct{} {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	// 路由的 /api 前缀已写在各 handler 的 URI 里，测试引擎不再加 group 前缀
-	group := engine.Group("")
-	(&AuthHandler{}).Routes(group)
-	(&UserHandler{}).Routes(group)
-	(&UserSessionHandler{}).Routes(group)
-	(&RoleHandler{}).Routes(group)
-	(&PermissionHandler{}).Routes(group)
-	(&PermissionGroupHandler{}).Routes(group)
-	(&HttpRecordHandler{}).Routes(group)
-	(&RbacCacheHandler{}).Routes(group)
-	(&SysParamHandler{}).Routes(group)
-	(&AuditLogHandler{}).Routes(group)
-	NewApiDocHandler().Routes(group)
+	group := engine.Group(prefix)
+	for _, registrar := range wire(container{}, health) {
+		if registrar != nil {
+			registrar.Routes(group)
+		}
+	}
+	handler.NewApiDocHandler().Routes(group)
 
 	registered := make(map[string]struct{})
 	for _, route := range engine.Routes() {
 		registered[route.Method+" "+route.Path] = struct{}{}
 	}
+	return registered
+}
 
+// TestAPIDocCoverage 校验 openapi.yaml 与已注册路由双向一致。
+func TestAPIDocCoverage(t *testing.T) {
+	registered := registeredRoutes("", nil)
 	loader := openapi3.NewLoader()
 	doc, err := loader.LoadFromData(api.Spec)
 	if err != nil {

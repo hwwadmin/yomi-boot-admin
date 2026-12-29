@@ -1,4 +1,6 @@
 # golangci-lint：yomi-admin-backend（在各 go.mod 根目录执行，files 相对当前 module）
+# 新域自动受 apps/server/internal/architecture 的通用规则约束。
+# 以下 depguard 规则保留作编辑器即时反馈，完整检查使用 make lint。
 #
 # depguard 的 files 使用 gobwas/glob，路径按 `/` 分隔、匹配绝对路径。
 # 目录级规则统一用 `**/<目录>/**`，可同时覆盖直接文件与子目录文件。
@@ -350,7 +352,7 @@ linters:
             - pkg: yomi-admin-backend/domains/auditlog/internal
               desc: service_contract 禁止依赖 internal
 
-        # 领域服务：只依赖本域 repo_contract、公开类型与其他域契约
+        # 领域服务：只依赖本域端口与公开类型，跨域编排上移到 usecase
         domain-service:
           list-mode: lax
           files:

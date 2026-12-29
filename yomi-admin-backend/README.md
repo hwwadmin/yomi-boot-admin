@@ -66,10 +66,13 @@ curl -s -X POST http://127.0.0.1:8080/api/auth/login \
 在 `yomi-admin-backend` 根目录执行：
 
 ```bash
-make check  # fmt + vet + lint
+make architecture  # 模块与依赖方向、启动计划、业务路由、OpenAPI 和权限目录
+make check  # fmt + vet + lint，含 architecture
 make test   # 单元测试
 ```
 
 ## 更多
 
-新增业务模块的目录骨架与步骤见 [新增业务模块流程.md](./新增业务模块流程.md)。
+新增业务模块的目录骨架与步骤见 [新增业务模块流程.md](./新增业务模块流程.md)。架构边界见 [开发约定](../AGENTS.md) 和 [依赖规则](apps/server/internal/architecture/rules_test.go)。
+
+架构测试扫描非 `_test.go` 源文件，包括跨平台和带构建标签的文件，跳过隐藏目录、vendor 与 testdata。新业务域无需登记检查规则。直接运行 Go 测试时请加 `-count=1`，避免跨模块扫描复用测试缓存。

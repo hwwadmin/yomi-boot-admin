@@ -2,7 +2,7 @@
 # 请在 yomi-admin-backend 根目录执行 make 命令
 #
 # 原则：日常开发统一通过 make 调用；script/ 为实现细节，不直接执行。
-# 说明：本仓为 go.work 多 module，tidy/fmt/vet/lint/test 会遍历 script/dev/workspace-modules.sh 里的 WORKSPACE_MODULES。
+# 模块清单从 go.work 读取。architecture 只读检查依赖边界和路由契约。
 
 GO          ?= go
 BIN_DIR     ?= bin
@@ -31,6 +31,10 @@ endif
 # 用法: make check
 .PHONY: check
 check: fmt vet lint
+
+.PHONY: architecture
+architecture:
+	$(GO) test -count=1 ./apps/server/internal/architecture ./apps/server/internal/bootstrap ./apps/server/api
 
 # deps
 # 作用: 同步 go.work，并整理各 module 的 go.mod / go.sum
@@ -105,7 +109,7 @@ vet:
 # 作用: 对各 module 执行 golangci-lint（读取根目录 .golangci.yml）
 # 用法: make lint
 .PHONY: lint
-lint:
+lint: architecture
 	$(call SCRIPT,dev/lint.sh)
 
 # help
@@ -120,6 +124,7 @@ help:
 	@echo "  make lint        golangci-lint"
 	@echo "  make test        单元测试（排除集成测试目录）"
 	@echo "  make check       fmt + vet + lint"
+	@echo "  make architecture  校验模块、分层和路由契约（只读，无需数据库）"
 	@echo "  make cross-build 交叉编译编排层"
 	@echo "  make docker-build 构建并导出 Docker 镜像"
 	@echo "  make clean       删除 bin/"

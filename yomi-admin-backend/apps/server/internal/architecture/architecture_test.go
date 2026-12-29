@@ -1,0 +1,161 @@
+package architecture
+
+import (
+	"encoding/json"
+	"fmt"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// 不用 go list 枚举源码。漏登记的域、其他平台文件及带构建标签的代码也要检查。
+func TestArchitecture(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..")
+	modules := map[string]bool{"apps/server": true, "persist": true}
+	files := os.DirFS(root)
+	domains, err := fs.ReadDir(files, "domains")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range domains {
+		if d.IsDir() && !strings.HasPrefix(d.Name(), ".") {
+			modules["domains/"+d.Name()] = true
+		}
+	}
+	checkWorkspace(t, root, modules)
+
+	count := 0
+	err = fs.WalkDir(files, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			if name != "." && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "vendor" || entry.Name() == "testdata") {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if entry.Name() == "go.mod" && !modules[path.Dir(name)] {
+			t.Errorf("%s 未归入工作区模块，禁止嵌套模块绕开检查", name)
+		}
+		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			return nil
+		}
+		src, err := fs.ReadFile(files, name)
+		if err != nil {
+			return err
+		}
+		count++
+		for _, issue := range checkSource(name, src) {
+			t.Error(issue)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count == 0 {
+		t.Fatal("未发现生产代码")
+	}
+	t.Logf("检查了 %d 个模块、%d 个非 _test.go 文件", len(modules), count)
+}
+
+func checkSource(name string, src []byte) []string {
+	from := classify(path.Dir(name))
+	if from.name == "" {
+		return []string{name + " 未归入架构层，请使用既有目录或先评审新增层"}
+	}
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, name, src, parser.ImportsOnly)
+	if err != nil {
+		return []string{err.Error()}
+	}
+	var issues []string
+	for _, spec := range file.Imports {
+		pkg, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			issues = append(issues, fmt.Sprintf("%s %v", fset.PositionFor(spec.Pos(), false), err))
+			continue
+		}
+		if reason := violation(from, pkg); reason != "" {
+			issues = append(issues, fmt.Sprintf("%s import %q — %s", fset.PositionFor(spec.Pos(), false), pkg, reason))
+		}
+	}
+	return issues
+}
+
+// 用 Go 自身解析工作区和模块，不依赖缩进、注释或 require 的写法。
+func readGoJSON(t *testing.T, root string, target any, args ...string) {
+	t.Helper()
+	cmd := exec.Command("go", args...)
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		if e, ok := err.(*exec.ExitError); ok {
+			t.Fatalf("go %v: %s", args, e.Stderr)
+		}
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(out, target); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func checkWorkspace(t *testing.T, root string, modules map[string]bool) {
+	t.Helper()
+	var work struct{ Use []struct{ DiskPath string } }
+	readGoJSON(t, root, &work, "work", "edit", "-json", "go.work")
+	used := make(map[string]bool)
+	for _, u := range work.Use {
+		dir := path.Clean(filepath.ToSlash(u.DiskPath))
+		if !modules[dir] || used[dir] {
+			t.Errorf("go.work 中的模块 %s 不存在、重复或未归入架构", dir)
+		}
+		used[dir] = true
+	}
+	type moduleID struct{ Path string }
+	for dir := range modules {
+		if !used[dir] {
+			t.Errorf("%s 未登记，请执行 go work use ./%s", dir, dir)
+		}
+		var mod struct {
+			Module  moduleID
+			Require []moduleID
+			Replace []struct{ Old, New moduleID }
+		}
+		readGoJSON(t, root, &mod, "mod", "edit", "-json", dir+"/go.mod")
+		if mod.Module.Path != modulePrefix+dir {
+			t.Errorf("%s/go.mod 模块名应为 %s%s", dir, modulePrefix, dir)
+		}
+		requires := make(map[string]bool)
+		for _, dep := range mod.Require {
+			if local, ok := strings.CutPrefix(dep.Path, modulePrefix); ok {
+				if !modules[local] || local == dir || (dir != "apps/server" && local != "persist") {
+					t.Errorf("%s/go.mod 禁止依赖 %s，跨域调用放到 usecase", dir, dep.Path)
+				}
+				requires[local] = true
+			}
+		}
+		replaces := make(map[string]string)
+		for _, r := range mod.Replace {
+			if local, ok := strings.CutPrefix(r.Old.Path, modulePrefix); ok {
+				replaces[local] = path.Join(dir, filepath.ToSlash(r.New.Path))
+			}
+		}
+		for target := range modules {
+			if target == dir || (dir != "apps/server" && !requires[target]) {
+				continue
+			}
+			if !requires[target] || replaces[target] != target {
+				t.Errorf("%s/go.mod 需声明 %s%s 的 require 和指向该目录的 replace", dir, modulePrefix, target)
+			}
+		}
+	}
+}

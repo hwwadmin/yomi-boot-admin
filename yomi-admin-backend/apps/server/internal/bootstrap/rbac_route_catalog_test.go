@@ -1,5 +1,4 @@
-// Package handler 路由与权限种子对账
-package handler
+package bootstrap
 
 import (
 	"os"
@@ -18,8 +17,6 @@ import (
 	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
 	"github.com/hwwadmin/yomi-boot/plugin/builtin"
 	routerplugin "github.com/hwwadmin/yomi-boot/plugin/builtin/router"
-
-	"github.com/gin-gonic/gin"
 )
 
 // TestRBACRouteCatalogCoverage 校验已注册路由、权限种子与公开路由配置三方一致。
@@ -30,29 +27,10 @@ import (
 //   - 权限种子里有、但没有对应路由 → 说明权限种子过期；
 //   - 配置声明为公开、但没有对应路由 → 多半是路径写错，会让本该受保护的路由意外公开。
 func TestRBACRouteCatalogCoverage(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	prefix, publicRoutes := readPublicRoutes(t)
-
-	engine := gin.New()
-	group := engine.Group(prefix)
-	(&AuthHandler{}).Routes(group)
-	(&UserHandler{}).Routes(group)
-	(&UserSessionHandler{}).Routes(group)
-	(&RoleHandler{}).Routes(group)
-	(&PermissionHandler{}).Routes(group)
-	(&PermissionGroupHandler{}).Routes(group)
-	(&HttpRecordHandler{}).Routes(group)
-	(&RbacCacheHandler{}).Routes(group)
-	(&SysParamHandler{}).Routes(group)
-	(&AuditLogHandler{}).Routes(group)
-	NewApiDocHandler().Routes(group)
-	corehandler.NewHealthHandler("/api/v1/health", "/api/v1/health/ops",
-		appctx.NewAppCtx("yomi-admin-test", "test", "test")).Routes(group)
-
-	registered := make(map[string]struct{})
-	for _, route := range engine.Routes() {
-		registered[route.Method+" "+route.Path] = struct{}{}
-	}
+	health := corehandler.NewHealthHandler("/api/v1/health", "/api/v1/health/ops",
+		appctx.NewAppCtx("yomi-admin-test", "test", "test"))
+	registered := registeredRoutes(prefix, health)
 
 	catalog := parseAPIPermissionCatalog(t)
 

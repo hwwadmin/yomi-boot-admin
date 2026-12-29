@@ -28,7 +28,8 @@ pnpm dev
 pnpm dev             # 本地开发
 pnpm build           # 类型检查 + 生产构建（产物 dist/）
 pnpm preview         # 本地预览构建产物
-pnpm lint            # i18n / 错误码 / OpenAPI 类型对账 + ESLint
+pnpm check:architecture # 业务模块入口与循环、依赖分层、规则回归
+pnpm lint            # 架构检查、i18n / 错误码 / OpenAPI 类型对账 + ESLint
 pnpm type-check      # tsc -b
 pnpm test            # Vitest 单元测试
 pnpm test:e2e        # Playwright E2E（自动启动 mock 模式 dev server）
@@ -66,6 +67,10 @@ src/
 e2e/                 Playwright 端到端与无障碍测试
 scripts/             i18n、错误码、OpenAPI 类型对账脚本
 ```
+
+## 依赖边界
+
+按 [开发约定](../AGENTS.md) 组织模块。[检查脚本](scripts/check-architecture.mjs) 使用 TypeScript 解析导入、类型引用、再导出和动态导入。跨业务模块只通过 `features/<模块>/index.ts` 引用，页面由 `routes/router.tsx` 装配。业务请求在本模块 `api.ts` 封装。新增目录或依赖方向时同步维护正反例。
 
 ## 设计系统
 

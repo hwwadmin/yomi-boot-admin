@@ -63,6 +63,11 @@ nul
 .trae
 .vscode
 .github
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/architecture.yml
 .codebuddy
 .codex
 .copilot-temp
