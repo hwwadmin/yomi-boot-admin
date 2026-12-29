@@ -1,6 +1,7 @@
 package architecture
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"go/parser"
@@ -31,7 +32,7 @@ func TestArchitecture(t *testing.T) {
 	}
 	checkWorkspace(t, root, modules)
 
-	count := 0
+	var count, tests int
 	err = fs.WalkDir(files, ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -45,14 +46,18 @@ func TestArchitecture(t *testing.T) {
 		if entry.Name() == "go.mod" && !modules[path.Dir(name)] {
 			t.Errorf("%s 未归入工作区模块，禁止嵌套模块绕开检查", name)
 		}
-		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+		if !strings.HasSuffix(name, ".go") {
 			return nil
 		}
 		src, err := fs.ReadFile(files, name)
 		if err != nil {
 			return err
 		}
-		count++
+		if strings.HasSuffix(name, "_test.go") {
+			tests++
+		} else {
+			count++
+		}
 		for _, issue := range checkSource(name, src) {
 			t.Error(issue)
 		}
@@ -64,10 +69,31 @@ func TestArchitecture(t *testing.T) {
 	if count == 0 {
 		t.Fatal("未发现生产代码")
 	}
-	t.Logf("检查了 %d 个模块、%d 个非 _test.go 文件", len(modules), count)
+	t.Logf("检查了 %d 个模块、%d 个普通 Go 文件、%d 个测试文件", len(modules), count, tests)
 }
 
+// 按物理行计数，空行和注释也计入。末尾的换行符不额外增加一行。
 func checkSource(name string, src []byte) []string {
+	isTest := strings.HasSuffix(name, "_test.go")
+	limit := maxGoLines
+	if isTest {
+		limit = maxGoTestLines
+	}
+	lines := bytes.Count(src, []byte{'\n'})
+	if len(src) > 0 && src[len(src)-1] != '\n' {
+		lines++
+	}
+	var issues []string
+	if lines > limit {
+		issues = append(issues, fmt.Sprintf("%s 共 %d 行，上限 %d 行，请按职责在同包内拆分", name, lines, limit))
+	}
+	if !isTest {
+		issues = append(issues, checkImports(name, src)...)
+	}
+	return issues
+}
+
+func checkImports(name string, src []byte) []string {
 	from := classify(path.Dir(name))
 	if from.name == "" {
 		return []string{name + " 未归入架构层，请使用既有目录或先评审新增层"}

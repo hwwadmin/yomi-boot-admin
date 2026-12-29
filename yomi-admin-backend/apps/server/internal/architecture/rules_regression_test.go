@@ -1,9 +1,34 @@
 package architecture
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
+
+func TestGoFileLineLimits(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		limit int
+	}{
+		{"domains/notice/internal/service/notice.go", 500},
+		{"apps/server/internal/architecture/example_test.go", 700},
+	} {
+		for _, newline := range []string{"\n", "\r\n"} {
+			atLimit := "package example" + newline + strings.Repeat("// comment"+newline, tc.limit-2) + newline
+			if issues := checkSource(tc.name, []byte(atLimit)); len(issues) != 0 {
+				t.Errorf("达到上限应通过: %v", issues)
+			}
+			for _, end := range []string{"", newline} {
+				issues := checkSource(tc.name, []byte(atLimit+"// extra"+end))
+				want := fmt.Sprintf("%s 共 %d 行，上限 %d 行", tc.name, tc.limit+1, tc.limit)
+				if len(issues) != 1 || !strings.Contains(issues[0], want) {
+					t.Errorf("应报告 %q，实际 %v", want, issues)
+				}
+			}
+		}
+	}
+}
 
 // 用仓库里不存在的新域写用例，防止规则退化为对现有域名做特判。
 func TestDependencyRules(t *testing.T) {

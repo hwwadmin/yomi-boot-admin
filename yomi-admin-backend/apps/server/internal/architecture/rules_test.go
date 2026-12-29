@@ -8,6 +8,9 @@ import (
 )
 
 const (
+	maxGoLines     = 500
+	maxGoTestLines = 700
+
 	modulePrefix = "yomi-admin-backend/"
 	boot         = "github.com/hwwadmin/yomi-boot/"
 )

@@ -4,6 +4,7 @@
 
 ## 后端
 
+- 普通 Go 文件最多 500 行，`_test.go` 最多 700 行，包含注释和空行。接近上限时按职责在同包内拆分，保留必要注释，避免以 `part1`、`part2` 机械分段。
 - 跨域只在应用层编排。域不导入其他域，即使目标是公开契约、枚举或共享类型。各域通过构造函数接收依赖。需要两域数据时在 usecase 调用双方的 service_contract。
 - cmd 只启动应用。bootstrap 负责插件和 provider 装配。handler 与 consumer 负责协议适配并调用 usecase。中间件只做请求级策略。view 只表达传输结构和转换。
 - usecase 管调用顺序、跨域事务与提交后动作。单域规则归 internal/service。不要串联不同 usecase 或在 support 建立第二套业务入口。
