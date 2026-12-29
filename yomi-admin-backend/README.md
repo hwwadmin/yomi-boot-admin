@@ -1,6 +1,6 @@
 # yomi-admin-backend
 
-Yomi 管理后台后端：Go 1.26 + [yomi-boot v1.0.3-rc.1](https://github.com/hwwadmin/yomi-boot/tree/v1.0.3-rc.1)。前端在 `../yomi-admin-web`。
+Yomi 管理后台后端：Go 1.26 + [yomi-boot v1.0.3-rc.2](https://github.com/hwwadmin/yomi-boot/tree/v1.0.3-rc.2)。前端在 `../yomi-admin-web`。
 
 ## 环境要求
 
@@ -29,7 +29,7 @@ cd apps/server
 YOMI_CONFIG=dev go run ./cmd
 ```
 
-服务默认监听 `8080`。
+服务默认监听 `8080`。Gin 启动时默认隐藏调试警告和路由列表。需要查看路由时，设置 `GIN_MODE=debug` 后重新启动。业务日志和访问日志仍由 `log` 配置控制。
 
 ## 从 yomi-boot v1.0.2 升级
 

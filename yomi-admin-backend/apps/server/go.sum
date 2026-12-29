@@ -153,8 +153,8 @@ github.com/hashicorp/errwrap v1.1.0 h1:OxrOeh75EUXMY8TBjag2fzXGZ40LB6IKw45YeGUDY
 github.com/hashicorp/errwrap v1.1.0/go.mod h1:YH+1FKiLXxHSkmPseP+kNlulaMuP3n2brvKWEqk/Jc4=
 github.com/hashicorp/go-multierror v1.1.1 h1:H5DkEtf6CXdFp0N0Em5UCwQpXMWke8IA0+lD48awMYo=
 github.com/hashicorp/go-multierror v1.1.1/go.mod h1:iw975J/qwKPdAO1clOe2L8331t/9/fmwbPZ6JB6eMoM=
-github.com/hwwadmin/yomi-boot v1.0.3-rc.1 h1:JkQBliP3rab+2Ela75o0fB+y3TP7Ev4NkrnqGhiS8yc=
-github.com/hwwadmin/yomi-boot v1.0.3-rc.1/go.mod h1:P76pOZoIBmbdeSa8SIsb//5xB5nGPtWa0AnaPQ9L7f0=
+github.com/hwwadmin/yomi-boot v1.0.3-rc.2 h1:ogW/JZcbTa0b8GbRHRFFSPyzfBrp593uNfwL9anAmME=
+github.com/hwwadmin/yomi-boot v1.0.3-rc.2/go.mod h1:P76pOZoIBmbdeSa8SIsb//5xB5nGPtWa0AnaPQ9L7f0=
 github.com/jackc/pgpassfile v1.0.0 h1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=
 github.com/jackc/pgpassfile v1.0.0/go.mod h1:CEx0iS5ambNFdcRtxPj5JhEz+xB6uRky5eyVu/W2HEg=
 github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 h1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=

@@ -3,7 +3,7 @@ module yomi-admin-backend/domains/auditlog
 go 1.26.0
 
 require (
-	github.com/hwwadmin/yomi-boot v1.0.3-rc.1
+	github.com/hwwadmin/yomi-boot v1.0.3-rc.2
 	gorm.io/gorm v1.31.2
 	yomi-admin-backend/persist v0.0.0
 )

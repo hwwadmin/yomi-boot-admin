@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	github.com/getkin/kin-openapi v0.152.0
 	github.com/gin-gonic/gin v1.12.0
-	github.com/hwwadmin/yomi-boot v1.0.3-rc.1
+	github.com/hwwadmin/yomi-boot v1.0.3-rc.2
 	yomi-admin-backend/domains/auditlog v0.0.0
 	yomi-admin-backend/domains/httprecord v0.0.0
 	yomi-admin-backend/domains/rbac v0.0.0
