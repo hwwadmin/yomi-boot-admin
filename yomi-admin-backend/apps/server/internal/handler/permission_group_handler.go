@@ -12,18 +12,11 @@ import (
 	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 
 	"github.com/hwwadmin/yomi-boot-infra/types/dto"
-	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
 )
 
 // PermissionGroupHandler 权限组管理路由
 type PermissionGroupHandler struct {
-	pageUC            *rbacusecase.PagePermissionGroupsUsecase
-	getUC             *rbacusecase.GetPermissionGroupUsecase
-	createUC          *rbacusecase.CreatePermissionGroupUsecase
-	updateUC          *rbacusecase.UpdatePermissionGroupUsecase
-	deleteUC          *rbacusecase.DeletePermissionGroupUsecase
-	setStatusUC       *rbacusecase.SetPermissionGroupStatusUsecase
-	bindPermissionsUC *rbacusecase.BindGroupPermissionsUsecase
+	deps PermissionGroupHandlerDeps
 }
 
 // PermissionGroupHandlerDeps 权限组管理 Handler 依赖
@@ -39,15 +32,7 @@ type PermissionGroupHandlerDeps struct {
 
 // NewPermissionGroupHandler 创建权限组 Handler
 func NewPermissionGroupHandler(deps PermissionGroupHandlerDeps) *PermissionGroupHandler {
-	return &PermissionGroupHandler{
-		pageUC:            deps.Page,
-		getUC:             deps.Get,
-		createUC:          deps.Create,
-		updateUC:          deps.Update,
-		deleteUC:          deps.Delete,
-		setStatusUC:       deps.SetStatus,
-		bindPermissionsUC: deps.BindPermissions,
-	}
+	return &PermissionGroupHandler{deps: deps}
 }
 
 // Routes 注册权限组管理路由
@@ -62,13 +47,14 @@ func (h *PermissionGroupHandler) Routes(register func(string, http.HandlerFunc))
 }
 
 func (h *PermissionGroupHandler) page(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
 	in := &view.PagePermissionGroupsInput{
-		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
-		Keyword:   r.URL.Query().Get("keyword"),
-		Status:    rbacenums.Status(r.URL.Query().Get("status")),
+		PageInput: httpx.QueryPage(query),
+		Keyword:   query.Get("keyword"),
+		Status:    rbacenums.Status(query.Get("status")),
 	}
 	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.PermissionGroupItem], error) {
-		return h.pageUC.Execute(ctx, in)
+		return h.deps.Page.Execute(ctx, in)
 	})
 }
 
@@ -78,82 +64,67 @@ func (h *PermissionGroupHandler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.Handle(w, r, func(ctx context.Context) (*view.PermissionGroupDetailOutput, error) {
-		return h.getUC.Execute(ctx, id)
+		return h.deps.Get.Execute(ctx, id)
 	})
 }
 
 func (h *PermissionGroupHandler) create(w http.ResponseWriter, r *http.Request) {
 	var in view.CreatePermissionGroupInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	in.IdempotencyKey = httpx.IdempotencyKey(r)
 	httpx.Handle(w, r, func(ctx context.Context) (*view.PermissionGroupItem, error) {
-		return h.createUC.Execute(ctx, &in)
+		return h.deps.Create.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionGroupHandler) update(w http.ResponseWriter, r *http.Request) {
 	var in view.UpdatePermissionGroupInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.updateUC.Execute(ctx, &in)
+		return h.deps.Update.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionGroupHandler) delete(w http.ResponseWriter, r *http.Request) {
 	var in view.DeletePermissionGroupInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.deleteUC.Execute(ctx, &in)
+		return h.deps.Delete.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionGroupHandler) setStatus(w http.ResponseWriter, r *http.Request) {
 	var in view.SetPermissionGroupStatusInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.setStatusUC.Execute(ctx, &in)
+		return h.deps.SetStatus.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionGroupHandler) bindPermissions(w http.ResponseWriter, r *http.Request) {
 	var in view.BindGroupPermissionsInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.bindPermissionsUC.Execute(ctx, &in)
+		return h.deps.BindPermissions.Execute(ctx, &in)
 	})
 }

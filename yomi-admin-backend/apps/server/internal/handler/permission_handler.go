@@ -12,16 +12,11 @@ import (
 	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 
 	"github.com/hwwadmin/yomi-boot-infra/types/dto"
-	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
 )
 
 // PermissionHandler 权限目录管理路由
 type PermissionHandler struct {
-	pageUC      *rbacusecase.PagePermissionsUsecase
-	createUC    *rbacusecase.CreatePermissionUsecase
-	updateUC    *rbacusecase.UpdatePermissionUsecase
-	deleteUC    *rbacusecase.DeletePermissionUsecase
-	setStatusUC *rbacusecase.SetPermissionStatusUsecase
+	deps PermissionHandlerDeps
 }
 
 // PermissionHandlerDeps 权限目录 Handler 依赖
@@ -35,13 +30,7 @@ type PermissionHandlerDeps struct {
 
 // NewPermissionHandler 创建权限 Handler
 func NewPermissionHandler(deps PermissionHandlerDeps) *PermissionHandler {
-	return &PermissionHandler{
-		pageUC:      deps.Page,
-		createUC:    deps.Create,
-		updateUC:    deps.Update,
-		deleteUC:    deps.Delete,
-		setStatusUC: deps.SetStatus,
-	}
+	return &PermissionHandler{deps: deps}
 }
 
 // Routes 注册权限目录管理路由
@@ -54,74 +43,63 @@ func (h *PermissionHandler) Routes(register func(string, http.HandlerFunc)) {
 }
 
 func (h *PermissionHandler) page(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
 	in := &view.PagePermissionsInput{
-		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
-		Keyword:   r.URL.Query().Get("keyword"),
-		Type:      rbacenums.PermissionType(r.URL.Query().Get("type")),
-		Status:    rbacenums.Status(r.URL.Query().Get("status")),
+		PageInput: httpx.QueryPage(query),
+		Keyword:   query.Get("keyword"),
+		Type:      rbacenums.PermissionType(query.Get("type")),
+		Status:    rbacenums.Status(query.Get("status")),
 	}
 	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.PermissionItem], error) {
-		return h.pageUC.Execute(ctx, in)
+		return h.deps.Page.Execute(ctx, in)
 	})
 }
 
 func (h *PermissionHandler) create(w http.ResponseWriter, r *http.Request) {
 	var in view.CreatePermissionInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	in.IdempotencyKey = httpx.IdempotencyKey(r)
 	httpx.Handle(w, r, func(ctx context.Context) (*view.PermissionItem, error) {
-		return h.createUC.Execute(ctx, &in)
+		return h.deps.Create.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionHandler) update(w http.ResponseWriter, r *http.Request) {
 	var in view.UpdatePermissionInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.updateUC.Execute(ctx, &in)
+		return h.deps.Update.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionHandler) delete(w http.ResponseWriter, r *http.Request) {
 	var in view.DeletePermissionInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.deleteUC.Execute(ctx, &in)
+		return h.deps.Delete.Execute(ctx, &in)
 	})
 }
 
 func (h *PermissionHandler) setStatus(w http.ResponseWriter, r *http.Request) {
 	var in view.SetPermissionStatusInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.setStatusUC.Execute(ctx, &in)
+		return h.deps.SetStatus.Execute(ctx, &in)
 	})
 }

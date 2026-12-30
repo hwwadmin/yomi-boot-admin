@@ -1,21 +1,10 @@
 import type { TFunction } from 'i18next'
-import { z } from 'zod'
+
+import { createCatalogSchema } from '@/features/rbac/catalogSchema'
 
 export function createRoleSchema(t: TFunction) {
-  return z.object({
-    code: z
-      .string()
-      .trim()
-      .min(1, t('system.role.validation.codeRequired'))
-      .max(32, t('validation.tooLong'))
-      .regex(/^[a-z][a-z0-9_]{2,31}$/, t('validation.roleCodePattern')),
-    name: z
-      .string()
-      .trim()
-      .min(1, t('system.role.validation.nameRequired'))
-      .max(32, t('validation.tooLong')),
-    remark: z.string().max(255, t('validation.tooLong')),
+  return createCatalogSchema(t, {
+    code: t('system.role.validation.codeRequired'),
+    name: t('system.role.validation.nameRequired'),
   })
 }
-
-export type RoleForm = z.infer<ReturnType<typeof createRoleSchema>>

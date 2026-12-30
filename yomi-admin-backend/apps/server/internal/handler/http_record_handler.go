@@ -33,15 +33,16 @@ func (h *HttpRecordHandler) Routes(register func(string, http.HandlerFunc)) {
 }
 
 func (h *HttpRecordHandler) page(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
 	in := &view.PageRecordsInput{
-		PageInput:   dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
-		Keyword:     r.URL.Query().Get("keyword"),
-		TraceParent: r.URL.Query().Get("traceParent"),
-		Method:      r.URL.Query().Get("method"),
-		StatusClass: r.URL.Query().Get("statusClass"),
-		UserID:      httpx.QueryInt64(r, "userId", 0),
-		StartTime:   httpx.QueryInt64(r, "startTime", 0),
-		EndTime:     httpx.QueryInt64(r, "endTime", 0),
+		PageInput:   httpx.QueryPage(query),
+		Keyword:     query.Get("keyword"),
+		TraceParent: query.Get("traceParent"),
+		Method:      query.Get("method"),
+		StatusClass: query.Get("statusClass"),
+		UserID:      httpx.QueryInt64(query, "userId"),
+		StartTime:   httpx.QueryInt64(query, "startTime"),
+		EndTime:     httpx.QueryInt64(query, "endTime"),
 	}
 	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.RecordItem], error) {
 		return h.pageUC.Execute(ctx, in)

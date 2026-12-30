@@ -26,36 +26,38 @@ func NewRecordRepo(db *sql.DB) *RecordRepo { return &RecordRepo{db: db} }
 const (
 	recordListColumns = `id, service_type, service_version, trace_parent, request_at, duration_ms,
         method, path, route, client_ip, user_id, client_type, status_code, biz_code, biz_msg`
-	recordColumns = `id, service_type, service_version, trace_parent, request_at, duration_ms,
-        method, path, route, query, client_ip, user_agent, request_headers, request_body,
-        request_body_truncated, user_id, client_type, status_code, response_body,
-        response_body_truncated, biz_code, biz_msg, create_time`
+	recordColumns = recordListColumns + `, query, user_agent, request_headers, request_body,
+        request_body_truncated, response_body, response_body_truncated, create_time`
 	recordsFrom = "FROM t_http_record WHERE delete_time IS NULL"
 )
 
-// 列表不读取请求、响应正文和其他详情字段。
 func scanRecordList(row orm.Scanner) (*entity.Record, error) {
-	var v entity.Record
-	var requested time.Time
-	if err := row.Scan(&v.ID, &v.ServiceType, &v.ServiceVersion, &v.TraceParent, &requested, &v.DurationMS,
-		&v.Method, &v.Path, &v.Route, &v.ClientIP, &v.UserID, &v.ClientType, &v.StatusCode, &v.BizCode, &v.BizMsg); err != nil {
-		return nil, err
-	}
-	v.RequestAt = requested.UnixMilli()
-	return &v, nil
+	return readRecord(row, false)
 }
 
 func scanRecord(row orm.Scanner) (*entity.Record, error) {
+	return readRecord(row, true)
+}
+
+// 详情只在列表列集之后追加快照字段，列表不读取请求头和正文。
+func readRecord(row orm.Scanner, detail bool) (*entity.Record, error) {
 	var v entity.Record
 	var requested, created time.Time
-	err := row.Scan(&v.ID, &v.ServiceType, &v.ServiceVersion, &v.TraceParent, &requested, &v.DurationMS,
-		&v.Method, &v.Path, &v.Route, &v.Query, &v.ClientIP, &v.UserAgent, &v.RequestHeaders, &v.RequestBody,
-		&v.RequestBodyTruncated, &v.UserID, &v.ClientType, &v.StatusCode, &v.ResponseBody,
-		&v.ResponseBodyTruncated, &v.BizCode, &v.BizMsg, &created)
-	if err != nil {
+	dest := []any{
+		&v.ID, &v.ServiceType, &v.ServiceVersion, &v.TraceParent, &requested, &v.DurationMS,
+		&v.Method, &v.Path, &v.Route, &v.ClientIP, &v.UserID, &v.ClientType, &v.StatusCode, &v.BizCode, &v.BizMsg,
+	}
+	if detail {
+		dest = append(dest, &v.Query, &v.UserAgent, &v.RequestHeaders, &v.RequestBody,
+			&v.RequestBodyTruncated, &v.ResponseBody, &v.ResponseBodyTruncated, &created)
+	}
+	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}
-	v.RequestAt, v.CreateTime = requested.UnixMilli(), created.UnixMilli()
+	v.RequestAt = requested.UnixMilli()
+	if detail {
+		v.CreateTime = created.UnixMilli()
+	}
 	return &v, nil
 }
 
@@ -67,9 +69,9 @@ func (r *RecordRepo) Create(ctx context.Context, v *entity.Record) error {
 	now := orm.Now(r.db)
 	args := []any{
 		v.ID, v.ServiceType, v.ServiceVersion, v.TraceParent, time.UnixMilli(v.RequestAt).UTC(), v.DurationMS,
-		v.Method, v.Path, v.Route, v.Query, v.ClientIP, v.UserAgent, v.RequestHeaders, v.RequestBody,
-		v.RequestBodyTruncated, v.UserID, v.ClientType, v.StatusCode, v.ResponseBody,
-		v.ResponseBodyTruncated, v.BizCode, v.BizMsg, now, now,
+		v.Method, v.Path, v.Route, v.ClientIP, v.UserID, v.ClientType, v.StatusCode, v.BizCode, v.BizMsg,
+		v.Query, v.UserAgent, v.RequestHeaders, v.RequestBody, v.RequestBodyTruncated,
+		v.ResponseBody, v.ResponseBodyTruncated, now, now,
 	}
 	query := "INSERT INTO t_http_record (" + recordColumns + ", update_time) VALUES " + sqlkit.Placeholders(len(args))
 	if sqlmeta.Info(r.db).Dialect == dialect.Postgres {
@@ -91,10 +93,7 @@ func (r *RecordRepo) Page(ctx context.Context, filter *repo_contract.RecordFilte
 		return nil, 0, errs.Sentinel(repo_contract.ErrInvalidRecord)
 	}
 	var f orm.Filter
-	if keyword := strings.TrimSpace(filter.Keyword); keyword != "" {
-		like := orm.LikeFull(keyword)
-		f.AndLike("path LIKE ? OR route LIKE ? OR trace_parent LIKE ? OR client_ip LIKE ?", like, like, like, like)
-	}
+	f.AndLike("path LIKE ? OR route LIKE ? OR trace_parent LIKE ? OR client_ip LIKE ?", filter.Keyword)
 	if traceParent := strings.TrimSpace(filter.TraceParent); traceParent != "" {
 		f.And("trace_parent = ?", traceParent)
 	}

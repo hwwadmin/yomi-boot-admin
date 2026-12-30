@@ -13,19 +13,12 @@ import (
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 
 	"github.com/hwwadmin/yomi-boot-infra/types/dto"
-	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
 	"github.com/hwwadmin/yomi-boot/web/httputil"
 )
 
 // UserHandler 系统用户路由
 type UserHandler struct {
-	pageUC      *userusecase.PageUsersUsecase
-	createUC    *userusecase.CreateUserUsecase
-	updateUC    *userusecase.UpdateUserUsecase
-	deleteUC    *userusecase.DeleteUserUsecase
-	resetPwdUC  *userusecase.ResetUserPasswordUsecase
-	getRolesUC  *rbacusecase.GetUserRolesUsecase
-	bindRolesUC *rbacusecase.BindUserRolesUsecase
+	deps UserHandlerDeps
 }
 
 // UserHandlerDeps 系统用户 Handler 依赖
@@ -41,15 +34,7 @@ type UserHandlerDeps struct {
 
 // NewUserHandler 创建系统用户 Handler
 func NewUserHandler(deps UserHandlerDeps) *UserHandler {
-	return &UserHandler{
-		pageUC:      deps.Page,
-		createUC:    deps.Create,
-		updateUC:    deps.Update,
-		deleteUC:    deps.Delete,
-		resetPwdUC:  deps.ResetPassword,
-		getRolesUC:  deps.GetRoles,
-		bindRolesUC: deps.BindRoles,
-	}
+	return &UserHandler{deps: deps}
 }
 
 // Routes 注册系统用户路由
@@ -64,77 +49,66 @@ func (h *UserHandler) Routes(register func(string, http.HandlerFunc)) {
 }
 
 func (h *UserHandler) page(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
 	in := &view.PageUsersInput{
-		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
-		Keyword:   r.URL.Query().Get("keyword"),
-		Username:  r.URL.Query().Get("username"),
-		RoleID:    dto.JSONInt64(httpx.QueryInt64(r, "roleId", 0)),
-		Status:    userenums.UserStatus(r.URL.Query().Get("status")),
+		PageInput: httpx.QueryPage(query),
+		Keyword:   query.Get("keyword"),
+		Username:  query.Get("username"),
+		RoleID:    dto.JSONInt64(httpx.QueryInt64(query, "roleId")),
+		Status:    userenums.UserStatus(query.Get("status")),
 	}
 	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.UserItem], error) {
-		return h.pageUC.Execute(ctx, in)
+		return h.deps.Page.Execute(ctx, in)
 	})
 }
 
 func (h *UserHandler) create(w http.ResponseWriter, r *http.Request) {
 	var in view.CreateUserInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	in.IdempotencyKey = httpx.IdempotencyKey(r)
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.createUC.Execute(ctx, &in)
+		return h.deps.Create.Execute(ctx, &in)
 	})
 }
 
 func (h *UserHandler) update(w http.ResponseWriter, r *http.Request) {
 	var in view.UpdateUserInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.updateUC.Execute(ctx, &in)
+		return h.deps.Update.Execute(ctx, &in)
 	})
 }
 
 func (h *UserHandler) delete(w http.ResponseWriter, r *http.Request) {
 	var in view.DeleteUserInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.deleteUC.Execute(ctx, &in)
+		return h.deps.Delete.Execute(ctx, &in)
 	})
 }
 
 func (h *UserHandler) resetPassword(w http.ResponseWriter, r *http.Request) {
 	var in view.ResetUserPasswordInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	clientIP := httputil.ClientIP(r)
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.resetPwdUC.Execute(ctx, &in, clientIP)
+		return h.deps.ResetPassword.Execute(ctx, &in, clientIP)
 	})
 }
 
@@ -144,21 +118,18 @@ func (h *UserHandler) getRoles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.Handle(w, r, func(ctx context.Context) (*view.UserRolesOutput, error) {
-		return h.getRolesUC.Execute(ctx, userID)
+		return h.deps.GetRoles.Execute(ctx, userID)
 	})
 }
 
 func (h *UserHandler) bindRoles(w http.ResponseWriter, r *http.Request) {
 	var in view.BindUserRolesInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
 	httpx.HandleVoid(w, r, func(ctx context.Context) error {
-		return h.bindRolesUC.Execute(ctx, &in)
+		return h.deps.BindRoles.Execute(ctx, &in)
 	})
 }

@@ -88,10 +88,7 @@ func (r *UserRepo) ExistsByUsername(ctx context.Context, username string) (bool,
 
 func (r *UserRepo) Page(ctx context.Context, in input.PageUsersInput) ([]*entity.User, int64, error) {
 	var filter orm.Filter
-	if keyword := strings.TrimSpace(in.Keyword); keyword != "" {
-		like := orm.LikeFull(keyword)
-		filter.AndLike("username LIKE ? OR nickname LIKE ?", like, like)
-	}
+	filter.AndLike("username LIKE ? OR nickname LIKE ?", in.Keyword)
 	if username := strings.TrimSpace(in.Username); username != "" {
 		filter.And("username = ?", username)
 	}

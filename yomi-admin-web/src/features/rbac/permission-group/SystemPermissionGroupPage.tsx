@@ -48,7 +48,7 @@ export function SystemPermissionGroupPage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
   const [dialog, setDialog] = useState<GroupDialogState>(null)
-  const { params, updateParams, query, items, pagination } = useListQuery({
+  const { params, updateParams, query, items, pagination, search, resetFilters } = useListQuery({
     defaults: DEFAULT_PARAMS,
     parsers: GROUP_PARSERS,
     queryKey: queryKeys.permissionGroups.list,
@@ -74,16 +74,6 @@ export function SystemPermissionGroupPage() {
       page: params.page,
       onPageChange: (page) => updateParams({ page }),
     })
-
-  function handleSearch() {
-    if (keywordFilter.submit()) return
-    void query.refetch()
-  }
-
-  function handleReset() {
-    keywordFilter.setValue('')
-    updateParams({ keyword: '', status: '' }, { resetPage: true })
-  }
 
   const handleOpenDetail = useCallback(
     (group: PermissionGroupItem) => setDialog({ type: 'detail', group }),
@@ -149,8 +139,8 @@ export function SystemPermissionGroupPage() {
           onClick={() => setDialog({ type: 'form', group: null })}
         />
       }
-      onSearch={handleSearch}
-      onReset={handleReset}
+      onSearch={() => search(keywordFilter)}
+      onReset={() => resetFilters(keywordFilter)}
       columns={columns}
       data={items}
       getRowId={(row) => row.id}

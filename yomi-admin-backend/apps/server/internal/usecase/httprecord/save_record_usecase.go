@@ -26,29 +26,7 @@ func NewSaveRecordUsecase(records domaincontract.RecordService) *SaveRecordUseca
 
 // Execute 保存一条访问记录；记录不合法时返回 ErrInvalidRecord 并保留领域错误链
 func (uc *SaveRecordUsecase) Execute(ctx context.Context, in *view.SaveRecordInput) error {
-	err := uc.records.Save(ctx, &domaininput.SaveRecordInput{
-		ServiceType:           in.ServiceType,
-		ServiceVersion:        in.ServiceVersion,
-		TraceParent:           in.TraceParent,
-		RequestAt:             in.RequestAt,
-		DurationMS:            in.DurationMS,
-		Method:                in.Method,
-		Path:                  in.Path,
-		Route:                 in.Route,
-		Query:                 in.Query,
-		ClientIP:              in.ClientIP,
-		UserAgent:             in.UserAgent,
-		RequestHeaders:        in.RequestHeaders,
-		RequestBody:           in.RequestBody,
-		RequestBodyTruncated:  in.RequestBodyTruncated,
-		UserID:                in.UserID,
-		ClientType:            in.ClientType,
-		StatusCode:            in.StatusCode,
-		ResponseBody:          in.ResponseBody,
-		ResponseBodyTruncated: in.ResponseBodyTruncated,
-		BizCode:               in.BizCode,
-		BizMsg:                in.BizMsg,
-	})
+	err := uc.records.Save(ctx, (*domaininput.SaveRecordInput)(in))
 	if err != nil && errs.Is(err, domaincontract.ErrInvalidInput) {
 		return errs.Join(ErrInvalidRecord, err)
 	}

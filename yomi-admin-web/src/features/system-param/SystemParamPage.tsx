@@ -51,7 +51,7 @@ export function SystemParamPage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
   const [dialog, setDialog] = useState<ParamDialogState>(null)
-  const { params, updateParams, query, items, pagination } = useListQuery({
+  const { params, updateParams, query, items, pagination, search, resetFilters } = useListQuery({
     defaults: DEFAULT_PARAMS,
     parsers: PARAM_PARSERS,
     queryKey: queryKeys.params.list,
@@ -77,16 +77,6 @@ export function SystemParamPage() {
     page: params.page,
     onPageChange: (page) => updateParams({ page }),
   })
-
-  function handleSearch() {
-    if (keywordFilter.submit()) return
-    void query.refetch()
-  }
-
-  function handleReset() {
-    keywordFilter.setValue('')
-    updateParams({ keyword: '', valueType: '', status: '' }, { resetPage: true })
-  }
 
   const handleOpenDetail = useCallback(
     (param: ParamItem) => setDialog({ type: 'detail', param }),
@@ -160,8 +150,8 @@ export function SystemParamPage() {
           onClick={() => setDialog({ type: 'form', param: null })}
         />
       }
-      onSearch={handleSearch}
-      onReset={handleReset}
+      onSearch={() => search(keywordFilter)}
+      onReset={() => resetFilters(keywordFilter)}
       columns={columns}
       data={items}
       getRowId={(row) => row.id}

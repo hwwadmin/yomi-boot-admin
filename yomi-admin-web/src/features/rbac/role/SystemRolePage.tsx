@@ -52,7 +52,7 @@ export function SystemRolePage() {
   const { t } = useTranslation()
   const { can } = usePermissions()
   const [dialog, setDialog] = useState<RoleDialogState>(null)
-  const { params, updateParams, query, items, pagination } = useListQuery({
+  const { params, updateParams, query, items, pagination, search, resetFilters } = useListQuery({
     defaults: DEFAULT_PARAMS,
     parsers: ROLE_PARSERS,
     queryKey: queryKeys.roles.list,
@@ -85,16 +85,6 @@ export function SystemRolePage() {
     onPageChange: (page) => updateParams({ page }),
   })
   const refreshLoading = useSmoothLoading(refreshing)
-
-  function handleSearch() {
-    if (keywordFilter.submit()) return
-    void query.refetch()
-  }
-
-  function handleReset() {
-    keywordFilter.setValue('')
-    updateParams({ keyword: '', status: '' }, { resetPage: true })
-  }
 
   const handleOpenDetail = useCallback((role: RoleItem) => setDialog({ type: 'detail', role }), [])
   const handleEdit = useCallback((role: RoleItem) => setDialog({ type: 'form', role }), [])
@@ -166,8 +156,8 @@ export function SystemRolePage() {
           />
         </>
       }
-      onSearch={handleSearch}
-      onReset={handleReset}
+      onSearch={() => search(keywordFilter)}
+      onReset={() => resetFilters(keywordFilter)}
       columns={columns}
       data={items}
       getRowId={(row) => row.id}

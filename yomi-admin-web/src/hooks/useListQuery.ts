@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 
 import type { DataTablePagination } from '@/components/admin/data-table'
+import type { DebouncedFilterInput } from '@/hooks/useDebouncedFilterInput'
 import { useListParams, type ListParamParsers } from '@/hooks/useListParams'
 import { useListPagination, type ListPageParams } from '@/hooks/useListPagination'
 import type { PageData } from '@/lib/http'
@@ -24,6 +25,8 @@ export interface UseListQueryResult<TParams extends ListPageParams, TItem> {
   items: TItem[]
   total: number
   pagination: DataTablePagination
+  search: (...inputs: DebouncedFilterInput[]) => void
+  resetFilters: (...inputs: DebouncedFilterInput[]) => void
 }
 
 /** 列表页数据层：URL 筛选参数、分页查询、缓存刷新策略与表格分页入参 */
@@ -50,5 +53,20 @@ export function useListQuery<TParams extends ListPageParams, TItem>({
     ready: query.isSuccess,
   })
 
-  return { params, updateParams, query, items, total, pagination }
+  function search(...inputs: DebouncedFilterInput[]) {
+    // 每个输入都要提交，避免第一个字段变更后跳过其余字段。
+    let changed = false
+    for (const input of inputs) {
+      if (input.submit()) changed = true
+    }
+    if (!changed) void query.refetch()
+  }
+
+  function resetFilters(...inputs: DebouncedFilterInput[]) {
+    // URL 尚未写入的草稿也要清除，保留用户选择的每页条数。
+    for (const input of inputs) input.setValue('')
+    updateParams({ ...defaults, pageSize: params.pageSize }, { resetPage: true })
+  }
+
+  return { params, updateParams, query, items, total, pagination, search, resetFilters }
 }

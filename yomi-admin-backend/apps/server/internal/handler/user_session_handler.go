@@ -8,8 +8,6 @@ import (
 	"yomi-admin-backend/apps/server/internal/view"
 
 	userusecase "yomi-admin-backend/apps/server/internal/usecase/user"
-
-	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
 )
 
 // UserSessionHandler 用户在线会话路由
@@ -47,10 +45,7 @@ func (h *UserSessionHandler) list(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserSessionHandler) revoke(w http.ResponseWriter, r *http.Request) {
 	var in view.RevokeUserSessionInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}
@@ -62,10 +57,7 @@ func (h *UserSessionHandler) revoke(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserSessionHandler) revokeAll(w http.ResponseWriter, r *http.Request) {
 	var in view.RevokeUserSessionsInput
-	if !corehandler.BindJSON(w, r, &in) {
-		return
-	}
-	opID, ok := httpx.OperatorID(w, r)
+	opID, ok := httpx.BindJSONWithOperator(w, r, &in)
 	if !ok {
 		return
 	}

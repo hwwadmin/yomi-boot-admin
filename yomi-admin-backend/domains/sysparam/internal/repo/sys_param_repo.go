@@ -4,7 +4,6 @@ package repo
 import (
 	"context"
 	"database/sql"
-	"strings"
 	"time"
 	"yomi-admin-backend/domains/sysparam/internal/repo_contract"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/entity"
@@ -43,10 +42,7 @@ func (r *SysParamRepo) Page(ctx context.Context, filter *repo_contract.ParamFilt
 		return nil, 0, errs.New("参数分页过滤条件不能为空")
 	}
 	var f orm.Filter
-	if keyword := strings.TrimSpace(filter.Keyword); keyword != "" {
-		like := orm.LikeFull(keyword)
-		f.And("param_key LIKE ? OR name LIKE ? OR remark LIKE ?", like, like, like)
-	}
+	f.AndLike("param_key LIKE ? OR name LIKE ? OR remark LIKE ?", filter.Keyword)
 	if filter.Status != "" {
 		f.And("status = ?", filter.Status)
 	}

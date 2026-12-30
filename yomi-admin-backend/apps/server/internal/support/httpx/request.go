@@ -2,11 +2,14 @@ package httpx
 
 import (
 	"net/http"
+	"net/url"
 	"strconv"
 	"yomi-admin-backend/apps/server/internal/support"
 
 	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 	"github.com/hwwadmin/yomi-boot/errs"
+	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
 )
 
 // OperatorID 从令牌会话读取当前操作者 ID
@@ -19,6 +22,14 @@ func OperatorID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
+// BindJSONWithOperator 先校验请求体，再从令牌读取操作者。失败时已写回响应。
+func BindJSONWithOperator(w http.ResponseWriter, r *http.Request, input any) (int64, bool) {
+	if !corehandler.BindJSON(w, r, input) {
+		return 0, false
+	}
+	return OperatorID(w, r)
+}
+
 // QueryID 解析查询参数中的雪花 ID
 func QueryID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 	id, err := strconv.ParseInt(r.URL.Query().Get(name), 10, 64)
@@ -29,20 +40,27 @@ func QueryID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) 
 	return id, true
 }
 
-// QueryInt 读取整数查询参数，非法或缺省时使用默认值
-func QueryInt(r *http.Request, key string, defaultValue int) int {
-	value, err := strconv.Atoi(r.URL.Query().Get(key))
+// QueryPage 只解析分页参数。范围校验仍由用例的 ValiPage 负责。
+func QueryPage(query url.Values) dto.PageInput {
+	return dto.PageInput{
+		Page:     queryInt(query, "page", dto.DefaultPage),
+		PageSize: queryInt(query, "pageSize", dto.DefaultPageSize),
+	}
+}
+
+func queryInt(query url.Values, key string, fallback int) int {
+	value, err := strconv.Atoi(query.Get(key))
 	if err != nil {
-		return defaultValue
+		return fallback
 	}
 	return value
 }
 
-// QueryInt64 读取 64 位整数查询参数，非法或缺省时使用默认值
-func QueryInt64(r *http.Request, key string, defaultValue int64) int64 {
-	value, err := strconv.ParseInt(r.URL.Query().Get(key), 10, 64)
+// QueryInt64 用于可选筛选条件，缺失或非法时返回零。必填 ID 使用 QueryID。
+func QueryInt64(query url.Values, key string) int64 {
+	value, err := strconv.ParseInt(query.Get(key), 10, 64)
 	if err != nil {
-		return defaultValue
+		return 0
 	}
 	return value
 }

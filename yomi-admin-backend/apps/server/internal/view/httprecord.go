@@ -2,6 +2,7 @@ package view
 
 import (
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
+	domaininput "yomi-admin-backend/domains/httprecord/pkg/shared/input"
 
 	"github.com/hwwadmin/yomi-boot-infra/httprecord/accesslog"
 	"github.com/hwwadmin/yomi-boot-infra/types/dto"
@@ -51,34 +52,8 @@ type RecordDetail struct {
 	CreateTime            int64  `json:"createTime"`
 }
 
-// SaveRecordInput 访问记录消费入参：由 httprecord 记录映射而来
-type SaveRecordInput struct {
-	ServiceType    string
-	ServiceVersion string
-	TraceParent    string
-	RequestAt      int64 // 请求到达时间，Unix 毫秒时间戳
-	DurationMS     int64
-
-	Method    string
-	Path      string
-	Route     string
-	Query     string
-	ClientIP  string
-	UserAgent string
-
-	RequestHeaders       map[string]string
-	RequestBody          string
-	RequestBodyTruncated bool
-
-	UserID     int64
-	ClientType string
-
-	StatusCode            int
-	ResponseBody          string
-	ResponseBodyTruncated bool
-	BizCode               string
-	BizMsg                string
-}
+// SaveRecordInput 消费入参沿用本域公开字段。消息格式只在 NewSaveRecordInput 中转换。
+type SaveRecordInput domaininput.SaveRecordInput
 
 // ToRecordItem 将访问记录实体转换为列表项
 func ToRecordItem(record *entity.Record) RecordItem {

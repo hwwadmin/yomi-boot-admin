@@ -17,7 +17,7 @@ import (
 
 // AuditLogHandler 操作审计日志路由
 type AuditLogHandler struct {
-	pageUC *auditlogusecase.PageLogsUsecase
+	deps AuditLogHandlerDeps
 }
 
 // AuditLogHandlerDeps 审计日志 Handler 依赖
@@ -27,7 +27,7 @@ type AuditLogHandlerDeps struct {
 
 // NewAuditLogHandler 创建审计日志 Handler
 func NewAuditLogHandler(deps AuditLogHandlerDeps) *AuditLogHandler {
-	return &AuditLogHandler{pageUC: deps.Page}
+	return &AuditLogHandler{deps: deps}
 }
 
 // Routes 注册审计日志路由
@@ -37,27 +37,28 @@ func (h *AuditLogHandler) Routes(register func(string, http.HandlerFunc)) {
 
 // page 分页查询审计日志
 func (h *AuditLogHandler) page(w http.ResponseWriter, r *http.Request) {
-	result, err := auditlogenums.ParseResult(r.URL.Query().Get("result"))
+	query := r.URL.Query()
+	result, err := auditlogenums.ParseResult(query.Get("result"))
 	if err != nil {
 		httpx.WriteError(w, r, errs.Sentinel(errs.ErrInvalidInput), errs.ErrInvalidInput)
 		return
 	}
-	phase, err := auditlogenums.ParsePhase(r.URL.Query().Get("phase"))
+	phase, err := auditlogenums.ParsePhase(query.Get("phase"))
 	if err != nil {
 		httpx.WriteError(w, r, errs.Sentinel(errs.ErrInvalidInput), errs.ErrInvalidInput)
 		return
 	}
 	in := &view.PageLogsInput{
-		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
-		Keyword:   r.URL.Query().Get("keyword"),
-		EventCode: r.URL.Query().Get("eventCode"),
+		PageInput: httpx.QueryPage(query),
+		Keyword:   query.Get("keyword"),
+		EventCode: query.Get("eventCode"),
 		Phase:     phase,
 		Result:    result,
-		AuditID:   httpx.QueryInt64(r, "auditId", 0),
-		StartTime: httpx.QueryInt64(r, "startTime", 0),
-		EndTime:   httpx.QueryInt64(r, "endTime", 0),
+		AuditID:   httpx.QueryInt64(query, "auditId"),
+		StartTime: httpx.QueryInt64(query, "startTime"),
+		EndTime:   httpx.QueryInt64(query, "endTime"),
 	}
 	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.LogItem], error) {
-		return h.pageUC.Execute(ctx, in)
+		return h.deps.Page.Execute(ctx, in)
 	})
 }

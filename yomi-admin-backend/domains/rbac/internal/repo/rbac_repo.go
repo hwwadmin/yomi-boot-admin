@@ -4,7 +4,6 @@ package repo
 import (
 	"context"
 	"database/sql"
-	"strings"
 	"yomi-admin-backend/domains/rbac/internal/repo_contract"
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
@@ -22,10 +21,7 @@ func NewRbacRepo(db *sql.DB) *RbacRepo { return &RbacRepo{db: db} }
 
 func catalogFilter(keyword string, status enums.Status) orm.Filter {
 	var f orm.Filter
-	if keyword = strings.TrimSpace(keyword); keyword != "" {
-		like := orm.LikeFull(keyword)
-		f.And("code LIKE ? OR name LIKE ?", like, like)
-	}
+	f.AndLike("code LIKE ? OR name LIKE ?", keyword)
 	if status != "" {
 		f.And("status = ?", status)
 	}

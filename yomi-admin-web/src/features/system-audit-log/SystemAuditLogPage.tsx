@@ -54,7 +54,7 @@ export function SystemAuditLogPage() {
     }),
     [initialRange],
   )
-  const { params, updateParams, query, items, pagination } = useListQuery({
+  const { params, updateParams, query, items, pagination, search, resetFilters } = useListQuery({
     defaults,
     parsers: AUDIT_PARSERS,
     queryKey: queryKeys.auditLogs.list,
@@ -87,29 +87,6 @@ export function SystemAuditLogPage() {
     () => [new Date(params.startTime), new Date(params.endTime)],
     [params.startTime, params.endTime],
   )
-
-  function handleSearch() {
-    const keywordSubmitted = keywordFilter.submit()
-    const auditIdSubmitted = auditIdFilter.submit()
-    if (!keywordSubmitted && !auditIdSubmitted) void query.refetch()
-  }
-
-  function handleReset() {
-    keywordFilter.setValue('')
-    auditIdFilter.setValue('')
-    updateParams(
-      {
-        keyword: '',
-        auditId: '',
-        eventCode: '',
-        phase: '',
-        result: '',
-        startTime: defaults.startTime,
-        endTime: defaults.endTime,
-      },
-      { resetPage: true },
-    )
-  }
 
   const eventOptions: SelectOption[] = [
     { value: '', label: t('system.auditLog.allEvents') },
@@ -188,8 +165,8 @@ export function SystemAuditLogPage() {
           />
         </>
       }
-      onSearch={handleSearch}
-      onReset={handleReset}
+      onSearch={() => search(keywordFilter, auditIdFilter)}
+      onReset={() => resetFilters(keywordFilter, auditIdFilter)}
       columns={columns}
       data={items}
       getRowId={(row) => row.id}

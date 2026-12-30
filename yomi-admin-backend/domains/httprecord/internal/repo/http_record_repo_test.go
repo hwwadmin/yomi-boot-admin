@@ -23,23 +23,26 @@ func TestRecordRepoCreateAndPage(t *testing.T) {
 		first := &entity.Record{
 			ID:                    1,
 			ServiceType:           "yomi-admin-backend",
+			ServiceVersion:        "v1",
 			TraceParent:           traceParent1,
 			RequestAt:             base.UnixMilli(),
 			DurationMS:            12,
 			Method:                "GET",
 			Path:                  "/api/system/user",
-			Route:                 "/api/system/user",
+			Route:                 "/api/system/:resource",
 			Query:                 "page=1",
 			UserAgent:             "agent",
 			RequestHeaders:        "headers",
 			RequestBody:           "request",
 			ResponseBody:          "response",
 			RequestBodyTruncated:  true,
-			ResponseBodyTruncated: true,
+			ResponseBodyTruncated: false,
 			ClientIP:              "127.0.0.1",
 			UserID:                100,
 			StatusCode:            200,
 			BizCode:               "OK",
+			ClientType:            "web",
+			BizMsg:                "success",
 		}
 		if err := repo.Create(ctx, first); err != nil {
 			t.Fatalf("Create() error = %v", err)
@@ -54,7 +57,7 @@ func TestRecordRepoCreateAndPage(t *testing.T) {
 		}
 		if found.Query != first.Query || found.UserAgent != first.UserAgent || found.RequestHeaders != first.RequestHeaders ||
 			found.RequestBody != first.RequestBody || found.ResponseBody != first.ResponseBody ||
-			!found.RequestBodyTruncated || !found.ResponseBodyTruncated {
+			!found.RequestBodyTruncated || found.ResponseBodyTruncated {
 			t.Fatalf("详情快照丢失: %+v", found)
 		}
 		if found.CreateTime == 0 {
@@ -129,7 +132,9 @@ func TestRecordRepoCreateAndPage(t *testing.T) {
 			summary.ResponseBody != "" || summary.RequestBodyTruncated || summary.ResponseBodyTruncated || summary.CreateTime != 0 {
 			t.Fatal("列表读取了详情字段")
 		}
-		if summary.UserID != first.UserID || summary.Path != first.Path || summary.BizCode != first.BizCode || summary.RequestAt != first.RequestAt {
+		if summary.UserID != first.UserID || summary.Path != first.Path || summary.BizCode != first.BizCode || summary.RequestAt != first.RequestAt ||
+			summary.Route != first.Route || summary.ClientType != first.ClientType || summary.ClientIP != first.ClientIP ||
+			summary.BizMsg != first.BizMsg || summary.ServiceVersion != first.ServiceVersion || summary.DurationMS != first.DurationMS {
 			t.Fatalf("列表字段映射错误: %+v", summary)
 		}
 		third := *first

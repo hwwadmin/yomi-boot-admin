@@ -4,7 +4,6 @@ package repo
 import (
 	"context"
 	"database/sql"
-	"strings"
 	"time"
 	"yomi-admin-backend/domains/auditlog/internal/repo_contract"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/entity"
@@ -53,10 +52,7 @@ func (r *AuditLogRepo) Page(ctx context.Context, filter *repo_contract.Filter) (
 	}
 	var f orm.Filter
 	// 只匹配落库快照，目标用户名由查询侧按 ID 回填。
-	if keyword := strings.TrimSpace(filter.Keyword); keyword != "" {
-		like := orm.LikeFull(keyword)
-		f.AndLike("operator_name LIKE ? OR client_ip LIKE ?", like, like)
-	}
+	f.AndLike("operator_name LIKE ? OR client_ip LIKE ?", filter.Keyword)
 	if filter.EventCode != "" {
 		f.And("event_code = ?", filter.EventCode)
 	}
