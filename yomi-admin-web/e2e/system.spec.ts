@@ -115,6 +115,36 @@ test.describe('system pages', () => {
     await expect(page.locator('tbody tr').filter({ hasText: 'e2e_role' })).toHaveCount(0)
   })
 
+  test('switches between substring and exact user and trace searches', async ({ page }) => {
+    await page.goto('/#/system/user')
+    const userSearch = page.getByPlaceholder('请输入用户名 / 昵称')
+    await userSearch.fill('user00')
+    await expect(page.locator('tbody')).toContainText('user002')
+    const exactUser = page.getByRole('checkbox', { name: '精确匹配用户名' })
+    await exactUser.click()
+    await expect(exactUser).toBeChecked()
+    await expect(page.locator('tbody')).not.toContainText('user002')
+    await page.getByPlaceholder('请输入完整用户名').fill('user002')
+    await expect(page.locator('tbody')).toContainText('user002')
+    await page.getByRole('button', { name: '重置', exact: true }).click()
+    await expect(userSearch).toHaveValue('')
+
+    await page.goto('/#/system/http-record')
+    const trace = '00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000001-01'
+    const toggle = page.getByRole('checkbox', { name: '精确匹配 Traceparent' })
+    await expect(page.locator('tbody')).toContainText('/api/system/user')
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    const traceSearch = page.getByPlaceholder('请输入完整 Traceparent')
+    await traceSearch.fill(trace.slice(0, -1))
+    await expect(page.getByRole('button', { name: '详情' })).toHaveCount(0)
+    await traceSearch.fill(trace)
+    await expect(page.getByRole('button', { name: '详情' })).toHaveCount(1)
+    await expect(page.locator('tbody')).toContainText('/api/system/user')
+    await page.getByRole('button', { name: '重置', exact: true }).click()
+    await expect(toggle).not.toBeChecked()
+  })
+
   test('manages users with roles, reset password and delete', async ({ page }) => {
     await page.goto('/#/system/user')
     await expect(page.getByPlaceholder('请输入用户名 / 昵称')).toBeVisible()

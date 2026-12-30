@@ -7,7 +7,7 @@ Yomi 管理后台后端使用 Go 1.26 和 `net/http`。前端在 `../yomi-admin-
 ## 环境要求
 
 - Go 1.26
-- MySQL 8
+- MySQL 8（大集合查询使用 JSON_TABLE）
 - Redis 7
 
 ## 启动
@@ -71,6 +71,17 @@ curl -s -X POST http://127.0.0.1:8080/api/auth/login \
 
 - 接口文档（Swagger UI）：<http://127.0.0.1:8080/api/system/api-doc>
 - 接口的 HTTP 状态码恒为 200，用响应里的 `code` 判断成败（`OK` 表示成功）。
+
+## 列表查询与存量库升级
+
+新库的建表脚本已包含基础分页索引。已有库按方言选择一份增量脚本，先在副本核对原索引名称、建索引空间和写入开销。
+
+- [MySQL 8](script/sql/migrations/002_list_indexes_mysql.sql) 在同一次 ALTER 中替换每张表的旧索引，按旧版建表脚本创建的库执行一次即可。不要在新库重复执行。
+- [PostgreSQL](script/sql/migrations/002_list_indexes_pgsql.sql) 使用并发建索引，请在事务块外逐条执行。用户、访问记录和审计表如果经常使用包含搜索，可按表选用 [pg_trgm 索引](script/sql/migrations/003_search_trgm_pgsql.sql)，需要安装扩展的权限。短词和高命中率查询可能仍要扫描大量数据。GIN 会增加写入和存储开销。
+
+用户列表和访问记录列表仍默认使用 `keyword` 包含匹配。勾选精确匹配后分别发送 `username` 和 `traceParent`，利用已有的登录名和链路索引。API 同时传入精确字段和 `keyword` 时，两者取交集。访问记录的时间范围仍然必填。
+
+用户、访问记录和审计的分页总数仍为精确计数。跳页先按原排序定位当页 ID，再在同一条 SQL 内读取本页字段。角色筛选由应用层从 RBAC 获取成员 ID，在用户域内与其他条件一起过滤。大集合只占一个绑定参数，传输量仍随成员数增长。
 
 ## 常用命令
 
