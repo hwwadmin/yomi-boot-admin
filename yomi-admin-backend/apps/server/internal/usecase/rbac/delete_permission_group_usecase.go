@@ -7,8 +7,8 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // DeletePermissionGroupUsecase 删除权限组编排
@@ -26,7 +26,7 @@ func NewDeletePermissionGroupUsecase(rbac rbaccontract.RbacAdminService, tx dbtx
 func (uc *DeletePermissionGroupUsecase) Execute(ctx context.Context, in *view.DeletePermissionGroupInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 	err := uc.tx.Run(ctx, func(txCtx context.Context) error {
 		return uc.rbac.DeletePermissionGroup(txCtx, &rbacinput.DeletePermissionGroupInput{
@@ -35,7 +35,7 @@ func (uc *DeletePermissionGroupUsecase) Execute(ctx context.Context, in *view.De
 		})
 	})
 	// 首次删除已提交后重试（超时重放、双击）不应再报 NOT_FOUND
-	if errors.Is(err, rbaccontract.ErrPermissionGroupNotFound) {
+	if errs.Is(err, rbaccontract.ErrPermissionGroupNotFound) {
 		return nil
 	}
 	return err

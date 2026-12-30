@@ -9,11 +9,10 @@ import (
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/common/distlock"
-	"github.com/hwwadmin/yomi-boot/component/common/redis"
-	"github.com/hwwadmin/yomi-boot/component/common/redis/redistest"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-
+	"github.com/hwwadmin/yomi-boot-infra/distlock/redislock"
+	"github.com/hwwadmin/yomi-boot-infra/redis"
+	"github.com/hwwadmin/yomi-boot-infra/redistest"
+	"github.com/hwwadmin/yomi-boot/errs"
 	redisv9 "github.com/redis/go-redis/v9"
 )
 
@@ -110,7 +109,7 @@ func newTestStore(t *testing.T, cfg Config, loader Loader) (*Store, *redisv9.Cli
 	client, cleanup := redistest.NewClient(t)
 	t.Cleanup(cleanup)
 
-	factory, err := distlock.NewFactory(client)
+	factory, err := redislock.NewFactory(client)
 	if err != nil {
 		t.Fatalf("创建分布式锁工厂失败: %v", err)
 	}
@@ -214,7 +213,7 @@ func TestStoreRefreshBusyWhenLockHeld(t *testing.T) {
 	loader := &fakeLoader{graph: testGraph()}
 	store, client := newTestStore(t, testConfig(), loader)
 
-	factory, err := distlock.NewFactory(client)
+	factory, err := redislock.NewFactory(client)
 	if err != nil {
 		t.Fatalf("创建分布式锁工厂失败: %v", err)
 	}
@@ -225,10 +224,10 @@ func TestStoreRefreshBusyWhenLockHeld(t *testing.T) {
 	}
 	defer func() { _ = held.Unlock(ctx) }()
 
-	if _, err := store.Refresh(ctx); !errors.Is(err, ErrBusy) {
+	if _, err := store.Refresh(ctx); !errs.Is(err, ErrBusy) {
 		t.Fatalf("锁被占用时应返回 ErrBusy，实际 %v", err)
 	}
-	if _, err := store.Load(ctx); !errors.Is(err, ErrBusy) {
+	if _, err := store.Load(ctx); !errs.Is(err, ErrBusy) {
 		t.Fatalf("锁被占用且无投影时读取应返回 ErrBusy，实际 %v", err)
 	}
 }
@@ -239,7 +238,7 @@ func TestStoreRefreshRejectsOversizedProjection(t *testing.T) {
 	cfg.MaxBytes = 16
 	store, _ := newTestStore(t, cfg, &fakeLoader{graph: testGraph()})
 
-	if _, err := store.Refresh(ctx); !errors.Is(err, ErrTooLarge) {
+	if _, err := store.Refresh(ctx); !errs.Is(err, ErrTooLarge) {
 		t.Fatalf("超限应返回 ErrTooLarge，实际 %v", err)
 	}
 }
@@ -256,7 +255,7 @@ func TestStoreLoadFailsWhenRedisUnavailable(t *testing.T) {
 	})
 	t.Cleanup(func() { _ = client.Close() })
 
-	factory, err := distlock.NewFactory(client)
+	factory, err := redislock.NewFactory(client)
 	if err != nil {
 		t.Fatalf("创建分布式锁工厂失败: %v", err)
 	}
@@ -283,7 +282,7 @@ func TestNewStoreRejectsInvalidConfig(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			client, cleanup := redistest.NewClient(t)
 			defer cleanup()
-			factory, _ := distlock.NewFactory(client)
+			factory, _ := redislock.NewFactory(client)
 			if _, err := NewStore(cfg, redis.NewRedisHelper(client), factory,
 				&fakeLoader{graph: testGraph()}, fakeTx{}, &fakeIDs{}); err == nil {
 				t.Fatal("非法配置应返回错误")
@@ -472,7 +471,7 @@ func TestStoreMemorySyncKeepsOldOnRedisFailure(t *testing.T) {
 		DialTimeout: 200 * time.Millisecond,
 	})
 	t.Cleanup(func() { _ = client.Close() })
-	factory, err := distlock.NewFactory(client)
+	factory, err := redislock.NewFactory(client)
 	if err != nil {
 		t.Fatalf("创建分布式锁工厂失败: %v", err)
 	}

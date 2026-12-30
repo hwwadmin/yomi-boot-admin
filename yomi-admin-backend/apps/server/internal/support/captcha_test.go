@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/hwwadmin/yomi-boot/component/common/captcha"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/captcha"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeCaptchaService 是验证码服务测试桩
@@ -32,7 +32,7 @@ func TestCaptchaVerifyRequiresCode(t *testing.T) {
 	verifier := NewCaptchaVerifier(service, true)
 
 	err := verifier.Verify(context.Background(), "", "1234")
-	if !errors.Is(err, ErrCaptchaRequired) {
+	if !errs.Is(err, ErrCaptchaRequired) {
 		t.Fatalf("期望 ErrCaptchaRequired，实际 %v", err)
 	}
 	if service.verifyCalls != 0 {
@@ -58,10 +58,10 @@ func TestCaptchaVerifyMapsServiceErrors(t *testing.T) {
 		err  error
 		want error
 	}{
-		{name: "答案不符", err: errors.Sentinel(captcha.ErrMismatch), want: ErrCaptchaMismatch},
-		{name: "已过期", err: errors.Sentinel(captcha.ErrExpired), want: ErrCaptchaInvalid},
-		{name: "参数非法", err: errors.Sentinel(captcha.ErrInvalidArgument), want: ErrCaptchaInvalid},
-		{name: "存储故障", err: errors.New("redis 不可用"), want: ErrCaptchaUnavailable},
+		{name: "答案不符", err: errs.Sentinel(captcha.ErrMismatch), want: ErrCaptchaMismatch},
+		{name: "已过期", err: errs.Sentinel(captcha.ErrExpired), want: ErrCaptchaInvalid},
+		{name: "参数非法", err: errs.Sentinel(captcha.ErrInvalidArgument), want: ErrCaptchaInvalid},
+		{name: "存储故障", err: errs.New("redis 不可用"), want: ErrCaptchaUnavailable},
 	}
 
 	for _, tc := range cases {
@@ -70,7 +70,7 @@ func TestCaptchaVerifyMapsServiceErrors(t *testing.T) {
 			verifier := NewCaptchaVerifier(service, true)
 
 			err := verifier.Verify(context.Background(), "cid", "1234")
-			if !errors.Is(err, tc.want) {
+			if !errs.Is(err, tc.want) {
 				t.Fatalf("期望 %v，实际 %v", tc.want, err)
 			}
 		})
@@ -78,7 +78,7 @@ func TestCaptchaVerifyMapsServiceErrors(t *testing.T) {
 }
 
 func TestCaptchaVerifyDisabledSkipsService(t *testing.T) {
-	service := &fakeCaptchaService{verifyErr: errors.Sentinel(captcha.ErrMismatch)}
+	service := &fakeCaptchaService{verifyErr: errs.Sentinel(captcha.ErrMismatch)}
 	verifier := NewCaptchaVerifier(service, false)
 
 	if err := verifier.Verify(context.Background(), "", ""); err != nil {

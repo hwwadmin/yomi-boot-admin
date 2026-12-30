@@ -9,8 +9,8 @@ import (
 	sysparaminput "yomi-admin-backend/domains/sysparam/pkg/shared/input"
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeParamAdmin 只实现创建与删除，其余方法由嵌入接口兜底
@@ -36,10 +36,10 @@ func TestDeleteParamTreatsNotFoundAsSuccess(t *testing.T) {
 }
 
 func TestDeleteParamKeepsOtherErrors(t *testing.T) {
-	other := errors.NewBiz("ADMIN_PARAM_DELETE_FAILED", "删除失败")
+	other := errs.NewBiz("ADMIN_PARAM_DELETE_FAILED", "删除失败")
 	uc := NewDeleteParamUsecase(&fakeParamAdmin{deleteErr: other})
 	err := uc.Execute(context.Background(), &view.DeleteParamInput{ID: dto.JSONInt64(5), OperatorID: 1})
-	if !errors.Is(err, other) {
+	if !errs.Is(err, other) {
 		t.Fatalf("非 NOT_FOUND 错误应原样返回, got %v", err)
 	}
 }

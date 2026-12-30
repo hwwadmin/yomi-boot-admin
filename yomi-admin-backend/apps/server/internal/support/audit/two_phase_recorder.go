@@ -10,8 +10,8 @@ import (
 	auditloginput "yomi-admin-backend/domains/auditlog/pkg/shared/input"
 	auditlogcontract "yomi-admin-backend/domains/auditlog/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-	"github.com/hwwadmin/yomi-boot/component/core/logger"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
+	"github.com/hwwadmin/yomi-boot/logger"
 )
 
 const (

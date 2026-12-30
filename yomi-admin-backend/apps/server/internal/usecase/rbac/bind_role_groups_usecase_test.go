@@ -9,8 +9,8 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeRbacAdmin 只实现角色权限组绑定，其余方法由嵌入接口兜底
@@ -71,12 +71,12 @@ func TestBindRoleGroupsRunsInTransaction(t *testing.T) {
 }
 
 func TestBindRoleGroupsPropagatesDomainError(t *testing.T) {
-	rbac := &fakeRbacAdmin{err: errors.Sentinel(rbaccontract.ErrRoleNotFound)}
+	rbac := &fakeRbacAdmin{err: errs.Sentinel(rbaccontract.ErrRoleNotFound)}
 	tx := &fakeTxExecutor{}
 	uc := NewBindRoleGroupsUsecase(rbac, tx)
 
 	err := uc.Execute(context.Background(), &view.BindRoleGroupsInput{RoleID: dto.JSONInt64(7)})
-	if !errors.Is(err, rbaccontract.ErrRoleNotFound) {
+	if !errs.Is(err, rbaccontract.ErrRoleNotFound) {
 		t.Fatalf("期望 ErrRoleNotFound，实际 %v", err)
 	}
 	if tx.runs != 1 {
@@ -90,7 +90,7 @@ func TestBindRoleGroupsRejectsInvalidRoleID(t *testing.T) {
 	uc := NewBindRoleGroupsUsecase(rbac, tx)
 
 	err := uc.Execute(context.Background(), &view.BindRoleGroupsInput{})
-	if !errors.Is(err, rbaccontract.ErrInvalidInput) {
+	if !errs.Is(err, rbaccontract.ErrInvalidInput) {
 		t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 	}
 	if tx.runs != 0 || rbac.calls != 0 {

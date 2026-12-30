@@ -3,6 +3,7 @@ package handler
 
 import (
 	"context"
+	"net/http"
 	"yomi-admin-backend/apps/server/internal/support/httpx"
 	"yomi-admin-backend/apps/server/internal/view"
 
@@ -10,11 +11,8 @@ import (
 
 	auditlogenums "yomi-admin-backend/domains/auditlog/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
-	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
-
-	"github.com/gin-gonic/gin"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // AuditLogHandler 操作审计日志路由
@@ -33,33 +31,33 @@ func NewAuditLogHandler(deps AuditLogHandlerDeps) *AuditLogHandler {
 }
 
 // Routes 注册审计日志路由
-func (h *AuditLogHandler) Routes(router *gin.RouterGroup) {
-	router.GET("/api/system/audit-log", h.page)
+func (h *AuditLogHandler) Routes(register func(string, http.HandlerFunc)) {
+	register("GET /api/system/audit-log", h.page)
 }
 
 // page 分页查询审计日志
-func (h *AuditLogHandler) page(c *gin.Context) {
-	result, err := auditlogenums.ParseResult(c.Query("result"))
+func (h *AuditLogHandler) page(w http.ResponseWriter, r *http.Request) {
+	result, err := auditlogenums.ParseResult(r.URL.Query().Get("result"))
 	if err != nil {
-		httpx.WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), sharederr.ErrInvalidInput)
+		httpx.WriteError(w, r, errs.Sentinel(errs.ErrInvalidInput), errs.ErrInvalidInput)
 		return
 	}
-	phase, err := auditlogenums.ParsePhase(c.Query("phase"))
+	phase, err := auditlogenums.ParsePhase(r.URL.Query().Get("phase"))
 	if err != nil {
-		httpx.WriteError(c, errors.Sentinel(sharederr.ErrInvalidInput), sharederr.ErrInvalidInput)
+		httpx.WriteError(w, r, errs.Sentinel(errs.ErrInvalidInput), errs.ErrInvalidInput)
 		return
 	}
 	in := &view.PageLogsInput{
-		PageInput: dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
-		Keyword:   c.Query("keyword"),
-		EventCode: c.Query("eventCode"),
+		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
+		Keyword:   r.URL.Query().Get("keyword"),
+		EventCode: r.URL.Query().Get("eventCode"),
 		Phase:     phase,
 		Result:    result,
-		AuditID:   httpx.QueryInt64(c, "auditId", 0),
-		StartTime: httpx.QueryInt64(c, "startTime", 0),
-		EndTime:   httpx.QueryInt64(c, "endTime", 0),
+		AuditID:   httpx.QueryInt64(r, "auditId", 0),
+		StartTime: httpx.QueryInt64(r, "startTime", 0),
+		EndTime:   httpx.QueryInt64(r, "endTime", 0),
 	}
-	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.LogItem], error) {
+	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.LogItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }

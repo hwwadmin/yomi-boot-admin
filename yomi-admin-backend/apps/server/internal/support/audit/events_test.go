@@ -4,7 +4,7 @@ import (
 	"testing"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // TestOutcomeFromError 校验业务结果映射
@@ -14,12 +14,12 @@ func TestOutcomeFromError(t *testing.T) {
 		t.Fatalf("成功结果 = %+v", success)
 	}
 
-	biz := OutcomeFromError(errors.Sentinel(errors.NewBiz("ADMIN_INVALID_CREDENTIAL", "用户名或密码错误")))
+	biz := OutcomeFromError(errs.Sentinel(errs.NewBiz("ADMIN_INVALID_CREDENTIAL", "用户名或密码错误")))
 	if biz.Result != enums.ResultFailure || biz.BizCode != "ADMIN_INVALID_CREDENTIAL" {
 		t.Fatalf("业务错误结果 = %+v", biz)
 	}
 
-	unknown := OutcomeFromError(errors.New("boom"))
+	unknown := OutcomeFromError(errs.New("boom"))
 	if unknown.Result != enums.ResultFailure || unknown.BizCode != "INTERNAL_ERROR" {
 		t.Fatalf("未知错误结果 = %+v", unknown)
 	}

@@ -4,14 +4,13 @@ import (
 	"context"
 	"testing"
 
+	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
+	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 	userentity "yomi-admin-backend/domains/user/pkg/shared/entity"
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
-	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
-	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
-
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeUserGetter 是用户查询测试桩
@@ -22,7 +21,7 @@ type fakeUserGetter struct {
 func (f *fakeUserGetter) GetByID(_ context.Context, id int64) (*userentity.User, error) {
 	user, ok := f.users[id]
 	if !ok {
-		return nil, errors.Sentinel(usercontract.ErrUserNotFound)
+		return nil, errs.Sentinel(usercontract.ErrUserNotFound)
 	}
 	return user, nil
 }
@@ -88,7 +87,7 @@ func TestEnsureCanManageUser(t *testing.T) {
 	}
 
 	// 普通管理员处置启用超管：拒绝
-	if err := guard.EnsureCanManageUser(ctx, 4, 1); !errors.Is(err, ErrManageSuperDenied) {
+	if err := guard.EnsureCanManageUser(ctx, 4, 1); !errs.Is(err, ErrManageSuperDenied) {
 		t.Fatalf("非超管处置超管期望 ErrManageSuperDenied，实际 %v", err)
 	}
 
@@ -104,13 +103,13 @@ func TestEnsureCanManageUser(t *testing.T) {
 
 	// 唯一启用超管就是目标：拒绝
 	guard = New(users, &fakeSuperReader{userIDs: []int64{1}}, &fakeLocker{})
-	if err := guard.EnsureCanManageUser(ctx, 1, 1); !errors.Is(err, ErrLastSuperAdmin) {
+	if err := guard.EnsureCanManageUser(ctx, 1, 1); !errs.Is(err, ErrLastSuperAdmin) {
 		t.Fatalf("唯一超管期望 ErrLastSuperAdmin，实际 %v", err)
 	}
 
 	// 孤儿关系不计入启用超管
 	guard = New(users, &fakeSuperReader{userIDs: []int64{1, 99}}, &fakeLocker{})
-	if err := guard.EnsureCanManageUser(ctx, 1, 1); !errors.Is(err, ErrLastSuperAdmin) {
+	if err := guard.EnsureCanManageUser(ctx, 1, 1); !errs.Is(err, ErrLastSuperAdmin) {
 		t.Fatalf("孤儿关系不应计入: %v", err)
 	}
 }
@@ -131,7 +130,7 @@ func TestEnsureCanKickUser(t *testing.T) {
 	}
 
 	// 普通管理员踢启用超管：拒绝
-	if err := guard.EnsureCanKickUser(ctx, 4, 1); !errors.Is(err, ErrKickSuperDenied) {
+	if err := guard.EnsureCanKickUser(ctx, 4, 1); !errs.Is(err, ErrKickSuperDenied) {
 		t.Fatalf("非超管踢超管期望 ErrKickSuperDenied，实际 %v", err)
 	}
 
@@ -164,15 +163,15 @@ func TestEnsureCanBindRoles(t *testing.T) {
 	guard := New(users, reader, &fakeLocker{})
 
 	// 非超管授予超管
-	if err := guard.EnsureCanBindRoles(ctx, 2, 3, []*rbacentity.Role{superRole()}); !errors.Is(err, ErrGrantSuperDenied) {
+	if err := guard.EnsureCanBindRoles(ctx, 2, 3, []*rbacentity.Role{superRole()}); !errs.Is(err, ErrGrantSuperDenied) {
 		t.Fatalf("非超管授予超管期望 ErrGrantSuperDenied，实际 %v", err)
 	}
 	// 非超管回收他人超管
-	if err := guard.EnsureCanBindRoles(ctx, 2, 1, []*rbacentity.Role{viewerRole()}); !errors.Is(err, ErrGrantSuperDenied) {
+	if err := guard.EnsureCanBindRoles(ctx, 2, 1, []*rbacentity.Role{viewerRole()}); !errs.Is(err, ErrGrantSuperDenied) {
 		t.Fatalf("非超管回收超管期望 ErrGrantSuperDenied，实际 %v", err)
 	}
 	// 超管解绑自己
-	if err := guard.EnsureCanBindRoles(ctx, 1, 1, []*rbacentity.Role{viewerRole()}); !errors.Is(err, ErrUnbindSelfSuper) {
+	if err := guard.EnsureCanBindRoles(ctx, 1, 1, []*rbacentity.Role{viewerRole()}); !errs.Is(err, ErrUnbindSelfSuper) {
 		t.Fatalf("超管自解绑期望 ErrUnbindSelfSuper，实际 %v", err)
 	}
 	// 超管给他人绑定超管
@@ -184,13 +183,13 @@ func TestEnsureCanBindRoles(t *testing.T) {
 		t.Fatalf("禁用用户绑定不应影响启用超管: %v", err)
 	}
 	// 用户不存在时返回用户域错误
-	if err := guard.EnsureCanBindRoles(ctx, 1, 99, []*rbacentity.Role{viewerRole()}); !errors.Is(err, usercontract.ErrUserNotFound) {
+	if err := guard.EnsureCanBindRoles(ctx, 1, 99, []*rbacentity.Role{viewerRole()}); !errs.Is(err, usercontract.ErrUserNotFound) {
 		t.Fatalf("不存在用户期望 ErrUserNotFound，实际 %v", err)
 	}
 
 	// 系统内没有启用超管时，任何角色变更都拒绝
 	reader.userIDs = nil
-	if err := guard.EnsureCanBindRoles(ctx, 9, 2, []*rbacentity.Role{viewerRole()}); !errors.Is(err, ErrLastSuperAdmin) {
+	if err := guard.EnsureCanBindRoles(ctx, 9, 2, []*rbacentity.Role{viewerRole()}); !errs.Is(err, ErrLastSuperAdmin) {
 		t.Fatalf("无启用超管期望 ErrLastSuperAdmin，实际 %v", err)
 	}
 }

@@ -1,14 +1,10 @@
 package bootstrap
 
 import (
-	"context"
-
-	svcconfig "yomi-admin-backend/apps/server/internal/config"
 	apphandler "yomi-admin-backend/apps/server/internal/handler"
 	rbacusecase "yomi-admin-backend/apps/server/internal/usecase/rbac"
 
-	"github.com/hwwadmin/yomi-boot/component/core/router"
-	"github.com/hwwadmin/yomi-boot/plugin"
+	"github.com/hwwadmin/yomi-boot/web/router"
 )
 
 // newRbacRegistrars 组装 RBAC 模块：角色、权限目录、权限组与鉴权缓存维护
@@ -41,19 +37,4 @@ func newRbacRegistrars(c container) []router.Registrar {
 		}),
 		apphandler.NewRbacCacheHandler(rbacusecase.NewRefreshRbacCacheUsecase(c.rbac.Cache)),
 	}
-}
-
-func rbacRefreshDefinition() plugin.Definition {
-	return plugin.Configured("admin.rbac-refresh", svcconfig.SectionKey, func(cfg *svcconfig.BootConfig) plugin.Spec {
-		cache := toRbacCacheOptions(cfg.Rbac.Cache)
-		if !cache.Enabled || (!cache.BootstrapWarmup && cache.RefreshInterval <= 0 && cache.MemorySync <= 0) {
-			return plugin.Disabled("RBAC 未启用后台刷新")
-		}
-		return plugin.JobSpec([]plugin.Port{modules.Port()}, func(s plugin.Scope) plugin.StartFunc {
-			register := plugin.MustGet(s, modules).rbac.RegisterBackground
-			return func(_ context.Context, tasks plugin.Tasks) error {
-				return register(tasks)
-			}
-		})
-	}).ActivatedBy("biz.rbac.cache.enabled")
 }

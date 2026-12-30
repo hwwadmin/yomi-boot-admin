@@ -9,14 +9,8 @@ import (
 	"strconv"
 	"testing"
 
-	svcconfig "yomi-admin-backend/apps/server/internal/config"
-
-	"github.com/hwwadmin/yomi-boot/boot/server"
-	"github.com/hwwadmin/yomi-boot/component/core/appctx"
-	coreconfig "github.com/hwwadmin/yomi-boot/component/core/config"
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
-	"github.com/hwwadmin/yomi-boot/plugin/builtin"
-	routerplugin "github.com/hwwadmin/yomi-boot/plugin/builtin/router"
+	"github.com/hwwadmin/yomi-boot/appctx"
+	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
 )
 
 // TestRBACRouteCatalogCoverage 校验已注册路由、权限种子与公开路由配置三方一致。
@@ -28,9 +22,9 @@ import (
 //   - 配置声明为公开、但没有对应路由 → 多半是路径写错，会让本该受保护的路由意外公开。
 func TestRBACRouteCatalogCoverage(t *testing.T) {
 	prefix, publicRoutes := readPublicRoutes(t)
-	health := corehandler.NewHealthHandler("/api/v1/health", "/api/v1/health/ops",
+	health := corehandler.NewHealthHandler(healthPath, opsPath,
 		appctx.NewAppCtx("yomi-admin-test", "test", "test"))
-	registered := registeredRoutes(prefix, health)
+	registered := registeredRoutes(t, prefix, health)
 
 	catalog := parseAPIPermissionCatalog(t)
 
@@ -81,17 +75,12 @@ func readPublicRoutes(t *testing.T) (string, map[string]struct{}) {
 	}
 	configPath := filepath.Join(filepath.Dir(file), "..", "..", "config", "dev.yml")
 
-	reg := coreconfig.NewRegistry().Register(svcconfig.ConfigSection())
-	for _, section := range builtin.DefaultConfigs(server.Layers) {
-		reg.Register(section())
-	}
-	cfg, err := coreconfig.LoadConfig(configPath, reg)
+	cfg, err := loadConfig(configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bizCfg := coreconfig.MustSection[svcconfig.BootConfig](cfg, svcconfig.SectionKey)
-	prefix := coreconfig.MustSection[routerplugin.BootConfig](cfg, routerplugin.SectionKey).ToConfig().RouterPrefixClean()
-
+	bizCfg := cfg.Biz
+	prefix := cfg.Infra.Web.HTTP.ToConfig().RouterPrefixClean()
 	routes := make(map[string]struct{}, len(bizCfg.Auth.PublicPaths))
 	for _, route := range bizCfg.Auth.PublicRoutes() {
 		routes[route.Method+" "+route.Path] = struct{}{}

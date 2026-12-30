@@ -6,8 +6,7 @@ import (
 	"time"
 	"yomi-admin-backend/domains/httprecord/internal/repo_contract"
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
-
-	"github.com/hwwadmin/yomi-boot/component/common/db/dbtest"
+	"yomi-admin-backend/persist/orm/ormtest"
 )
 
 const (
@@ -16,8 +15,7 @@ const (
 )
 
 func TestRecordRepoCreateAndPage(t *testing.T) {
-	gormDB, cleanup := dbtest.New(t, dbtest.WithTables(&httpRecordModel{}))
-	defer cleanup()
+	gormDB := ormtest.New(t, &httpRecordModel{})
 
 	repo := NewRecordRepo(gormDB)
 	ctx := context.Background()
@@ -110,8 +108,7 @@ func TestRecordRepoCreateAndPage(t *testing.T) {
 }
 
 func TestRecordRepoPageEmpty(t *testing.T) {
-	gormDB, cleanup := dbtest.New(t, dbtest.WithTables(&httpRecordModel{}))
-	defer cleanup()
+	gormDB := ormtest.New(t, &httpRecordModel{})
 
 	items, total, err := NewRecordRepo(gormDB).Page(context.Background(), &repo_contract.RecordFilter{Page: 1, PageSize: 10})
 	if err != nil {

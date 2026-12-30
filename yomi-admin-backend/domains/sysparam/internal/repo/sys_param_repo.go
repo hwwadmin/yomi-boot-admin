@@ -9,25 +9,23 @@ import (
 	"yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 	"yomi-admin-backend/persist/orm"
 
-	yomidb "github.com/hwwadmin/yomi-boot/component/common/db"
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharedenums "github.com/hwwadmin/yomi-boot/component/core/shared/enums"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/ptrutil"
-
+	yomidb "github.com/hwwadmin/yomi-boot-infra/database"
+	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot-infra/types/ptrutil"
+	"github.com/hwwadmin/yomi-boot/errs"
 	"gorm.io/gorm"
 )
 
 // SysParamRepo 系统参数仓储实现
 type SysParamRepo struct {
 	orm.BaseRepository
-	dbType sharedenums.DbType
+	dbType dialect.DbType
 }
 
 var _ repo_contract.SysParamRepo = (*SysParamRepo)(nil)
 
 // NewSysParamRepo 创建系统参数仓储
-func NewSysParamRepo(d *gorm.DB, dbType sharedenums.DbType) *SysParamRepo {
+func NewSysParamRepo(d *gorm.DB, dbType dialect.DbType) *SysParamRepo {
 	return &SysParamRepo{
 		BaseRepository: orm.BaseRepository{DB: d},
 		dbType:         dbType,
@@ -37,16 +35,16 @@ func NewSysParamRepo(d *gorm.DB, dbType sharedenums.DbType) *SysParamRepo {
 // Page 分页查询参数；按主键倒序，雪花 ID 单调递增，因此新参数排在最前
 func (r *SysParamRepo) Page(ctx context.Context, filter *repo_contract.ParamFilter) ([]*entity.Param, int64, error) {
 	if filter == nil {
-		return nil, 0, errors.New("参数分页过滤条件不能为空")
+		return nil, 0, errs.New("参数分页过滤条件不能为空")
 	}
 
-	query := tx.Exec(ctx, r.DB).Model(&sysParamModel{})
+	query := orm.Exec(ctx, r.DB).Model(&sysParamModel{})
 	query = applyParamFilter(query, filter)
 
 	var rows []*sysParamModel
 	total, err := r.CountPage(ctx, query, filter.Page, filter.PageSize, &rows, orm.OrderDesc("id"))
 	if err != nil {
-		return nil, 0, errors.Wrap(err, "分页查询系统参数失败")
+		return nil, 0, errs.Wrap(err, "分页查询系统参数失败")
 	}
 
 	items := make([]*entity.Param, 0, len(rows))
@@ -61,7 +59,7 @@ func (r *SysParamRepo) FindByID(ctx context.Context, id int64) (*entity.Param, b
 	var row sysParamModel
 	found, err := r.FirstByID(ctx, id, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按主键查询系统参数失败")
+		return nil, false, errs.Wrap(err, "按主键查询系统参数失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -74,7 +72,7 @@ func (r *SysParamRepo) FindByKey(ctx context.Context, key string) (*entity.Param
 	var row sysParamModel
 	found, err := r.FirstByField(ctx, "param_key", key, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按键查询系统参数失败")
+		return nil, false, errs.Wrap(err, "按键查询系统参数失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -85,14 +83,14 @@ func (r *SysParamRepo) FindByKey(ctx context.Context, key string) (*entity.Param
 // GetEnabledByKey 按键查询单条启用参数，是业务单键读路径的唯一查询
 func (r *SysParamRepo) GetEnabledByKey(ctx context.Context, key string) (*entity.Param, bool, error) {
 	var row sysParamModel
-	err := tx.Exec(ctx, r.DB).
+	err := orm.Exec(ctx, r.DB).
 		Where("param_key = ? AND status = ?", key, enums.StatusEnabled).
 		First(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errs.Is(err, gorm.ErrRecordNotFound) {
 		return nil, false, nil
 	}
 	if err != nil {
-		return nil, false, errors.Wrap(err, "查询系统参数失败")
+		return nil, false, errs.Wrap(err, "查询系统参数失败")
 	}
 	return toParamEntity(&row), true, nil
 }
@@ -104,10 +102,10 @@ func (r *SysParamRepo) FindEnabledByKeys(ctx context.Context, keys []string) ([]
 	}
 
 	var rows []*sysParamModel
-	if err := tx.Exec(ctx, r.DB).
+	if err := orm.Exec(ctx, r.DB).
 		Where("param_key IN ? AND status = ?", keys, enums.StatusEnabled).
 		Find(&rows).Error; err != nil {
-		return nil, errors.Wrap(err, "批量查询系统参数失败")
+		return nil, errs.Wrap(err, "批量查询系统参数失败")
 	}
 
 	items := make([]*entity.Param, 0, len(rows))
@@ -122,13 +120,13 @@ func (r *SysParamRepo) FindEnabledByKeys(ctx context.Context, keys []string) ([]
 func (r *SysParamRepo) CreateParam(ctx context.Context, param *entity.Param, operatorID int64) error {
 	row := toParamModel(param, operatorID)
 	if row == nil {
-		return errors.New("参数实体不能为空")
+		return errs.New("参数实体不能为空")
 	}
 	if err := r.Create(ctx, row); err != nil {
 		if yomidb.IsDuplicateKey(err, r.dbType) {
-			return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+			return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 		}
-		return errors.Wrap(err, "创建系统参数失败")
+		return errs.Wrap(err, "创建系统参数失败")
 	}
 	param.CreateTime = row.CreateTime.UnixMilli()
 	param.UpdateTime = row.UpdateTime.UnixMilli()
@@ -144,7 +142,7 @@ func (r *SysParamRepo) UpdateParam(ctx context.Context, param *entity.Param, ope
 		"update_by":   ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, param.ID, &sysParamModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新系统参数失败")
+		return errs.Wrap(err, "更新系统参数失败")
 	}
 	return nil
 }
@@ -156,7 +154,7 @@ func (r *SysParamRepo) UpdateParamStatus(ctx context.Context, id int64, status e
 		"update_by": ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, id, &sysParamModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新系统参数状态失败")
+		return errs.Wrap(err, "更新系统参数状态失败")
 	}
 	return nil
 }
@@ -164,7 +162,7 @@ func (r *SysParamRepo) UpdateParamStatus(ctx context.Context, id int64, status e
 // DeleteParam 物理删除参数
 func (r *SysParamRepo) DeleteParam(ctx context.Context, id int64) error {
 	if err := r.DeleteByID(ctx, id, &sysParamModel{}); err != nil {
-		return errors.Wrap(err, "删除系统参数失败")
+		return errs.Wrap(err, "删除系统参数失败")
 	}
 	return nil
 }

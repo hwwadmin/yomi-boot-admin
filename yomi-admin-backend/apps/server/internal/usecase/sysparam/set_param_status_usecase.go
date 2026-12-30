@@ -7,7 +7,7 @@ import (
 	sysparaminput "yomi-admin-backend/domains/sysparam/pkg/shared/input"
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // SetParamStatusUsecase 参数启停编排
@@ -24,7 +24,7 @@ func NewSetParamStatusUsecase(sysparam sysparamcontract.SysParamAdminService) *S
 func (uc *SetParamStatusUsecase) Execute(ctx context.Context, in *view.SetParamStatusInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(sysparamcontract.ErrInvalidInput)
+		return errs.Sentinel(sysparamcontract.ErrInvalidInput)
 	}
 	return uc.sysparam.SetParamStatus(ctx, &sysparaminput.SetParamStatusInput{
 		ID:         id,

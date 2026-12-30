@@ -10,9 +10,7 @@ import (
 	"yomi-admin-backend/domains/httprecord/pkg/shared/enums"
 	"yomi-admin-backend/persist/orm"
 
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-
+	"github.com/hwwadmin/yomi-boot/errs"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -33,13 +31,13 @@ func NewRecordRepo(d *gorm.DB) *RecordRepo {
 func (r *RecordRepo) Create(ctx context.Context, record *entity.Record) error {
 	row := toRecordModel(record)
 	if row == nil {
-		return errors.Sentinel(repo_contract.ErrInvalidRecord)
+		return errs.Sentinel(repo_contract.ErrInvalidRecord)
 	}
-	err := tx.Exec(ctx, r.DB).
+	err := orm.Exec(ctx, r.DB).
 		Clauses(clause.OnConflict{DoNothing: true}).
 		Create(row).Error
 	if err != nil {
-		return errors.Wrap(err, "写入访问记录失败")
+		return errs.Wrap(err, "写入访问记录失败")
 	}
 	return nil
 }
@@ -49,7 +47,7 @@ func (r *RecordRepo) FindByID(ctx context.Context, id int64) (*entity.Record, bo
 	var row httpRecordModel
 	found, err := r.FirstByID(ctx, id, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按主键查询访问记录失败")
+		return nil, false, errs.Wrap(err, "按主键查询访问记录失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -60,17 +58,17 @@ func (r *RecordRepo) FindByID(ctx context.Context, id int64) (*entity.Record, bo
 // Page 分页查询访问记录；按请求时间与主键倒序
 func (r *RecordRepo) Page(ctx context.Context, filter *repo_contract.RecordFilter) ([]*entity.Record, int64, error) {
 	if filter == nil {
-		return nil, 0, errors.Sentinel(repo_contract.ErrInvalidRecord)
+		return nil, 0, errs.Sentinel(repo_contract.ErrInvalidRecord)
 	}
 
-	query := tx.Exec(ctx, r.DB).Model(&httpRecordModel{})
+	query := orm.Exec(ctx, r.DB).Model(&httpRecordModel{})
 	query = applyRecordFilter(query, filter)
 
 	var rows []*httpRecordModel
 	total, err := r.CountPage(ctx, query, filter.Page, filter.PageSize, &rows,
 		orm.OrderDesc("request_at"), orm.OrderDesc("id"))
 	if err != nil {
-		return nil, 0, errors.Wrap(err, "分页查询访问记录失败")
+		return nil, 0, errs.Wrap(err, "分页查询访问记录失败")
 	}
 
 	items := make([]*entity.Record, 0, len(rows))

@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hwwadmin/yomi-boot/component/common/captcha"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/captcha"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 func TestCaptchaConfigDefaults(t *testing.T) {
@@ -55,7 +55,7 @@ func TestCaptchaConfigRejectsUnknownLine(t *testing.T) {
 func TestCaptchaConfigRejectsInvalidDriver(t *testing.T) {
 	cfg := CaptchaConfig{Driver: "audio"}
 
-	if err := cfg.Validate(); !errors.Is(err, captcha.ErrInvalidArgument) {
+	if err := cfg.Validate(); !errs.Is(err, captcha.ErrInvalidArgument) {
 		t.Fatalf("期望 ErrInvalidArgument，实际 %v", err)
 	}
 }
@@ -63,7 +63,7 @@ func TestCaptchaConfigRejectsInvalidDriver(t *testing.T) {
 func TestCaptchaConfigRejectsInvalidTTL(t *testing.T) {
 	cfg := CaptchaConfig{TTLSeconds: 10}
 
-	if err := cfg.Validate(); !errors.Is(err, captcha.ErrInvalidArgument) {
+	if err := cfg.Validate(); !errs.Is(err, captcha.ErrInvalidArgument) {
 		t.Fatalf("期望 ErrInvalidArgument，实际 %v", err)
 	}
 }

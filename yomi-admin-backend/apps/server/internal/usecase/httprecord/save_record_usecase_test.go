@@ -10,7 +10,7 @@ import (
 	domaininput "yomi-admin-backend/domains/httprecord/pkg/shared/input"
 	domaincontract "yomi-admin-backend/domains/httprecord/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeRecordService 只实现 Save，其余契约方法由嵌入接口兜底
@@ -87,13 +87,13 @@ func TestSaveRecordUsecaseMapsAllFields(t *testing.T) {
 }
 
 func TestSaveRecordUsecaseClassifiesInvalidRecord(t *testing.T) {
-	records := &fakeRecordService{err: errors.Sentinel(domaincontract.ErrInvalidInput)}
+	records := &fakeRecordService{err: errs.Sentinel(domaincontract.ErrInvalidInput)}
 
 	err := NewSaveRecordUsecase(records).Execute(context.Background(), testSaveRecordInput())
-	if !errors.Is(err, ErrInvalidRecord) {
+	if !errs.Is(err, ErrInvalidRecord) {
 		t.Fatalf("期望 ErrInvalidRecord，实际 %v", err)
 	}
-	if !errors.Is(err, domaincontract.ErrInvalidInput) {
+	if !errs.Is(err, domaincontract.ErrInvalidInput) {
 		t.Fatalf("期望保留领域错误链，实际 %v", err)
 	}
 }
@@ -103,10 +103,10 @@ func TestSaveRecordUsecasePassesThroughOtherErrors(t *testing.T) {
 	records := &fakeRecordService{err: cause}
 
 	err := NewSaveRecordUsecase(records).Execute(context.Background(), testSaveRecordInput())
-	if errors.Is(err, ErrInvalidRecord) {
+	if errs.Is(err, ErrInvalidRecord) {
 		t.Fatalf("非不合法错误不应归类为 ErrInvalidRecord: %v", err)
 	}
-	if !errors.Is(err, cause) {
+	if !errs.Is(err, cause) {
 		t.Fatalf("期望透传原始错误，实际 %v", err)
 	}
 }

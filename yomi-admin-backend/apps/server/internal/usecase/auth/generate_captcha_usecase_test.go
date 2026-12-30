@@ -6,9 +6,9 @@ import (
 	"time"
 	"yomi-admin-backend/apps/server/internal/support"
 
-	"github.com/hwwadmin/yomi-boot/component/common/captcha"
-	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/captcha"
+	"github.com/hwwadmin/yomi-boot-infra/ratelimit"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeCaptchaService 是验证码服务测试桩
@@ -43,7 +43,7 @@ func (f *fakeLimiter) Allow(_ context.Context, key string, rule redisratelimit.R
 }
 
 func (f *fakeLimiter) AllowN(context.Context, string, int64, redisratelimit.Rule) error {
-	return errors.New("AllowN 不应被调用")
+	return errs.New("AllowN 不应被调用")
 }
 
 func TestCaptchaGenerateReturnsChallenge(t *testing.T) {
@@ -75,11 +75,11 @@ func TestCaptchaGenerateReturnsChallenge(t *testing.T) {
 
 func TestCaptchaGenerateThrottled(t *testing.T) {
 	service := &fakeCaptchaService{}
-	limiter := &fakeLimiter{err: errors.Sentinel(redisratelimit.ErrRateLimited)}
+	limiter := &fakeLimiter{err: errs.Sentinel(redisratelimit.ErrRateLimited)}
 	uc := NewGenerateCaptchaUsecase(service, limiter, 10*time.Second)
 
 	_, err := uc.Execute(context.Background(), "192.168.1.10")
-	if !errors.Is(err, support.ErrCaptchaTooFrequent) {
+	if !errs.Is(err, support.ErrCaptchaTooFrequent) {
 		t.Fatalf("期望 ErrCaptchaTooFrequent，实际 %v", err)
 	}
 	if service.generateCalls != 0 {
@@ -89,11 +89,11 @@ func TestCaptchaGenerateThrottled(t *testing.T) {
 
 func TestCaptchaGenerateLimiterFailure(t *testing.T) {
 	service := &fakeCaptchaService{}
-	limiter := &fakeLimiter{err: errors.New("redis 不可用")}
+	limiter := &fakeLimiter{err: errs.New("redis 不可用")}
 	uc := NewGenerateCaptchaUsecase(service, limiter, 10*time.Second)
 
 	_, err := uc.Execute(context.Background(), "192.168.1.10")
-	if !errors.Is(err, support.ErrCaptchaUnavailable) {
+	if !errs.Is(err, support.ErrCaptchaUnavailable) {
 		t.Fatalf("期望 ErrCaptchaUnavailable，实际 %v", err)
 	}
 	if service.generateCalls != 0 {
@@ -103,7 +103,7 @@ func TestCaptchaGenerateLimiterFailure(t *testing.T) {
 
 func TestCaptchaGenerateWithoutRefreshInterval(t *testing.T) {
 	service := &fakeCaptchaService{challenge: captcha.Challenge{ID: "cid"}}
-	limiter := &fakeLimiter{err: errors.Sentinel(redisratelimit.ErrRateLimited)}
+	limiter := &fakeLimiter{err: errs.Sentinel(redisratelimit.ErrRateLimited)}
 	uc := NewGenerateCaptchaUsecase(service, limiter, 0)
 
 	if _, err := uc.Execute(context.Background(), "192.168.1.10"); err != nil {
@@ -124,11 +124,11 @@ func TestCaptchaRateLimitKeyIsolatesIP(t *testing.T) {
 }
 
 func TestCaptchaGenerateFailure(t *testing.T) {
-	service := &fakeCaptchaService{generateErr: errors.Wrap(captcha.ErrGenerateFailed, "渲染失败")}
+	service := &fakeCaptchaService{generateErr: errs.Wrap(captcha.ErrGenerateFailed, "渲染失败")}
 	uc := NewGenerateCaptchaUsecase(service, &fakeLimiter{}, 10*time.Second)
 
 	_, err := uc.Execute(context.Background(), "192.168.1.10")
-	if !errors.Is(err, support.ErrCaptchaGenerateFailed) {
+	if !errs.Is(err, support.ErrCaptchaGenerateFailed) {
 		t.Fatalf("期望 ErrCaptchaGenerateFailed，实际 %v", err)
 	}
 }

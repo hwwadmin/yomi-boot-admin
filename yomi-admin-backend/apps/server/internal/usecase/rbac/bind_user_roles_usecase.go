@@ -8,8 +8,8 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // superAdminPolicy 超管相关编排策略
@@ -34,7 +34,7 @@ func NewBindUserRolesUsecase(rbac rbaccontract.RbacAdminService, guard superAdmi
 func (uc *BindUserRolesUsecase) Execute(ctx context.Context, in *view.BindUserRolesInput) error {
 	userID := in.UserID.Int64()
 	if userID <= 0 {
-		return errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 
 	roleIDs := in.RoleIDs.Int64Slice()

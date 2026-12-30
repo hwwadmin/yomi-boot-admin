@@ -7,7 +7,7 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // SetRoleStatusUsecase 角色启停编排
@@ -24,7 +24,7 @@ func NewSetRoleStatusUsecase(rbac rbaccontract.RbacAdminService) *SetRoleStatusU
 func (uc *SetRoleStatusUsecase) Execute(ctx context.Context, in *view.SetRoleStatusInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 	return uc.rbac.SetRoleStatus(ctx, &rbacinput.SetRoleStatusInput{
 		ID:         id,

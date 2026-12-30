@@ -7,7 +7,7 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // UpdatePermissionUsecase 更新权限编排
@@ -24,7 +24,7 @@ func NewUpdatePermissionUsecase(rbac rbaccontract.RbacAdminService) *UpdatePermi
 func (uc *UpdatePermissionUsecase) Execute(ctx context.Context, in *view.UpdatePermissionInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 	return uc.rbac.UpdatePermission(ctx, &rbacinput.UpdatePermissionInput{
 		ID:         id,

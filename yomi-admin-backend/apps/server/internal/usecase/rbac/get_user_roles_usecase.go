@@ -7,7 +7,7 @@ import (
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // GetUserRolesUsecase 用户角色查询编排
@@ -24,7 +24,7 @@ func NewGetUserRolesUsecase(users usercontract.UserService, rbac rbaccontract.Rb
 // Execute 查询用户角色绑定视图
 func (uc *GetUserRolesUsecase) Execute(ctx context.Context, userID int64) (*view.UserRolesOutput, error) {
 	if userID <= 0 {
-		return nil, errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return nil, errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 	if _, err := uc.users.GetByID(ctx, userID); err != nil {
 		return nil, err

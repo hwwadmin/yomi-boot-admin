@@ -11,8 +11,8 @@ import (
 	domaincontract "yomi-admin-backend/domains/auditlog/service_contract"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/logger"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/logger"
 )
 
 // PageLogsUsecase 审计日志分页编排

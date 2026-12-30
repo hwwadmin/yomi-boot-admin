@@ -6,17 +6,16 @@ import (
 	"yomi-admin-backend/domains/user/internal/repo_contract"
 	"yomi-admin-backend/domains/user/pkg/shared/entity"
 	"yomi-admin-backend/domains/user/pkg/shared/enums"
+	"yomi-admin-backend/persist/orm/ormtest"
 
-	"github.com/hwwadmin/yomi-boot/component/common/db/dbtest"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharedenums "github.com/hwwadmin/yomi-boot/component/core/shared/enums"
+	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 func TestUserRepoCRUD(t *testing.T) {
-	gormDB, cleanup := dbtest.New(t, dbtest.WithTables(&userModel{}))
-	defer cleanup()
+	gormDB := ormtest.New(t, &userModel{})
 
-	repo := NewUserRepo(gormDB, sharedenums.MySQL)
+	repo := NewUserRepo(gormDB, dialect.MySQL)
 	ctx := context.Background()
 
 	user := &entity.User{
@@ -89,7 +88,7 @@ func TestUserRepoCRUD(t *testing.T) {
 
 	duplicate := &entity.User{ID: 100000000000000002, Username: "admin", Nickname: "重复", Status: enums.UserStatusEnabled}
 	err = repo.Create(ctx, duplicate, "hash", 100)
-	if !errors.Is(err, repo_contract.ErrDuplicatedKey) {
+	if !errs.Is(err, repo_contract.ErrDuplicatedKey) {
 		t.Fatalf("重复用户名期望 ErrDuplicatedKey，实际 %v", err)
 	}
 

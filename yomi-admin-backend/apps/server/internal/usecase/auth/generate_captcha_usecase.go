@@ -10,9 +10,9 @@ import (
 	"yomi-admin-backend/apps/server/internal/support"
 	"yomi-admin-backend/apps/server/internal/view"
 
-	"github.com/hwwadmin/yomi-boot/component/common/captcha"
-	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/captcha"
+	"github.com/hwwadmin/yomi-boot-infra/ratelimit"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // captchaRateLimitPrefix 是验证码生成限流的逻辑 key 前缀
@@ -38,7 +38,7 @@ func (uc *GenerateCaptchaUsecase) Execute(ctx context.Context, clientIP string) 
 
 	challenge, err := uc.service.Generate(ctx)
 	if err != nil {
-		return nil, errors.WrapBiz(err, support.ErrCaptchaGenerateFailed.Code, support.ErrCaptchaGenerateFailed.Message)
+		return nil, errs.WrapBiz(err, support.ErrCaptchaGenerateFailed.Code, support.ErrCaptchaGenerateFailed.Message)
 	}
 	return view.ToCaptchaOutput(challenge), nil
 }
@@ -54,14 +54,14 @@ func (uc *GenerateCaptchaUsecase) checkRefreshInterval(ctx context.Context, clie
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, redisratelimit.ErrRateLimited) {
-		return errors.Sentinel(errors.NewBizf(
+	if errs.Is(err, redisratelimit.ErrRateLimited) {
+		return errs.Sentinel(errs.NewBizf(
 			support.ErrCaptchaTooFrequent.Code,
 			"验证码刷新过于频繁，请 %d 秒后重试",
 			int(uc.refreshInterval/time.Second),
 		))
 	}
-	return errors.WrapBiz(err, support.ErrCaptchaUnavailable.Code, support.ErrCaptchaUnavailable.Message)
+	return errs.WrapBiz(err, support.ErrCaptchaUnavailable.Code, support.ErrCaptchaUnavailable.Message)
 }
 
 // captchaRateLimitKey 用 IP 摘要作为限流 key，避免 IP 中的特殊字符影响 Redis key 校验

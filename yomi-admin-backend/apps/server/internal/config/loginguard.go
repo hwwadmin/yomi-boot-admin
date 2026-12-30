@@ -5,7 +5,7 @@ import (
 	"time"
 	"yomi-admin-backend/apps/server/internal/support/loginguard"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // LoginGuardConfig 是 biz.login_guard 配置；零值字段按默认值处理
@@ -86,7 +86,7 @@ func (c LoginGuardConfig) ToPolicy() loginguard.Policy {
 // Validate 校验登录保护配置语义
 func (c LoginGuardConfig) Validate() error {
 	if err := c.ToPolicy().Validate(); err != nil {
-		return errors.Wrap(err, "%s.login_guard", SectionKey)
+		return errs.Wrap(err, "%s.login_guard", SectionKey)
 	}
 	return nil
 }

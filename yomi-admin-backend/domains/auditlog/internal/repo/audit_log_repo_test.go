@@ -6,14 +6,12 @@ import (
 	"yomi-admin-backend/domains/auditlog/internal/repo_contract"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/entity"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
-
-	"github.com/hwwadmin/yomi-boot/component/common/db/dbtest"
+	"yomi-admin-backend/persist/orm/ormtest"
 )
 
 func newTestRepo(t *testing.T) (*AuditLogRepo, context.Context) {
 	t.Helper()
-	gormDB, cleanup := dbtest.New(t, dbtest.WithTables(&auditLogModel{}))
-	t.Cleanup(cleanup)
+	gormDB := ormtest.New(t, &auditLogModel{})
 	return NewAuditLogRepo(gormDB), context.Background()
 }
 

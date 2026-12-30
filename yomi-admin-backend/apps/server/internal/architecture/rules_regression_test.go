@@ -71,13 +71,28 @@ func TestDependencyRules(t *testing.T) {
 	}
 }
 
+func TestBootstrapBoundaries(t *testing.T) {
+	for _, pkg := range []string{boot + "plugin", boot + "capability", boot + "app", infra + "standard", infra + "token/plugin", infra + "redis/plugin", infra + "database/setup", infra + "token/setup", infra + "httprecord/setup"} {
+		if reason := violation(classify("apps/server/internal/bootstrap"), pkg); reason != "" {
+			t.Errorf("bootstrap -> %s: %s", pkg, reason)
+		}
+		for _, dir := range []string{"apps/server/internal/usecase/notice", "domains/notice/provider", "domains/notice/internal/repo"} {
+			if violation(classify(dir), pkg) == "" {
+				t.Errorf("unexpected dependency: %s -> %s", dir, pkg)
+			}
+		}
+	}
+}
+
 func TestSourceInspection(t *testing.T) {
 	for _, tc := range []struct{ dir, pkg string }{
 		{"apps/server/internal/usecase/notice", "gorm.io/gorm/clause"},
 		{"apps/server/internal/handler", "database/sql"},
 		{"domains/notice/internal/service", "github.com/gin-gonic/gin"},
-		{"domains/notice/internal/service", boot + "component/common/db/tx"},
-		{"domains/notice/pkg/shared", boot + "plugin/contract/database"},
+		{"domains/notice/internal/service", "net/http"},
+		{"apps/server/internal/usecase/notice", boot + "web/router"},
+		{"domains/notice/internal/service", infra + "database/tx"},
+		{"domains/notice/pkg/shared", infra + "database/contract"},
 		{"domains/notice/internal/repo", modulePrefix + "domains/user/pkg/shared/entity"},
 	} {
 		name := tc.dir + "/example_linux.go"

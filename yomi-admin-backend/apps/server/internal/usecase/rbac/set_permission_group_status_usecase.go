@@ -7,7 +7,7 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // SetPermissionGroupStatusUsecase 权限组启停编排
@@ -24,7 +24,7 @@ func NewSetPermissionGroupStatusUsecase(rbac rbaccontract.RbacAdminService) *Set
 func (uc *SetPermissionGroupStatusUsecase) Execute(ctx context.Context, in *view.SetPermissionGroupStatusInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 	return uc.rbac.SetPermissionGroupStatus(ctx, &rbacinput.SetPermissionGroupStatusInput{
 		ID:         id,

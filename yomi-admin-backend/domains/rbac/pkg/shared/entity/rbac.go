@@ -23,7 +23,7 @@ type Permission struct {
 	Type       enums.PermissionType
 	UIPath     string // 菜单路径，Type=PERMISSION_TYPE_MENU 时有值
 	HTTPMethod string // HTTP 方法，Type=PERMISSION_TYPE_API 时有值
-	HTTPPath   string // gin 路由模板，Type=PERMISSION_TYPE_API 时有值
+	HTTPPath   string // HTTP 路由模板，Type=PERMISSION_TYPE_API 时有值
 	Status     enums.Status
 	Remark     string
 	CreateTime int64 // Unix 毫秒时间戳

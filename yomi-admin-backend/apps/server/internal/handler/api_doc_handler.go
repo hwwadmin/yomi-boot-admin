@@ -7,19 +7,16 @@ import (
 	"net/http"
 	"strings"
 	"yomi-admin-backend/apps/server/api"
-
-	"github.com/gin-gonic/gin"
 )
 
 //go:embed swaggerui/swagger-ui-bundle.js swaggerui/swagger-ui.css
 var swaggerUI embed.FS
 
-// API 文档路由（完整路径，含 /api 前缀）
 const (
 	apiDocPagePath   = "/api/system/api-doc"
-	apiDocSchemaPath = "/api/system/api-doc/schema"
-	apiDocCSSPath    = "/api/system/api-doc/swagger-ui.css"
-	apiDocJSPath     = "/api/system/api-doc/swagger-ui-bundle.js"
+	apiDocSchemaPath = apiDocPagePath + "/schema"
+	apiDocCSSPath    = apiDocPagePath + "/swagger-ui.css"
+	apiDocJSPath     = apiDocPagePath + "/swagger-ui-bundle.js"
 )
 
 // apiDocPageTemplate 是 Swagger UI 页面模板；三个 %s 依次为 css/js/schema 绝对地址
@@ -57,41 +54,42 @@ type ApiDocHandler struct {
 }
 
 // NewApiDocHandler 创建 API 文档 Handler
-func NewApiDocHandler() *ApiDocHandler {
+func NewApiDocHandler(prefix string) *ApiDocHandler {
 	// go:embed 保证文件存在，读取不会失败
 	css, _ := swaggerUI.ReadFile("swaggerui/swagger-ui.css")
 	js, _ := swaggerUI.ReadFile("swaggerui/swagger-ui-bundle.js")
-	return &ApiDocHandler{cssData: css, jsData: js}
+	base := strings.TrimSuffix(prefix, "/")
+	page := fmt.Sprintf(apiDocPageTemplate, base+apiDocCSSPath, base+apiDocJSPath, base+apiDocSchemaPath)
+	return &ApiDocHandler{pageHTML: []byte(page), cssData: css, jsData: js}
 }
 
-// Routes 注册文档路由；页面内三个地址均按当前 router 前缀拼接为绝对路径
-func (h *ApiDocHandler) Routes(router *gin.RouterGroup) {
-	// BasePath 为 "/" 时（未配置 router_prefix）去掉尾部斜杠，避免拼出 //api/... 的协议相对地址
-	base := strings.TrimSuffix(router.BasePath(), "/")
-	h.pageHTML = []byte(fmt.Sprintf(apiDocPageTemplate,
-		base+apiDocCSSPath, base+apiDocJSPath, base+apiDocSchemaPath))
-	router.GET(apiDocPagePath, h.page)
-	router.GET(apiDocSchemaPath, h.schema)
-	router.GET(apiDocCSSPath, h.css)
-	router.GET(apiDocJSPath, h.js)
+func (h *ApiDocHandler) Routes(register func(string, http.HandlerFunc)) {
+	register("GET "+apiDocPagePath, h.page)
+	register("GET "+apiDocSchemaPath, h.schema)
+	register("GET "+apiDocCSSPath, h.css)
+	register("GET "+apiDocJSPath, h.js)
 }
 
-func (h *ApiDocHandler) page(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	c.Data(http.StatusOK, "text/html; charset=utf-8", h.pageHTML)
+func (h *ApiDocHandler) page(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(h.pageHTML)
 }
 
-func (h *ApiDocHandler) schema(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	c.Data(http.StatusOK, "application/yaml; charset=utf-8", api.Spec)
+func (h *ApiDocHandler) schema(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+	_, _ = w.Write(api.Spec)
 }
 
-func (h *ApiDocHandler) css(c *gin.Context) {
-	c.Header("Cache-Control", "public, max-age=86400")
-	c.Data(http.StatusOK, "text/css; charset=utf-8", h.cssData)
+func (h *ApiDocHandler) css(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	_, _ = w.Write(h.cssData)
 }
 
-func (h *ApiDocHandler) js(c *gin.Context) {
-	c.Header("Cache-Control", "public, max-age=86400")
-	c.Data(http.StatusOK, "text/javascript; charset=utf-8", h.jsData)
+func (h *ApiDocHandler) js(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	_, _ = w.Write(h.jsData)
 }

@@ -11,7 +11,7 @@ import (
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeUpdateProfileUser 只实现编排会调用到的更新资料契约方法
@@ -67,11 +67,11 @@ func TestUpdateProfileUsesOperatorAndReturnsIdentity(t *testing.T) {
 }
 
 func TestUpdateProfileDomainErrorIsReturned(t *testing.T) {
-	users := &fakeUpdateProfileUser{err: errors.Sentinel(usercontract.ErrInvalidInput)}
+	users := &fakeUpdateProfileUser{err: errs.Sentinel(usercontract.ErrInvalidInput)}
 	uc := NewUpdateProfileUsecase(users, &fakeAuthService{})
 
 	_, err := uc.Execute(context.Background(), &view.UpdateProfileInput{Nickname: ""}, 7)
-	if !errors.Is(err, usercontract.ErrInvalidInput) {
+	if !errs.Is(err, usercontract.ErrInvalidInput) {
 		t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 	}
 }

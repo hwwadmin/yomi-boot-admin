@@ -11,10 +11,8 @@ import (
 
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/response"
-
-	"github.com/gin-gonic/gin"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/web/router"
 )
 
 // fakeAuthService 只实现接口访问判定，其余方法由嵌入接口兜底
@@ -34,28 +32,27 @@ func (f *fakeAuthService) CanAccessAPI(_ context.Context, userID int64, _, path 
 	return f.allowed, f.err
 }
 
+type testAPI struct{}
+
+func (testAPI) Routes(register func(string, http.HandlerFunc)) {
+	register("GET /system/role", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	register("POST /system/role", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("posted")) })
+}
+
 // newRBACEngine 构造带令牌会话与 RBAC 中间件的测试引擎
-func newRBACEngine(t *testing.T, auth rbaccontract.RbacAuthService, skip map[string]struct{}) *gin.Engine {
+func newRBACEngine(t *testing.T, auth rbaccontract.RbacAuthService, skip map[string]struct{}) http.Handler {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-
-	engine := gin.New()
-	engine.Use(response.Middleware(response.DefaultEncoder{}))
-	engine.Use(func(c *gin.Context) {
-		session := &token.TokenSession{UserID: 7}
-		c.Request = c.Request.WithContext(token.WithSession(c.Request.Context(), session))
-		c.Next()
+	next, err := router.NewRouter("/api", []router.Registrar{testAPI{}}, []router.Middleware{RBAC(auth, skip)}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(token.WithSession(r.Context(), &token.TokenSession{UserID: 7})))
 	})
-	engine.Use(RBAC(auth, skip))
-
-	group := engine.Group("/api")
-	group.GET("/system/role", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
-	group.POST("/system/role", func(c *gin.Context) { c.String(http.StatusOK, "posted") })
-	return engine
 }
 
 // serve 执行一次请求并返回响应
-func serve(engine *gin.Engine, method, path string) *httptest.ResponseRecorder {
+func serve(engine http.Handler, method, path string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(method, path, nil)
 	engine.ServeHTTP(recorder, request)

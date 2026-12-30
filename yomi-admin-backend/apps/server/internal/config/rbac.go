@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 const (
@@ -106,28 +106,28 @@ func (c RbacCacheConfig) Validate() error {
 		return nil
 	}
 	if key := c.Key; key != strings.TrimSpace(key) {
-		return errors.Newf("%s.rbac.cache: key 不能含首尾空格", SectionKey)
+		return errs.Newf("%s.rbac.cache: key 不能含首尾空格", SectionKey)
 	}
 	if lockKey := c.LockKey; lockKey != strings.TrimSpace(lockKey) {
-		return errors.Newf("%s.rbac.cache: lock_key 不能含首尾空格", SectionKey)
+		return errs.Newf("%s.rbac.cache: lock_key 不能含首尾空格", SectionKey)
 	}
 	if c.ProjectionMaxBytes < 0 {
-		return errors.Newf("%s.rbac.cache: projection_max_bytes 不能为负数", SectionKey)
+		return errs.Newf("%s.rbac.cache: projection_max_bytes 不能为负数", SectionKey)
 	}
 	if c.LockWaitSeconds < 0 {
-		return errors.Newf("%s.rbac.cache: lock_wait_seconds 不能为负数", SectionKey)
+		return errs.Newf("%s.rbac.cache: lock_wait_seconds 不能为负数", SectionKey)
 	}
 	if c.RefreshIntervalSeconds != nil {
 		seconds := *c.RefreshIntervalSeconds
 		if seconds < 0 || seconds > maxRbacProjectionRefreshIntervalSeconds {
-			return errors.Newf("%s.rbac.cache: refresh_interval_seconds 必须在 0..%d 之间",
+			return errs.Newf("%s.rbac.cache: refresh_interval_seconds 必须在 0..%d 之间",
 				SectionKey, maxRbacProjectionRefreshIntervalSeconds)
 		}
 	}
 	if c.MemorySyncSeconds != nil {
 		seconds := *c.MemorySyncSeconds
 		if seconds < 0 || seconds > maxRbacMemorySyncSeconds {
-			return errors.Newf("%s.rbac.cache: memory_sync_seconds 必须在 0..%d 之间",
+			return errs.Newf("%s.rbac.cache: memory_sync_seconds 必须在 0..%d 之间",
 				SectionKey, maxRbacMemorySyncSeconds)
 		}
 	}

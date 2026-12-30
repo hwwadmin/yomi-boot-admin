@@ -6,7 +6,7 @@ import (
 
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // GetParamUsecase 参数详情编排
@@ -22,7 +22,7 @@ func NewGetParamUsecase(sysparam sysparamcontract.SysParamAdminService) *GetPara
 // Execute 查询参数详情
 func (uc *GetParamUsecase) Execute(ctx context.Context, id int64) (*view.ParamItem, error) {
 	if id <= 0 {
-		return nil, errors.Sentinel(sysparamcontract.ErrInvalidInput)
+		return nil, errs.Sentinel(sysparamcontract.ErrInvalidInput)
 	}
 
 	param, err := uc.sysparam.GetParam(ctx, id)

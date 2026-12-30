@@ -7,8 +7,8 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // BindGroupPermissionsUsecase 权限组权限绑定编排
@@ -26,7 +26,7 @@ func NewBindGroupPermissionsUsecase(rbac rbaccontract.RbacAdminService, tx dbtx.
 func (uc *BindGroupPermissionsUsecase) Execute(ctx context.Context, in *view.BindGroupPermissionsInput) error {
 	groupID := in.GroupID.Int64()
 	if groupID <= 0 {
-		return errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 	return uc.tx.Run(ctx, func(txCtx context.Context) error {
 		return uc.rbac.BindGroupPermissions(txCtx, &rbacinput.BindGroupPermissionsInput{

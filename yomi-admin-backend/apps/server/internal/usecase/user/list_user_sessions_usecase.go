@@ -4,8 +4,7 @@ import (
 	"context"
 	"yomi-admin-backend/apps/server/internal/view"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // ListUserSessionsUsecase 查询指定用户的在线会话
@@ -21,7 +20,7 @@ func NewListUserSessionsUsecase(tokens SessionTokens) *ListUserSessionsUsecase {
 // Execute 返回指定用户当前有效的会话；没有会话时返回空切片而不是 nil
 func (uc *ListUserSessionsUsecase) Execute(ctx context.Context, userID int64) ([]view.UserSessionItem, error) {
 	if userID <= 0 {
-		return nil, errors.Sentinel(sharederr.ErrInvalidInput)
+		return nil, errs.Sentinel(errs.ErrInvalidInput)
 	}
 
 	sessions, err := uc.tokens.ListByUserID(ctx, userID)

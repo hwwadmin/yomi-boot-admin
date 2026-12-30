@@ -4,7 +4,7 @@ import (
 	sysparamentity "yomi-admin-backend/domains/sysparam/pkg/shared/entity"
 	sysparamenums "yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // PageParamsInput 参数分页入参

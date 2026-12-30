@@ -138,6 +138,8 @@ linters:
               desc: consumer 禁止跳过 usecase 直接依赖契约
             - pkg: github.com/gin-gonic/gin
               desc: consumer 禁止依赖 gin
+            - pkg: net/http
+              desc: consumer 禁止依赖 HTTP 适配层
             - pkg: gorm.io
               desc: consumer 禁止依赖 ORM
 
@@ -173,6 +175,8 @@ linters:
               desc: usecase 禁止依赖 domain internal
             - pkg: github.com/gin-gonic/gin
               desc: usecase 禁止依赖 gin
+            - pkg: net/http
+              desc: usecase 禁止依赖 HTTP 适配层
             - pkg: gorm.io
               desc: usecase 禁止依赖 ORM
 
@@ -211,10 +215,12 @@ linters:
               desc: support 禁止依赖 domain internal
             - pkg: github.com/gin-gonic/gin
               desc: support 禁止依赖 gin
+            - pkg: net/http
+              desc: support 禁止依赖 HTTP 适配层
             - pkg: gorm.io
               desc: support 禁止依赖 ORM
 
-        # 入口 support 的 HTTP 适配工具：仅供 handler 复用，允许依赖 gin
+        # 入口 support 的 HTTP 适配工具：仅供 handler 复用，允许依赖 net/http
         server-support-httpx:
           list-mode: lax
           files:
@@ -295,6 +301,8 @@ linters:
               desc: view 禁止依赖 service_contract
             - pkg: github.com/gin-gonic/gin
               desc: view 禁止依赖 gin
+            - pkg: net/http
+              desc: view 禁止依赖 HTTP 适配层
             - pkg: gorm.io
               desc: view 禁止依赖 ORM
 
@@ -337,6 +345,8 @@ linters:
           deny:
             - pkg: github.com/gin-gonic/gin
               desc: service_contract 禁止依赖 gin
+            - pkg: net/http
+              desc: service_contract 禁止依赖 HTTP 适配层
             - pkg: gorm.io
               desc: service_contract 禁止依赖 gorm
             - pkg: yomi-admin-backend/apps
@@ -369,6 +379,8 @@ linters:
               desc: domain service 禁止依赖 apps
             - pkg: github.com/gin-gonic/gin
               desc: domain service 禁止依赖 gin
+            - pkg: net/http
+              desc: domain service 禁止依赖 HTTP 适配层
             - pkg: gorm.io
               desc: domain service 禁止依赖 gorm
             - pkg: yomi-admin-backend/domains/user/internal/repo
@@ -402,6 +414,8 @@ linters:
               desc: repo_contract 禁止依赖 apps
             - pkg: github.com/gin-gonic/gin
               desc: repo_contract 禁止依赖 gin
+            - pkg: net/http
+              desc: repo_contract 禁止依赖 HTTP 适配层
             - pkg: gorm.io
               desc: repo_contract 禁止依赖 gorm
             - pkg: yomi-admin-backend/domains/user/internal/repo
@@ -435,6 +449,8 @@ linters:
               desc: domain repo 禁止依赖 apps
             - pkg: github.com/gin-gonic/gin
               desc: domain repo 禁止依赖 gin
+            - pkg: net/http
+              desc: domain repo 禁止依赖 HTTP 适配层
             - pkg: yomi-admin-backend/domains/user/internal/service
               desc: domain repo 禁止依赖 service
             - pkg: yomi-admin-backend/domains/rbac/internal/service
@@ -496,6 +512,8 @@ linters:
               desc: pkg/shared 禁止依赖 service_contract
             - pkg: github.com/gin-gonic/gin
               desc: pkg/shared 禁止依赖 gin
+            - pkg: net/http
+              desc: pkg/shared 禁止依赖 HTTP 适配层
             - pkg: gorm.io
               desc: pkg/shared 禁止依赖 gorm
 
@@ -509,6 +527,8 @@ linters:
               desc: provider 禁止依赖 apps
             - pkg: github.com/gin-gonic/gin
               desc: provider 禁止依赖 gin
+            - pkg: net/http
+              desc: provider 禁止依赖 HTTP 适配层
 
         default-production:
           list-mode: strict

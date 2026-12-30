@@ -10,7 +10,7 @@ import (
 	"yomi-admin-backend/domains/auditlog/pkg/shared/input"
 	"yomi-admin-backend/domains/auditlog/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeRepo 记录仓储调用，供服务单测断言
@@ -47,7 +47,7 @@ func (f *fakeIDs) NextID() (int64, error) {
 // errIDs 模拟雪花 ID 生成失败
 type errIDs struct{}
 
-func (errIDs) NextID() (int64, error) { return 0, errors.New("id down") }
+func (errIDs) NextID() (int64, error) { return 0, errs.New("id down") }
 
 func newService() (*AuditLogService, *fakeRepo) {
 	repo := &fakeRepo{}
@@ -123,7 +123,7 @@ func TestRecordRejectsInvalidInput(t *testing.T) {
 		{AuditID: 1, Phase: enums.PhaseFinished, EventCode: "auth.login", Result: enums.ResultSuccess, TargetID: -1},
 	}
 	for _, in := range cases {
-		if err := svc.Record(context.Background(), in); !errors.Is(err, service_contract.ErrInvalidInput) {
+		if err := svc.Record(context.Background(), in); !errs.Is(err, service_contract.ErrInvalidInput) {
 			t.Fatalf("Record(%+v) error = %v, want ErrInvalidInput", in, err)
 		}
 	}
@@ -138,7 +138,7 @@ func TestRecordPropagatesIDAndRepoErrors(t *testing.T) {
 		t.Fatal("ID 生成失败应返回错误")
 	}
 
-	repo.createErr = errors.New("db down")
+	repo.createErr = errs.New("db down")
 	svc = NewAuditLogService(repo, &fakeIDs{})
 	if err := svc.Record(context.Background(), &input.RecordInput{
 		AuditID: 1, Phase: enums.PhaseFinished, EventCode: "auth.login", Result: enums.ResultSuccess,
@@ -192,7 +192,7 @@ func TestPageRejectsInvalidFilters(t *testing.T) {
 		{StartTime: 100, EventCode: "auth.login"},
 	}
 	for _, in := range cases {
-		if _, err := svc.Page(context.Background(), in); !errors.Is(err, service_contract.ErrInvalidInput) {
+		if _, err := svc.Page(context.Background(), in); !errs.Is(err, service_contract.ErrInvalidInput) {
 			t.Fatalf("Page(%+v) error = %v, want ErrInvalidInput", in, err)
 		}
 	}

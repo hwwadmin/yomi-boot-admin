@@ -20,55 +20,101 @@ import (
 	sysparamprovider "yomi-admin-backend/domains/sysparam/provider"
 	userprovider "yomi-admin-backend/domains/user/provider"
 
-	"github.com/hwwadmin/yomi-boot/boot"
-	"github.com/hwwadmin/yomi-boot/boot/app"
-	"github.com/hwwadmin/yomi-boot/component/common/captcha"
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/common/distlock"
-	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
-	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
-	"github.com/hwwadmin/yomi-boot/plugin"
-	"github.com/hwwadmin/yomi-boot/plugin/contract/cache"
-	"github.com/hwwadmin/yomi-boot/plugin/contract/database"
-	"github.com/hwwadmin/yomi-boot/plugin/contract/ids"
-	"github.com/hwwadmin/yomi-boot/plugin/contract/ratelimit"
-	"github.com/hwwadmin/yomi-boot/plugin/contract/tokens"
+	"github.com/hwwadmin/yomi-boot-infra/captcha"
+	database "github.com/hwwadmin/yomi-boot-infra/database/contract"
+	"github.com/hwwadmin/yomi-boot-infra/database/tx"
+	"github.com/hwwadmin/yomi-boot-infra/distlock"
+	"github.com/hwwadmin/yomi-boot-infra/httprecord"
+	"github.com/hwwadmin/yomi-boot-infra/httprecord/accesslog"
+	httprecordsetup "github.com/hwwadmin/yomi-boot-infra/httprecord/setup"
+	frameworkidem "github.com/hwwadmin/yomi-boot-infra/idempotency"
+	redisratelimit "github.com/hwwadmin/yomi-boot-infra/ratelimit"
+	cache "github.com/hwwadmin/yomi-boot-infra/redis/contract"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
+	"github.com/hwwadmin/yomi-boot-infra/standard"
+	"github.com/hwwadmin/yomi-boot/app"
+	"github.com/hwwadmin/yomi-boot/config"
+	"github.com/hwwadmin/yomi-boot/task"
+	"github.com/hwwadmin/yomi-boot/web"
 )
 
-// New 为每个应用单独创建配置、业务模块和后台任务。
-func New(opts app.Options) (*app.Builder, error) {
-	if opts.ShutdownTimeout == 0 {
-		opts.ShutdownTimeout = 10 * time.Second
+type serverConfig struct {
+	Infra  standard.Config
+	Biz    svcconfig.BootConfig
+	Memory httprecord.MemoryConfig
+}
+
+// 先校验整个部署配置，再建立网络连接。
+func loadConfig(path string) (serverConfig, error) {
+	var c serverConfig
+	sections := append(c.Infra.Sections(), config.Bind(svcconfig.SectionKey, &c.Biz))
+	if err := config.Load(path, sections...); err != nil {
+		return c, err
 	}
-	b, err := boot.New(opts)
+	if err := c.Infra.Validate(); err != nil {
+		return c, err
+	}
+	if !c.Infra.DB.EnabledOrDefault() || !c.Infra.Redis.EnabledOrDefault() || !c.Infra.Token.EnabledOrDefault() {
+		return c, fmt.Errorf("yomi-admin 需要启用 db、redis 和 token")
+	}
+	if (c.Biz.Captcha.RefreshInterval() > 0 || c.Biz.LoginGuard.EnabledOrDefault()) && !c.Infra.RateLimit.EnabledOrDefault() {
+		return c, fmt.Errorf("验证码刷新和登录防护需要启用 ratelimit")
+	}
+	if c.Infra.Record.Enabled || c.Infra.Record.Subscribe() {
+		opts, err := c.Infra.Record.MemoryConfig()
+		if err != nil {
+			return c, err
+		}
+		c.Memory = opts
+	}
+	return c, nil
+}
+
+func New(path string) (*app.Runtime, error) {
+	c, err := loadConfig(path)
 	if err != nil {
 		return nil, err
 	}
-	if err := b.Section(svcconfig.ConfigSection); err != nil {
-		return nil, err
-	}
-	if err := b.Use(sessionDefinition(), modulesDefinition(), recordHandlerDefinition(),
-		auditDefinition(), rbacRefreshDefinition(), routesDefinition()); err != nil {
-		return nil, err
-	}
-	return b, nil
+	return app.New(app.Options{ShutdownTimeout: 10 * time.Second}, c.start), nil
 }
 
-var (
-	sessions = plugin.Define[userusecase.SessionTokens]("admin.sessions")
-	modules  = plugin.Define[container]("admin.modules")
-)
-
-// 令牌服务只承诺基础操作。会话管理还需要按用户列举，在启动时检查一次。
-func sessionDefinition() plugin.Definition {
-	return plugin.Fixed("admin.sessions", plugin.Value(sessions, []plugin.Port{tokens.Service.Port()},
-		func(_ context.Context, s plugin.Scope) (userusecase.SessionTokens, error) {
-			svc, ok := plugin.MustGet(s, tokens.Service).(userusecase.SessionTokens)
-			if !ok {
-				return nil, fmt.Errorf("yomi-admin: 令牌服务未提供 ListByUserID，无法启用用户会话管理")
-			}
-			return svc, nil
-		}, nil))
+func (cfg serverConfig) start(ctx context.Context, r *app.Runtime) error {
+	s, err := standard.Open(ctx, r, cfg.Infra)
+	if err != nil {
+		return err
+	}
+	c, err := provideModules(&cfg.Biz, s.DB, s.Tx, s.IDs, s.Redis, s.Locks, s.Limiter, s.Tokens)
+	if err != nil {
+		return err
+	}
+	bind := s.Log.BindContext
+	if cfg.Biz.Audit.EnabledOrDefault() {
+		queue := audit.NewTwoPhaseRecorder(c.audit.Writer, s.IDs)
+		c.auditRecorder = queue
+		r.Manage("admin.audit", auditHooks(queue, bind))
+	}
+	var records accesslog.Service
+	if cfg.Infra.Record.Enabled {
+		records, err = httprecordsetup.OpenMemory(r, cfg.Memory, recordHandler(c), bind)
+		if err != nil {
+			return err
+		}
+	}
+	// 是否预热和周期刷新由 RBAC 模块根据自身配置决定。
+	r.Manage("admin.rbac-refresh", app.Hooks{
+		Bind: bind,
+		Start: func(_ context.Context, g task.Group) error {
+			return c.rbac.RegisterBackground(g)
+		},
+	})
+	routing := routes(bind(ctx), c, &cfg.Biz, s.App, cfg.Infra.Web.HTTP.ToConfig())
+	listener, err := standard.NewListener(cfg.Infra, s, routing, records)
+	if err != nil {
+		return err
+	}
+	// 请求排空之后再封闭两条写入队列，最后释放连接池。
+	web.Serve(r, listener, bind)
+	return nil
 }
 
 type container struct {
@@ -90,29 +136,20 @@ type container struct {
 	lock            distlock.DistLockFactory
 }
 
-func modulesDefinition() plugin.Definition {
-	return plugin.Configured("admin.modules", svcconfig.SectionKey, func(cfg *svcconfig.BootConfig) plugin.Spec {
-		limit := ratelimit.Limit
-		if cfg.Captcha.RefreshInterval() > 0 || cfg.LoginGuard.EnabledOrDefault() {
-			limit = ratelimit.Enforced
-		}
-		needs := []plugin.Port{
-			database.Primary.Port(), database.Tx.Port(), ids.Primary.Port(), cache.Service.Port(),
-			cache.Locks.Port(), sessions.Port(), limit.Port(),
-		}
-		return plugin.Value(modules, needs, func(_ context.Context, s plugin.Scope) (container, error) {
-			return provideModules(s, cfg, plugin.MustGet(s, limit))
-		}, nil)
-	}).ActivatedBy()
-}
-
-func provideModules(s plugin.Scope, cfg *svcconfig.BootConfig, limiter redisratelimit.LimitService) (container, error) {
-	db := plugin.MustGet(s, database.Primary)
-	executor := plugin.MustGet(s, database.Tx)
-	generator := plugin.MustGet(s, ids.Primary)
-	redis := plugin.MustGet(s, cache.Service)
-	locks := plugin.MustGet(s, cache.Locks)
-	orm.SuppressCanceledSQLLog(db.Root)
+func provideModules(
+	cfg *svcconfig.BootConfig,
+	db database.Source,
+	executor tx.Executor,
+	generator snowflake.Generator,
+	redis cache.Commands,
+	lockFactory distlock.DistLockFactory,
+	limiter redisratelimit.LimitService,
+	token userusecase.SessionTokens,
+) (container, error) {
+	store, err := orm.Open(db.Root, db.Dialect)
+	if err != nil {
+		return container{}, err
+	}
 
 	idemRepo := frameworkidem.NewRepository(db.Root)
 	captchaStore, err := captcha.NewRedisStore(redis, captcha.RedisStoreConfig{
@@ -127,36 +164,36 @@ func provideModules(s plugin.Scope, cfg *svcconfig.BootConfig, limiter redisrate
 	}
 
 	rbacModule, err := rbacprovider.Provide(rbacprovider.Deps{
-		DB: db.Root, DBType: db.Dialect, IDGenerator: generator,
-		Redis: redis, Locks: locks, Tx: executor, Cache: toRbacCacheOptions(cfg.Rbac.Cache),
+		DB: store, DBType: db.Dialect, IDGenerator: generator,
+		Redis: redis, Locks: lockFactory, Tx: executor, Cache: toRbacCacheOptions(cfg.Rbac.Cache),
 	})
 	if err != nil {
 		return container{}, err
 	}
 	return container{
 		users: userprovider.Provide(userprovider.Deps{
-			DB: db.Root, DBType: db.Dialect, IDGenerator: generator,
+			DB: store, DBType: db.Dialect, IDGenerator: generator,
 		}),
 		rbac: rbacModule,
 		records: httprecordprovider.Provide(httprecordprovider.Deps{
-			DB: db.Root, IDGenerator: generator,
+			DB: store, IDGenerator: generator,
 		}),
 		audit: auditlogprovider.Provide(auditlogprovider.Deps{
-			DB: db.Root, IDGenerator: generator,
+			DB: store, IDGenerator: generator,
 		}),
 		sysparam: sysparamprovider.Provide(sysparamprovider.Deps{
-			DB: db.Root, DBType: db.Dialect, IDGenerator: generator,
+			DB: store, DBType: db.Dialect, IDGenerator: generator,
 		}),
 		tx:              executor,
-		token:           plugin.MustGet(s, sessions),
-		idem:            frameworkidem.NewGuard(idemRepo, generator, redis, locks),
+		token:           token,
+		idem:            frameworkidem.NewGuard(idemRepo, generator, redis, lockFactory),
 		idemReplay:      support.NewIdempotencyReplayChecker(idemRepo),
 		limiter:         limiter,
 		captcha:         authusecase.NewGenerateCaptchaUsecase(captchaService, limiter, cfg.Captcha.RefreshInterval()),
 		captchaVerifier: support.NewCaptchaVerifier(captchaService, cfg.Captcha.EnabledOrDefault()),
 		loginGuard:      loginguard.New(redis, limiter, cfg.LoginGuard.ToPolicy()),
 		loginConfig:     authusecase.NewLoginConfigUsecase(cfg.Captcha.EnabledOrDefault()),
-		lock:            locks,
+		lock:            lockFactory,
 	}, nil
 }
 

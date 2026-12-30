@@ -6,7 +6,7 @@ import (
 
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // GetPermissionGroupUsecase 权限组详情编排
@@ -22,7 +22,7 @@ func NewGetPermissionGroupUsecase(rbac rbaccontract.RbacAdminService) *GetPermis
 // Execute 查询权限组详情
 func (uc *GetPermissionGroupUsecase) Execute(ctx context.Context, id int64) (*view.PermissionGroupDetailOutput, error) {
 	if id <= 0 {
-		return nil, errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return nil, errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 
 	detail, err := uc.rbac.GetPermissionGroup(ctx, id)

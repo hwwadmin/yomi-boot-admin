@@ -7,11 +7,9 @@ import (
 	"yomi-admin-backend/domains/user/service_contract"
 
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
-
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // UpdateProfileUsecase 更新当前登录用户资料编排
@@ -28,7 +26,7 @@ func NewUpdateProfileUsecase(users service_contract.UserService, auth rbaccontra
 // Execute 更新当前登录用户的昵称、邮箱与手机号，返回更新后的身份视图
 func (uc *UpdateProfileUsecase) Execute(ctx context.Context, in *view.UpdateProfileInput, operatorID int64) (*view.IdentityView, error) {
 	if operatorID <= 0 {
-		return nil, errors.Sentinel(sharederr.ErrInvalidInput)
+		return nil, errs.Sentinel(errs.ErrInvalidInput)
 	}
 
 	user, err := uc.users.UpdateProfile(ctx, &userinput.UpdateProfileInput{

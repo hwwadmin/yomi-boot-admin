@@ -4,9 +4,7 @@ import (
 	"context"
 	"reflect"
 
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-
+	"github.com/hwwadmin/yomi-boot/errs"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -35,8 +33,8 @@ func uniqueIDs(ids []int64) []int64 {
 
 // Create 持久化一条记录。
 func (r *BaseRepository) Create(ctx context.Context, model any) error {
-	if err := tx.Exec(ctx, r.DB).Create(model).Error; err != nil {
-		return errors.Wrap(err, "创建记录失败")
+	if err := Exec(ctx, r.DB).Create(model).Error; err != nil {
+		return errs.Wrap(err, "创建记录失败")
 	}
 	return nil
 }
@@ -44,22 +42,22 @@ func (r *BaseRepository) Create(ctx context.Context, model any) error {
 // CreateInBatches 批量持久化记录；batchSize 必须大于 0。
 func (r *BaseRepository) CreateInBatches(ctx context.Context, models any, batchSize int) error {
 	if batchSize <= 0 {
-		return errors.Newf("batchSize 必须大于 0: %d", batchSize)
+		return errs.Newf("batchSize 必须大于 0: %d", batchSize)
 	}
-	if err := tx.Exec(ctx, r.DB).CreateInBatches(models, batchSize).Error; err != nil {
-		return errors.Wrap(err, "批量创建记录失败")
+	if err := Exec(ctx, r.DB).CreateInBatches(models, batchSize).Error; err != nil {
+		return errs.Wrap(err, "批量创建记录失败")
 	}
 	return nil
 }
 
 // FirstByID 根据主键 id 查询单条记录。
 func (r *BaseRepository) FirstByID(ctx context.Context, id int64, dest any) (bool, error) {
-	err := tx.Exec(ctx, r.DB).Where("id = ?", id).First(dest).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	err := Exec(ctx, r.DB).Where("id = ?", id).First(dest).Error
+	if errs.Is(err, gorm.ErrRecordNotFound) {
 		return false, nil
 	}
 	if err != nil {
-		return false, errors.Wrap(err, "根据主键查询失败")
+		return false, errs.Wrap(err, "根据主键查询失败")
 	}
 	return true, nil
 }
@@ -67,14 +65,14 @@ func (r *BaseRepository) FirstByID(ctx context.Context, id int64, dest any) (boo
 // FirstByField 根据指定字段查询单条记录。
 func (r *BaseRepository) FirstByField(ctx context.Context, field string, value any, dest any) (bool, error) {
 	if err := ValidateSQLIdentifier(field); err != nil {
-		return false, errors.Wrap(err, "非法字段名")
+		return false, errs.Wrap(err, "非法字段名")
 	}
-	err := tx.Exec(ctx, r.DB).Where(clause.Eq{Column: clause.Column{Name: field}, Value: value}).First(dest).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	err := Exec(ctx, r.DB).Where(clause.Eq{Column: clause.Column{Name: field}, Value: value}).First(dest).Error
+	if errs.Is(err, gorm.ErrRecordNotFound) {
 		return false, nil
 	}
 	if err != nil {
-		return false, errors.Wrap(err, "根据字段查询失败")
+		return false, errs.Wrap(err, "根据字段查询失败")
 	}
 	return true, nil
 }
@@ -86,7 +84,7 @@ func (r *BaseRepository) FindByIDs(ctx context.Context, ids []int64, model any, 
 	}
 	v := reflect.ValueOf(dest)
 	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Slice {
-		return errors.New("FindByIDs dest 须为非空切片指针")
+		return errs.New("FindByIDs dest 须为非空切片指针")
 	}
 	if len(ids) > idChunkSize {
 		ids = uniqueIDs(ids)
@@ -100,8 +98,8 @@ func (r *BaseRepository) FindByIDs(ctx context.Context, ids []int64, model any, 
 			end = len(ids)
 		}
 		chunk := reflect.New(sliceType)
-		if err := tx.Exec(ctx, r.DB).Model(model).Where("id IN ?", ids[start:end]).Find(chunk.Interface()).Error; err != nil {
-			return errors.Wrap(err, "根据主键列表查询失败")
+		if err := Exec(ctx, r.DB).Model(model).Where("id IN ?", ids[start:end]).Find(chunk.Interface()).Error; err != nil {
+			return errs.Wrap(err, "根据主键列表查询失败")
 		}
 		combined = reflect.AppendSlice(combined, chunk.Elem())
 	}
@@ -111,16 +109,16 @@ func (r *BaseRepository) FindByIDs(ctx context.Context, ids []int64, model any, 
 
 // UpdateByID 根据主键更新记录。
 func (r *BaseRepository) UpdateByID(ctx context.Context, id int64, model any, updates map[string]any) error {
-	if err := tx.Exec(ctx, r.DB).Model(model).Where("id = ?", id).Updates(updates).Error; err != nil {
-		return errors.Wrap(err, "根据主键更新记录失败")
+	if err := Exec(ctx, r.DB).Model(model).Where("id = ?", id).Updates(updates).Error; err != nil {
+		return errs.Wrap(err, "根据主键更新记录失败")
 	}
 	return nil
 }
 
 // DeleteByID 根据主键硬删除记录（跳过 GORM 软删除）。
 func (r *BaseRepository) DeleteByID(ctx context.Context, id int64, model any) error {
-	if err := tx.Exec(ctx, r.DB).Unscoped().Where("id = ?", id).Delete(model).Error; err != nil {
-		return errors.Wrap(err, "根据主键删除记录失败")
+	if err := Exec(ctx, r.DB).Unscoped().Where("id = ?", id).Delete(model).Error; err != nil {
+		return errs.Wrap(err, "根据主键删除记录失败")
 	}
 	return nil
 }
@@ -133,20 +131,20 @@ func (r *BaseRepository) CountPage(ctx context.Context, query *gorm.DB, page, pa
 
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
-		return 0, errors.Wrap(err, "分页统计失败")
+		return 0, errs.Wrap(err, "分页统计失败")
 	}
 	if total == 0 {
 		if err := resetPageDest(dest); err != nil {
-			return 0, errors.Wrap(err, "清空分页结果失败")
+			return 0, errs.Wrap(err, "清空分页结果失败")
 		}
 		return 0, nil
 	}
 	paged, err := ApplyPage(base, page, pageSize, orders...)
 	if err != nil {
-		return 0, errors.Wrap(err, "分页排序参数非法")
+		return 0, errs.Wrap(err, "分页排序参数非法")
 	}
 	if err := paged.Find(dest).Error; err != nil {
-		return 0, errors.Wrap(err, "分页查询失败")
+		return 0, errs.Wrap(err, "分页查询失败")
 	}
 	return total, nil
 }
@@ -154,11 +152,11 @@ func (r *BaseRepository) CountPage(ctx context.Context, query *gorm.DB, page, pa
 func resetPageDest(dest any) error {
 	v := reflect.ValueOf(dest)
 	if v.Kind() != reflect.Pointer || v.IsNil() {
-		return errors.New("分页 dest 须为非空指针")
+		return errs.New("分页 dest 须为非空指针")
 	}
 	elem := v.Elem()
 	if !elem.CanSet() {
-		return errors.New("分页 dest 不可写")
+		return errs.New("分页 dest 不可写")
 	}
 	if elem.Kind() == reflect.Slice {
 		elem.Set(reflect.MakeSlice(elem.Type(), 0, 0))

@@ -10,52 +10,47 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	bizerr "github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
-
-	"github.com/gin-gonic/gin"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // TestHandleFailureCodes 验证用例出口的错误码收敛：
 // 领域 BizError 保留 code，未知内部错误统一 INTERNAL_ERROR，超时映射 REQUEST_TIMEOUT。
 func TestHandleFailureCodes(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-
-	router := gin.New()
-	router.GET("/unknown", func(c *gin.Context) {
-		Handle(c, func(context.Context) (any, error) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /unknown", func(w http.ResponseWriter, r *http.Request) {
+		Handle(w, r, func(context.Context) (any, error) {
 			return nil, errors.New("repo: query failed")
 		})
 	})
-	router.GET("/biz", func(c *gin.Context) {
-		Handle(c, func(context.Context) (any, error) {
-			return nil, bizerr.NewBiz("ADMIN_ROLE_NOT_FOUND", "角色不存在")
+	mux.HandleFunc("GET /biz", func(w http.ResponseWriter, r *http.Request) {
+		Handle(w, r, func(context.Context) (any, error) {
+			return nil, errs.NewBiz("ADMIN_ROLE_NOT_FOUND", "角色不存在")
 		})
 	})
-	router.GET("/timeout", func(c *gin.Context) {
-		HandleVoid(c, func(context.Context) error {
+	mux.HandleFunc("GET /timeout", func(w http.ResponseWriter, r *http.Request) {
+		HandleVoid(w, r, func(context.Context) error {
 			return context.DeadlineExceeded
 		})
 	})
-	router.GET("/invalid-input", func(c *gin.Context) {
-		HandleVoid(c, func(context.Context) error {
-			return sharederr.ErrInvalidInput
+	mux.HandleFunc("GET /invalid-input", func(w http.ResponseWriter, r *http.Request) {
+		HandleVoid(w, r, func(context.Context) error {
+			return errs.ErrInvalidInput
 		})
 	})
-	router.GET("/canceled-error", func(c *gin.Context) {
-		Handle(c, func(context.Context) (any, error) {
+	mux.HandleFunc("GET /canceled-error", func(w http.ResponseWriter, r *http.Request) {
+		Handle(w, r, func(context.Context) (any, error) {
 			return nil, fmt.Errorf("查询失败: %w", context.Canceled)
 		})
 	})
-	router.GET("/raw-error", func(c *gin.Context) {
-		WriteError(c, errors.New("dial tcp 127.0.0.1:3306: connect: connection refused"), nil)
+	mux.HandleFunc("GET /raw-error", func(w http.ResponseWriter, r *http.Request) {
+		WriteError(w, r, errors.New("dial tcp 127.0.0.1:3306: connect: connection refused"), nil)
 	})
-	router.GET("/wrapped-sentinel", func(c *gin.Context) {
-		WriteError(c, bizerr.Wrap(sharederr.ErrInvalidInput, "解析查询参数失败"), nil)
+	mux.HandleFunc("GET /wrapped-sentinel", func(w http.ResponseWriter, r *http.Request) {
+		WriteError(w, r, errs.Wrap(errs.ErrInvalidInput, "解析查询参数失败"), nil)
 	})
-	router.GET("/token-invalid", func(c *gin.Context) {
-		WriteError(c, bizerr.Sentinel(token.ErrTokenInvalid), nil)
+	mux.HandleFunc("GET /token-invalid", func(w http.ResponseWriter, r *http.Request) {
+		WriteError(w, r, errs.Sentinel(token.ErrTokenInvalid), nil)
 	})
 
 	tests := []struct {
@@ -75,7 +70,7 @@ func TestHandleFailureCodes(t *testing.T) {
 
 	for _, tt := range tests {
 		recorder := httptest.NewRecorder()
-		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, tt.path, nil))
+		mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, tt.path, nil))
 
 		var body struct {
 			Code string `json:"code"`
@@ -94,11 +89,9 @@ func TestHandleFailureCodes(t *testing.T) {
 
 // TestHandleClientCanceled 验证客户端取消请求时不写响应体也不输出 INTERNAL_ERROR
 func TestHandleClientCanceled(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-
-	router := gin.New()
-	router.GET("/canceled", func(c *gin.Context) {
-		Handle(c, func(context.Context) (any, error) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /canceled", func(w http.ResponseWriter, r *http.Request) {
+		Handle(w, r, func(context.Context) (any, error) {
 			return nil, fmt.Errorf("查询失败: %w", context.Canceled)
 		})
 	})
@@ -107,7 +100,7 @@ func TestHandleClientCanceled(t *testing.T) {
 	cancel()
 	req := httptest.NewRequest(http.MethodGet, "/canceled", nil).WithContext(ctx)
 	recorder := httptest.NewRecorder()
-	router.ServeHTTP(recorder, req)
+	mux.ServeHTTP(recorder, req)
 
 	if recorder.Code != statusClientClosedRequest {
 		t.Fatalf("客户端取消期望状态码 %d，实际 %d", statusClientClosedRequest, recorder.Code)

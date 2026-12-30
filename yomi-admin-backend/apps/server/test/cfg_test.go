@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hwwadmin/yomi-boot/component/core/response"
+	"github.com/hwwadmin/yomi-boot/web/response"
 )
 
 var (

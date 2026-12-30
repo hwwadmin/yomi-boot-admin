@@ -6,17 +6,16 @@ import (
 	"yomi-admin-backend/domains/sysparam/internal/repo_contract"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/entity"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/enums"
+	"yomi-admin-backend/persist/orm/ormtest"
 
-	"github.com/hwwadmin/yomi-boot/component/common/db/dbtest"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharedenums "github.com/hwwadmin/yomi-boot/component/core/shared/enums"
+	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 func newTestRepo(t *testing.T) (*SysParamRepo, context.Context) {
 	t.Helper()
-	gormDB, cleanup := dbtest.New(t, dbtest.WithTables(&sysParamModel{}))
-	t.Cleanup(cleanup)
-	return NewSysParamRepo(gormDB, sharedenums.MySQL), context.Background()
+	gormDB := ormtest.New(t, &sysParamModel{})
+	return NewSysParamRepo(gormDB, dialect.MySQL), context.Background()
 }
 
 // mustCreate 写入一条参数供后续断言使用
@@ -63,7 +62,7 @@ func TestSysParamRepoCreateAndFind(t *testing.T) {
 	// 同键重复创建应返回唯一键冲突
 	duplicate := *created
 	duplicate.ID = 2
-	if err := r.CreateParam(ctx, &duplicate, 100); !errors.Is(err, repo_contract.ErrDuplicatedKey) {
+	if err := r.CreateParam(ctx, &duplicate, 100); !errs.Is(err, repo_contract.ErrDuplicatedKey) {
 		t.Fatalf("重复 CreateParam() error = %v, want ErrDuplicatedKey", err)
 	}
 }

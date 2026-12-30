@@ -6,8 +6,8 @@ import (
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
 	userentity "yomi-admin-backend/domains/user/pkg/shared/entity"
 
-	"github.com/hwwadmin/yomi-boot/component/common/captcha"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/captcha"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // LoginInput 登录入参

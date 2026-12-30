@@ -12,8 +12,8 @@ import (
 	"yomi-admin-backend/domains/user/pkg/shared/input"
 	"yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/bc/passwd"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/crypto/passwd"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 type fakeUserRepo struct {
@@ -176,13 +176,13 @@ func TestAuthenticate(t *testing.T) {
 		t.Fatalf("返回用户不匹配: %+v", out.User)
 	}
 
-	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "admin", Password: "wrong"}); !errors.Is(err, service_contract.ErrInvalidCredential) {
+	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "admin", Password: "wrong"}); !errs.Is(err, service_contract.ErrInvalidCredential) {
 		t.Fatalf("错误密码期望 ErrInvalidCredential，实际 %v", err)
 	}
-	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "missing", Password: "admin123"}); !errors.Is(err, service_contract.ErrInvalidCredential) {
+	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "missing", Password: "admin123"}); !errs.Is(err, service_contract.ErrInvalidCredential) {
 		t.Fatalf("不存在用户期望 ErrInvalidCredential，实际 %v", err)
 	}
-	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "disabled", Password: "admin123"}); !errors.Is(err, service_contract.ErrUserDisabled) {
+	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "disabled", Password: "admin123"}); !errs.Is(err, service_contract.ErrUserDisabled) {
 		t.Fatalf("禁用用户期望 ErrUserDisabled，实际 %v", err)
 	}
 }
@@ -257,7 +257,7 @@ func TestCreateUser(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := svc.Create(ctx, tc.in); !errors.Is(err, tc.want) {
+			if _, err := svc.Create(ctx, tc.in); !errs.Is(err, tc.want) {
 				t.Fatalf("期望 %v，实际 %v", tc.want, err)
 			}
 		})
@@ -285,7 +285,7 @@ func TestUpdateAndDeleteUser(t *testing.T) {
 	}
 
 	err := svc.Update(ctx, &input.UpdateUserInput{ID: 999, Nickname: "x", Status: enums.UserStatusEnabled, OperatorID: 1})
-	if !errors.Is(err, service_contract.ErrUserNotFound) {
+	if !errs.Is(err, service_contract.ErrUserNotFound) {
 		t.Fatalf("更新不存在用户期望 ErrUserNotFound，实际 %v", err)
 	}
 
@@ -322,10 +322,10 @@ func TestUpdateProfileKeepsUsernameAndStatus(t *testing.T) {
 
 	if _, err := svc.UpdateProfile(ctx, &input.UpdateProfileInput{
 		ID: admin.ID, Nickname: "x", Email: "not-an-email",
-	}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法邮箱期望 ErrInvalidInput，实际 %v", err)
 	}
-	if _, err := svc.UpdateProfile(ctx, &input.UpdateProfileInput{ID: 999, Nickname: "x"}); !errors.Is(err, service_contract.ErrUserNotFound) {
+	if _, err := svc.UpdateProfile(ctx, &input.UpdateProfileInput{ID: 999, Nickname: "x"}); !errs.Is(err, service_contract.ErrUserNotFound) {
 		t.Fatalf("更新不存在用户期望 ErrUserNotFound，实际 %v", err)
 	}
 }
@@ -348,7 +348,7 @@ func TestChangePassword(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := svc.VerifyPasswordChange(ctx, tc.in); !errors.Is(err, tc.want) {
+			if err := svc.VerifyPasswordChange(ctx, tc.in); !errs.Is(err, tc.want) {
 				t.Fatalf("期望 %v，实际 %v", tc.want, err)
 			}
 		})
@@ -369,7 +369,7 @@ func TestChangePassword(t *testing.T) {
 	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "admin", Password: "newpass1"}); err != nil {
 		t.Fatalf("新密码应可登录: %v", err)
 	}
-	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "admin", Password: "admin123"}); !errors.Is(err, service_contract.ErrInvalidCredential) {
+	if _, err := svc.Authenticate(ctx, &input.AuthenticateInput{Username: "admin", Password: "admin123"}); !errs.Is(err, service_contract.ErrInvalidCredential) {
 		t.Fatalf("原密码应失效: %v", err)
 	}
 }
@@ -387,10 +387,10 @@ func TestResetPassword(t *testing.T) {
 		t.Fatalf("重置后的密码应可登录: %v", err)
 	}
 
-	if err := svc.ResetPassword(ctx, &input.ResetPasswordInput{ID: 999, NewPassword: "reset123", OperatorID: 999}); !errors.Is(err, service_contract.ErrUserNotFound) {
+	if err := svc.ResetPassword(ctx, &input.ResetPasswordInput{ID: 999, NewPassword: "reset123", OperatorID: 999}); !errs.Is(err, service_contract.ErrUserNotFound) {
 		t.Fatalf("重置不存在用户期望 ErrUserNotFound，实际 %v", err)
 	}
-	if err := svc.ResetPassword(ctx, &input.ResetPasswordInput{ID: admin.ID, NewPassword: "123", OperatorID: 999}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.ResetPassword(ctx, &input.ResetPasswordInput{ID: admin.ID, NewPassword: "123", OperatorID: 999}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("重置密码过短期望 ErrInvalidInput，实际 %v", err)
 	}
 }

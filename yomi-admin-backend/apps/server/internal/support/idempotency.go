@@ -5,9 +5,9 @@ import (
 	"regexp"
 	"strings"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	frameworkidem "github.com/hwwadmin/yomi-boot-infra/idempotency"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // idempotencyPartPattern 与 yomi-boot idempotency.Key 的 biz_id / biz_sub_id 格式一致：
@@ -33,7 +33,7 @@ func IdempotencyKey(raw, operation string) (frameworkidem.Key, error) {
 		return frameworkidem.Key{}, nil
 	}
 	if !idempotencyPartPattern.MatchString(raw) || !idempotencyPartPattern.MatchString(operation) {
-		return frameworkidem.Key{}, errors.Sentinel(ErrIdempotencyKeyInvalid)
+		return frameworkidem.Key{}, errs.Sentinel(ErrIdempotencyKeyInvalid)
 	}
 	// BizSubID 用操作类型而不是随机值：同一个键复用到不同操作时落在不同的幂等记录上，
 	// 不会把 A 操作的结果回放给 B 操作。

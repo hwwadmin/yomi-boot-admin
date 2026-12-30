@@ -6,20 +6,17 @@ import (
 	"yomi-admin-backend/domains/rbac/internal/repo_contract"
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
+	"yomi-admin-backend/persist/orm/ormtest"
 
-	"github.com/hwwadmin/yomi-boot/component/common/db/dbtest"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharedenums "github.com/hwwadmin/yomi-boot/component/core/shared/enums"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/ptrutil"
+	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot-infra/types/ptrutil"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 func TestRbacRepoCRUDAndAuthQueries(t *testing.T) {
-	gormDB, cleanup := dbtest.New(t,
-		dbtest.WithTables(&roleModel{}, &permissionModel{}, &permissionGroupModel{}, &userRoleRelModel{}, &roleGroupRelModel{}, &groupPermissionRelModel{}),
-	)
-	defer cleanup()
+	gormDB := ormtest.New(t, &roleModel{}, &permissionModel{}, &permissionGroupModel{}, &userRoleRelModel{}, &roleGroupRelModel{}, &groupPermissionRelModel{})
 
-	r := NewRbacRepo(gormDB, sharedenums.MySQL)
+	r := NewRbacRepo(gormDB, dialect.MySQL)
 	ctx := context.Background()
 
 	// 角色 CRUD
@@ -42,7 +39,7 @@ func TestRbacRepoCRUDAndAuthQueries(t *testing.T) {
 		t.Fatal("按 ID 查询角色失败")
 	}
 	dup := &entity.Role{ID: 4, Code: "viewer", Name: "重复", Status: enums.StatusEnabled}
-	if err := r.CreateRole(ctx, dup, 1); !errors.Is(err, repo_contract.ErrDuplicatedKey) {
+	if err := r.CreateRole(ctx, dup, 1); !errs.Is(err, repo_contract.ErrDuplicatedKey) {
 		t.Fatalf("重复编码期望 ErrDuplicatedKey，实际 %v", err)
 	}
 

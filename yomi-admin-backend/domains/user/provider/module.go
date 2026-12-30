@@ -6,16 +6,15 @@ import (
 	"yomi-admin-backend/domains/user/internal/service"
 	"yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/enums"
-
+	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
 	"gorm.io/gorm"
 )
 
 // Deps 装配依赖
 type Deps struct {
 	DB          *gorm.DB
-	DBType      enums.DbType
+	DBType      dialect.DbType
 	IDGenerator snowflake.Generator
 }
 

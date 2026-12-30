@@ -6,14 +6,13 @@ package superadmin
 import (
 	"context"
 
+	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
+	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 	userentity "yomi-admin-backend/domains/user/pkg/shared/entity"
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
-	rbacentity "yomi-admin-backend/domains/rbac/pkg/shared/entity"
-	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
-
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // UserReader 读取用户状态
@@ -74,10 +73,10 @@ func (g *Guard) EnsureCanManageUser(ctx context.Context, operatorID, targetUserI
 		return nil
 	}
 	if _, actorSuper := enabledSupers[operatorID]; !actorSuper {
-		return errors.Sentinel(ErrManageSuperDenied)
+		return errs.Sentinel(ErrManageSuperDenied)
 	}
 	if len(enabledSupers) == 1 {
-		return errors.Sentinel(ErrLastSuperAdmin)
+		return errs.Sentinel(ErrLastSuperAdmin)
 	}
 	return nil
 }
@@ -88,7 +87,7 @@ func (g *Guard) EnsureCanManageUser(ctx context.Context, operatorID, targetUserI
 // 重置密码不改变启用态超管集合，因此不需要持锁。
 func (g *Guard) EnsureCanResetPassword(ctx context.Context, operatorID int64) error {
 	if operatorID <= 0 {
-		return errors.Sentinel(ErrResetPasswordDenied)
+		return errs.Sentinel(ErrResetPasswordDenied)
 	}
 
 	enabledSupers, err := g.enabledSuperUserIDs(ctx)
@@ -96,7 +95,7 @@ func (g *Guard) EnsureCanResetPassword(ctx context.Context, operatorID int64) er
 		return err
 	}
 	if _, ok := enabledSupers[operatorID]; !ok {
-		return errors.Sentinel(ErrResetPasswordDenied)
+		return errs.Sentinel(ErrResetPasswordDenied)
 	}
 	return nil
 }
@@ -114,7 +113,7 @@ func (g *Guard) EnsureCanKickUser(ctx context.Context, operatorID, targetUserID 
 
 	if _, targetSuper := enabledSupers[targetUserID]; targetSuper {
 		if _, actorSuper := enabledSupers[operatorID]; !actorSuper {
-			return errors.Sentinel(ErrKickSuperDenied)
+			return errs.Sentinel(ErrKickSuperDenied)
 		}
 	}
 	return nil
@@ -153,10 +152,10 @@ func (g *Guard) EnsureCanBindRoles(ctx context.Context, operatorID, targetUserID
 	_, targetSuper := enabledSupers[targetUserID]
 
 	if (willHaveSuper || targetSuper) && !actorSuper {
-		return errors.Sentinel(ErrGrantSuperDenied)
+		return errs.Sentinel(ErrGrantSuperDenied)
 	}
 	if operatorID == targetUserID && targetSuper && !willHaveSuper {
-		return errors.Sentinel(ErrUnbindSelfSuper)
+		return errs.Sentinel(ErrUnbindSelfSuper)
 	}
 
 	if target.Status == userenums.UserStatusEnabled {
@@ -167,7 +166,7 @@ func (g *Guard) EnsureCanBindRoles(ctx context.Context, operatorID, targetUserID
 		}
 	}
 	if len(enabledSupers) == 0 {
-		return errors.Sentinel(ErrLastSuperAdmin)
+		return errs.Sentinel(ErrLastSuperAdmin)
 	}
 	return nil
 }
@@ -184,7 +183,7 @@ func (g *Guard) enabledSuperUserIDs(ctx context.Context) (map[int64]struct{}, er
 		user, err := g.users.GetByID(ctx, id)
 		if err != nil {
 			// 用户已删除时关系视为孤儿，不计入启用超管
-			if errors.Is(err, usercontract.ErrUserNotFound) {
+			if errs.Is(err, usercontract.ErrUserNotFound) {
 				continue
 			}
 			return nil, err

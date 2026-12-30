@@ -3,7 +3,7 @@ package config
 import (
 	"strings"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // publicRouteMethods 是公开路由允许声明的 HTTP 方法（本服务对外只用 GET / POST）
@@ -40,21 +40,21 @@ type PublicRoute struct {
 // Validate 校验公开路由声明
 func (c AuthConfig) Validate() error {
 	if len(c.PublicPaths) == 0 {
-		return errors.Newf("%s.auth.public_paths 不能为空：登录、验证码等路由必须在配置里显式声明为公开", SectionKey)
+		return errs.Newf("%s.auth.public_paths 不能为空：登录、验证码等路由必须在配置里显式声明为公开", SectionKey)
 	}
 
 	seen := make(map[string]struct{}, len(c.PublicPaths))
 	for i, item := range c.PublicPaths {
 		if _, ok := publicRouteMethods[item.Method]; !ok {
-			return errors.Newf("%s.auth.public_paths[%d].method 仅支持 GET / POST，实际为 %q", SectionKey, i, item.Method)
+			return errs.Newf("%s.auth.public_paths[%d].method 仅支持 GET / POST，实际为 %q", SectionKey, i, item.Method)
 		}
 		if !strings.HasPrefix(item.Path, "/") || strings.HasSuffix(item.Path, "/") || strings.ContainsAny(item.Path, " \t") {
-			return errors.Newf("%s.auth.public_paths[%d].path 必须以 / 开头、不以 / 结尾且不含空白，实际为 %q", SectionKey, i, item.Path)
+			return errs.Newf("%s.auth.public_paths[%d].path 必须以 / 开头、不以 / 结尾且不含空白，实际为 %q", SectionKey, i, item.Path)
 		}
 
 		key := item.Method + " " + item.Path
 		if _, dup := seen[key]; dup {
-			return errors.Newf("%s.auth.public_paths 存在重复路由 %s %s", SectionKey, item.Method, item.Path)
+			return errs.Newf("%s.auth.public_paths 存在重复路由 %s %s", SectionKey, item.Method, item.Path)
 		}
 		seen[key] = struct{}{}
 	}

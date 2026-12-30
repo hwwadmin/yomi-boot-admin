@@ -15,8 +15,8 @@ import (
 	"yomi-admin-backend/domains/sysparam/pkg/shared/output"
 	"yomi-admin-backend/domains/sysparam/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 const (
@@ -47,13 +47,13 @@ func NewSysParamAdminService(repo repo_contract.SysParamRepo, ids snowflake.Gene
 // PageParams 分页查询参数
 func (s *SysParamAdminService) PageParams(ctx context.Context, in *input.PageParamsInput) (*output.PageParamsOutput, error) {
 	if in == nil {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.Status != "" && !enums.IsValidStatus(in.Status) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.ValueType != "" && !enums.IsValidParamValueType(in.ValueType) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	items, total, err := s.repo.Page(ctx, &repo_contract.ParamFilter{
@@ -77,7 +77,7 @@ func (s *SysParamAdminService) GetParam(ctx context.Context, id int64) (*entity.
 // CreateParam 创建参数；键全局唯一且创建后不可变
 func (s *SysParamAdminService) CreateParam(ctx context.Context, in *input.CreateParamInput) (*entity.Param, error) {
 	if in == nil {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	key := strings.TrimSpace(in.Key)
@@ -91,18 +91,18 @@ func (s *SysParamAdminService) CreateParam(ctx context.Context, in *input.Create
 		return nil, err
 	}
 	if !validName(name) || !validRemark(remark) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	if _, found, err := s.repo.FindByKey(ctx, key); err != nil {
 		return nil, err
 	} else if found {
-		return nil, errors.Sentinel(service_contract.ErrParamKeyExists)
+		return nil, errs.Sentinel(service_contract.ErrParamKeyExists)
 	}
 
 	id, err := s.ids.NextID()
 	if err != nil {
-		return nil, errors.Wrap(err, "生成参数 ID 失败")
+		return nil, errs.Wrap(err, "生成参数 ID 失败")
 	}
 	param := &entity.Param{
 		ID:        id,
@@ -114,8 +114,8 @@ func (s *SysParamAdminService) CreateParam(ctx context.Context, in *input.Create
 		Status:    enums.StatusEnabled,
 	}
 	if err := s.repo.CreateParam(ctx, param, in.OperatorID); err != nil {
-		if errors.Is(err, repo_contract.ErrDuplicatedKey) {
-			return nil, errors.Sentinel(service_contract.ErrParamKeyExists)
+		if errs.Is(err, repo_contract.ErrDuplicatedKey) {
+			return nil, errs.Sentinel(service_contract.ErrParamKeyExists)
 		}
 		return nil, err
 	}
@@ -125,7 +125,7 @@ func (s *SysParamAdminService) CreateParam(ctx context.Context, in *input.Create
 // UpdateParam 更新参数值、名称与备注；键与值类型不可变
 func (s *SysParamAdminService) UpdateParam(ctx context.Context, in *input.UpdateParamInput) error {
 	if in == nil {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	param, err := s.mustFindParam(ctx, in.ID)
@@ -140,7 +140,7 @@ func (s *SysParamAdminService) UpdateParam(ctx context.Context, in *input.Update
 		return err
 	}
 	if !validName(name) || !validRemark(remark) {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	param.Value = value
@@ -152,10 +152,10 @@ func (s *SysParamAdminService) UpdateParam(ctx context.Context, in *input.Update
 // SetParamStatus 设置参数启停；禁用即覆盖值失效，读取方回退默认值
 func (s *SysParamAdminService) SetParamStatus(ctx context.Context, in *input.SetParamStatusInput) error {
 	if in == nil {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if !enums.IsValidStatus(in.Status) {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	if _, err := s.mustFindParam(ctx, in.ID); err != nil {
@@ -167,7 +167,7 @@ func (s *SysParamAdminService) SetParamStatus(ctx context.Context, in *input.Set
 // DeleteParam 物理删除参数；删除后读取方回退默认值
 func (s *SysParamAdminService) DeleteParam(ctx context.Context, in *input.DeleteParamInput) error {
 	if in == nil {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	if _, err := s.mustFindParam(ctx, in.ID); err != nil {
@@ -179,14 +179,14 @@ func (s *SysParamAdminService) DeleteParam(ctx context.Context, in *input.Delete
 // mustFindParam 按主键查询参数，不存在时返回业务错误
 func (s *SysParamAdminService) mustFindParam(ctx context.Context, id int64) (*entity.Param, error) {
 	if id <= 0 {
-		return nil, errors.Sentinel(service_contract.ErrParamNotFound)
+		return nil, errs.Sentinel(service_contract.ErrParamNotFound)
 	}
 	param, found, err := s.repo.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if !found {
-		return nil, errors.Sentinel(service_contract.ErrParamNotFound)
+		return nil, errs.Sentinel(service_contract.ErrParamNotFound)
 	}
 	return param, nil
 }
@@ -194,7 +194,7 @@ func (s *SysParamAdminService) mustFindParam(ctx context.Context, id int64) (*en
 // validateKey 校验参数键格式与长度
 func validateKey(key string) error {
 	if key == "" || len(key) > maxKeyLength || !keyPattern.MatchString(key) {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	return nil
 }
@@ -202,24 +202,24 @@ func validateKey(key string) error {
 // validateValue 按值类型校验取值与长度；类型未知视为非法
 func validateValue(value string, valueType enums.ParamValueType) error {
 	if !enums.IsValidParamValueType(valueType) {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if utf8.RuneCountInString(value) > maxValueRunes {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	switch valueType {
 	case enums.ParamTypeBool:
 		if value != boolValueTrue && value != boolValueFalse {
-			return errors.Sentinel(service_contract.ErrInvalidInput)
+			return errs.Sentinel(service_contract.ErrInvalidInput)
 		}
 	case enums.ParamTypeInt:
 		if _, err := strconv.ParseInt(value, 10, 64); err != nil {
-			return errors.Sentinel(service_contract.ErrInvalidInput)
+			return errs.Sentinel(service_contract.ErrInvalidInput)
 		}
 	case enums.ParamTypeJSON:
 		if !json.Valid([]byte(value)) {
-			return errors.Sentinel(service_contract.ErrInvalidInput)
+			return errs.Sentinel(service_contract.ErrInvalidInput)
 		}
 	}
 	return nil

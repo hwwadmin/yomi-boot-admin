@@ -9,25 +9,23 @@ import (
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
 	"yomi-admin-backend/persist/orm"
 
-	yomidb "github.com/hwwadmin/yomi-boot/component/common/db"
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharedenums "github.com/hwwadmin/yomi-boot/component/core/shared/enums"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/ptrutil"
-
+	yomidb "github.com/hwwadmin/yomi-boot-infra/database"
+	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot-infra/types/ptrutil"
+	"github.com/hwwadmin/yomi-boot/errs"
 	"gorm.io/gorm"
 )
 
 // RbacRepo 角色、权限组、权限与关系仓储实现
 type RbacRepo struct {
 	orm.BaseRepository
-	dbType sharedenums.DbType
+	dbType dialect.DbType
 }
 
 var _ repo_contract.RbacRepo = (*RbacRepo)(nil)
 
 // NewRbacRepo 创建 RBAC 仓储
-func NewRbacRepo(d *gorm.DB, dbType sharedenums.DbType) *RbacRepo {
+func NewRbacRepo(d *gorm.DB, dbType dialect.DbType) *RbacRepo {
 	return &RbacRepo{
 		BaseRepository: orm.BaseRepository{DB: d},
 		dbType:         dbType,
@@ -39,7 +37,7 @@ func (r *RbacRepo) FindRoleByID(ctx context.Context, id int64) (*entity.Role, bo
 	var row roleModel
 	found, err := r.FirstByID(ctx, id, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按主键查询角色失败")
+		return nil, false, errs.Wrap(err, "按主键查询角色失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -52,7 +50,7 @@ func (r *RbacRepo) FindRoleByCode(ctx context.Context, code string) (*entity.Rol
 	var row roleModel
 	found, err := r.FirstByField(ctx, "code", code, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按编码查询角色失败")
+		return nil, false, errs.Wrap(err, "按编码查询角色失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -64,7 +62,7 @@ func (r *RbacRepo) FindRoleByCode(ctx context.Context, code string) (*entity.Rol
 func (r *RbacRepo) FindRolesByIDs(ctx context.Context, ids []int64) ([]*entity.Role, error) {
 	var rows []*roleModel
 	if err := r.FindByIDs(ctx, ids, &roleModel{}, &rows); err != nil {
-		return nil, errors.Wrap(err, "批量查询角色失败")
+		return nil, errs.Wrap(err, "批量查询角色失败")
 	}
 	items := make([]*entity.Role, 0, len(rows))
 	for _, row := range rows {
@@ -76,8 +74,8 @@ func (r *RbacRepo) FindRolesByIDs(ctx context.Context, ids []int64) ([]*entity.R
 // ListAllRoles 列出全部角色（含禁用）
 func (r *RbacRepo) ListAllRoles(ctx context.Context) ([]*entity.Role, error) {
 	var rows []*roleModel
-	if err := tx.Exec(ctx, r.DB).Model(&roleModel{}).Order("id ASC").Find(&rows).Error; err != nil {
-		return nil, errors.Wrap(err, "查询全部角色失败")
+	if err := orm.Exec(ctx, r.DB).Model(&roleModel{}).Order("id ASC").Find(&rows).Error; err != nil {
+		return nil, errs.Wrap(err, "查询全部角色失败")
 	}
 	items := make([]*entity.Role, 0, len(rows))
 	for _, row := range rows {
@@ -88,7 +86,7 @@ func (r *RbacRepo) ListAllRoles(ctx context.Context) ([]*entity.Role, error) {
 
 // PageRoles 分页查询角色
 func (r *RbacRepo) PageRoles(ctx context.Context, keyword string, status enums.Status, page, pageSize int) ([]*entity.Role, int64, error) {
-	query := tx.Exec(ctx, r.DB).Model(&roleModel{})
+	query := orm.Exec(ctx, r.DB).Model(&roleModel{})
 	if keyword = strings.TrimSpace(keyword); keyword != "" {
 		like := orm.LikeFull(keyword)
 		query = query.Where("code LIKE ? OR name LIKE ?", like, like)
@@ -100,7 +98,7 @@ func (r *RbacRepo) PageRoles(ctx context.Context, keyword string, status enums.S
 	var rows []*roleModel
 	total, err := r.CountPage(ctx, query, page, pageSize, &rows, orm.OrderAsc("id"))
 	if err != nil {
-		return nil, 0, errors.Wrap(err, "分页查询角色失败")
+		return nil, 0, errs.Wrap(err, "分页查询角色失败")
 	}
 
 	items := make([]*entity.Role, 0, len(rows))
@@ -114,7 +112,7 @@ func (r *RbacRepo) PageRoles(ctx context.Context, keyword string, status enums.S
 func (r *RbacRepo) CreateRole(ctx context.Context, role *entity.Role, operatorID int64) error {
 	if err := r.Create(ctx, toRoleModel(role, operatorID)); err != nil {
 		if yomidb.IsDuplicateKey(err, r.dbType) {
-			return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+			return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 		}
 		return err
 	}
@@ -129,7 +127,7 @@ func (r *RbacRepo) UpdateRole(ctx context.Context, role *entity.Role, operatorID
 		"update_by": ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, role.ID, &roleModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新角色失败")
+		return errs.Wrap(err, "更新角色失败")
 	}
 	return nil
 }
@@ -141,7 +139,7 @@ func (r *RbacRepo) UpdateRoleStatus(ctx context.Context, id int64, status enums.
 		"update_by": ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, id, &roleModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新角色状态失败")
+		return errs.Wrap(err, "更新角色状态失败")
 	}
 	return nil
 }
@@ -149,7 +147,7 @@ func (r *RbacRepo) UpdateRoleStatus(ctx context.Context, id int64, status enums.
 // DeleteRole 硬删除角色
 func (r *RbacRepo) DeleteRole(ctx context.Context, id int64) error {
 	if err := r.DeleteByID(ctx, id, &roleModel{}); err != nil {
-		return errors.Wrap(err, "删除角色失败")
+		return errs.Wrap(err, "删除角色失败")
 	}
 	return nil
 }
@@ -159,7 +157,7 @@ func (r *RbacRepo) FindPermissionGroupByID(ctx context.Context, id int64) (*enti
 	var row permissionGroupModel
 	found, err := r.FirstByID(ctx, id, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按主键查询权限组失败")
+		return nil, false, errs.Wrap(err, "按主键查询权限组失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -172,7 +170,7 @@ func (r *RbacRepo) FindPermissionGroupByCode(ctx context.Context, code string) (
 	var row permissionGroupModel
 	found, err := r.FirstByField(ctx, "code", code, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按编码查询权限组失败")
+		return nil, false, errs.Wrap(err, "按编码查询权限组失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -184,7 +182,7 @@ func (r *RbacRepo) FindPermissionGroupByCode(ctx context.Context, code string) (
 func (r *RbacRepo) FindPermissionGroupsByIDs(ctx context.Context, ids []int64) ([]*entity.PermissionGroup, error) {
 	var rows []*permissionGroupModel
 	if err := r.FindByIDs(ctx, ids, &permissionGroupModel{}, &rows); err != nil {
-		return nil, errors.Wrap(err, "批量查询权限组失败")
+		return nil, errs.Wrap(err, "批量查询权限组失败")
 	}
 	items := make([]*entity.PermissionGroup, 0, len(rows))
 	for _, row := range rows {
@@ -195,7 +193,7 @@ func (r *RbacRepo) FindPermissionGroupsByIDs(ctx context.Context, ids []int64) (
 
 // PagePermissionGroups 分页查询权限组
 func (r *RbacRepo) PagePermissionGroups(ctx context.Context, keyword string, status enums.Status, page, pageSize int) ([]*entity.PermissionGroup, int64, error) {
-	query := tx.Exec(ctx, r.DB).Model(&permissionGroupModel{})
+	query := orm.Exec(ctx, r.DB).Model(&permissionGroupModel{})
 	if keyword = strings.TrimSpace(keyword); keyword != "" {
 		like := orm.LikeFull(keyword)
 		query = query.Where("code LIKE ? OR name LIKE ?", like, like)
@@ -207,7 +205,7 @@ func (r *RbacRepo) PagePermissionGroups(ctx context.Context, keyword string, sta
 	var rows []*permissionGroupModel
 	total, err := r.CountPage(ctx, query, page, pageSize, &rows, orm.OrderAsc("id"))
 	if err != nil {
-		return nil, 0, errors.Wrap(err, "分页查询权限组失败")
+		return nil, 0, errs.Wrap(err, "分页查询权限组失败")
 	}
 
 	items := make([]*entity.PermissionGroup, 0, len(rows))
@@ -221,7 +219,7 @@ func (r *RbacRepo) PagePermissionGroups(ctx context.Context, keyword string, sta
 func (r *RbacRepo) CreatePermissionGroup(ctx context.Context, group *entity.PermissionGroup, operatorID int64) error {
 	if err := r.Create(ctx, toPermissionGroupModel(group, operatorID)); err != nil {
 		if yomidb.IsDuplicateKey(err, r.dbType) {
-			return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+			return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 		}
 		return err
 	}
@@ -236,7 +234,7 @@ func (r *RbacRepo) UpdatePermissionGroup(ctx context.Context, group *entity.Perm
 		"update_by": ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, group.ID, &permissionGroupModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新权限组失败")
+		return errs.Wrap(err, "更新权限组失败")
 	}
 	return nil
 }
@@ -248,7 +246,7 @@ func (r *RbacRepo) UpdatePermissionGroupStatus(ctx context.Context, id int64, st
 		"update_by": ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, id, &permissionGroupModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新权限组状态失败")
+		return errs.Wrap(err, "更新权限组状态失败")
 	}
 	return nil
 }
@@ -256,7 +254,7 @@ func (r *RbacRepo) UpdatePermissionGroupStatus(ctx context.Context, id int64, st
 // DeletePermissionGroup 硬删除权限组
 func (r *RbacRepo) DeletePermissionGroup(ctx context.Context, id int64) error {
 	if err := r.DeleteByID(ctx, id, &permissionGroupModel{}); err != nil {
-		return errors.Wrap(err, "删除权限组失败")
+		return errs.Wrap(err, "删除权限组失败")
 	}
 	return nil
 }
@@ -266,7 +264,7 @@ func (r *RbacRepo) FindPermissionByID(ctx context.Context, id int64) (*entity.Pe
 	var row permissionModel
 	found, err := r.FirstByID(ctx, id, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按主键查询权限失败")
+		return nil, false, errs.Wrap(err, "按主键查询权限失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -279,7 +277,7 @@ func (r *RbacRepo) FindPermissionByCode(ctx context.Context, code string) (*enti
 	var row permissionModel
 	found, err := r.FirstByField(ctx, "code", code, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按编码查询权限失败")
+		return nil, false, errs.Wrap(err, "按编码查询权限失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -292,7 +290,7 @@ func (r *RbacRepo) FindPermissionByUIPath(ctx context.Context, uiPath string) (*
 	var row permissionModel
 	found, err := r.FirstByField(ctx, "ui_path", uiPath, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按菜单路径查询权限失败")
+		return nil, false, errs.Wrap(err, "按菜单路径查询权限失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -303,14 +301,14 @@ func (r *RbacRepo) FindPermissionByUIPath(ctx context.Context, uiPath string) (*
 // FindPermissionByHTTPRoute 按 HTTP 方法 + 路由模板查询权限
 func (r *RbacRepo) FindPermissionByHTTPRoute(ctx context.Context, method, path string) (*entity.Permission, bool, error) {
 	var row permissionModel
-	err := tx.Exec(ctx, r.DB).
+	err := orm.Exec(ctx, r.DB).
 		Where("http_method = ? AND http_path = ?", method, path).
 		First(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errs.Is(err, gorm.ErrRecordNotFound) {
 		return nil, false, nil
 	}
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按 HTTP 路由查询权限失败")
+		return nil, false, errs.Wrap(err, "按 HTTP 路由查询权限失败")
 	}
 	return toPermissionEntity(&row), true, nil
 }
@@ -319,7 +317,7 @@ func (r *RbacRepo) FindPermissionByHTTPRoute(ctx context.Context, method, path s
 func (r *RbacRepo) FindPermissionsByIDs(ctx context.Context, ids []int64) ([]*entity.Permission, error) {
 	var rows []*permissionModel
 	if err := r.FindByIDs(ctx, ids, &permissionModel{}, &rows); err != nil {
-		return nil, errors.Wrap(err, "批量查询权限失败")
+		return nil, errs.Wrap(err, "批量查询权限失败")
 	}
 	items := make([]*entity.Permission, 0, len(rows))
 	for _, row := range rows {
@@ -330,7 +328,7 @@ func (r *RbacRepo) FindPermissionsByIDs(ctx context.Context, ids []int64) ([]*en
 
 // PagePermissions 分页查询权限目录
 func (r *RbacRepo) PagePermissions(ctx context.Context, keyword string, permissionType enums.PermissionType, status enums.Status, page, pageSize int) ([]*entity.Permission, int64, error) {
-	query := tx.Exec(ctx, r.DB).Model(&permissionModel{})
+	query := orm.Exec(ctx, r.DB).Model(&permissionModel{})
 	if keyword = strings.TrimSpace(keyword); keyword != "" {
 		like := orm.LikeFull(keyword)
 		query = query.Where("code LIKE ? OR name LIKE ?", like, like)
@@ -345,7 +343,7 @@ func (r *RbacRepo) PagePermissions(ctx context.Context, keyword string, permissi
 	var rows []*permissionModel
 	total, err := r.CountPage(ctx, query, page, pageSize, &rows, orm.OrderAsc("id"))
 	if err != nil {
-		return nil, 0, errors.Wrap(err, "分页查询权限失败")
+		return nil, 0, errs.Wrap(err, "分页查询权限失败")
 	}
 
 	items := make([]*entity.Permission, 0, len(rows))
@@ -362,7 +360,7 @@ func (r *RbacRepo) UpdatePermissionStatus(ctx context.Context, id int64, status 
 		"update_by": ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, id, &permissionModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新权限状态失败")
+		return errs.Wrap(err, "更新权限状态失败")
 	}
 	return nil
 }
@@ -374,7 +372,7 @@ func (r *RbacRepo) UpdatePermissionStatus(ctx context.Context, id int64, status 
 func (r *RbacRepo) CreatePermission(ctx context.Context, permission *entity.Permission, operatorID int64) error {
 	if err := r.Create(ctx, toPermissionModel(permission, operatorID)); err != nil {
 		if yomidb.IsDuplicateKey(err, r.dbType) {
-			return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+			return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 		}
 		return err
 	}
@@ -393,9 +391,9 @@ func (r *RbacRepo) UpdatePermission(ctx context.Context, permission *entity.Perm
 	}
 	if err := r.UpdateByID(ctx, permission.ID, &permissionModel{}, updates); err != nil {
 		if yomidb.IsDuplicateKey(err, r.dbType) {
-			return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+			return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 		}
-		return errors.Wrap(err, "更新权限失败")
+		return errs.Wrap(err, "更新权限失败")
 	}
 	return nil
 }
@@ -403,7 +401,7 @@ func (r *RbacRepo) UpdatePermission(ctx context.Context, permission *entity.Perm
 // DeletePermission 硬删除权限
 func (r *RbacRepo) DeletePermission(ctx context.Context, id int64) error {
 	if err := r.DeleteByID(ctx, id, &permissionModel{}); err != nil {
-		return errors.Wrap(err, "删除权限失败")
+		return errs.Wrap(err, "删除权限失败")
 	}
 	return nil
 }

@@ -4,8 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-
+	"github.com/hwwadmin/yomi-boot/errs"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 )
@@ -32,9 +31,14 @@ func (l *canceledSQLLogger) LogMode(level gormlogger.LogLevel) gormlogger.Interf
 	return &canceledSQLLogger{Interface: l.Interface.LogMode(level)}
 }
 
+// ParamsFilter 保留参数占位符，避免把登录信息和业务字段写入 SQL 日志。
+func (*canceledSQLLogger) ParamsFilter(_ context.Context, sql string, _ ...any) (string, []any) {
+	return sql, nil
+}
+
 // Trace 跳过上下文取消导致的失败，其余交给原日志器。
 func (l *canceledSQLLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {
-	if errors.Is(err, context.Canceled) {
+	if errs.Is(err, context.Canceled) {
 		return
 	}
 	l.Interface.Trace(ctx, begin, fc, err)

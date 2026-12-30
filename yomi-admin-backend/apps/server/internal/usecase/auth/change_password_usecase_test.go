@@ -10,10 +10,10 @@ import (
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
-	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	frameworkidem "github.com/hwwadmin/yomi-boot-infra/idempotency"
+	"github.com/hwwadmin/yomi-boot-infra/ratelimit"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeChangePasswordUser 只实现编排会调用到的改密契约方法
@@ -153,13 +153,13 @@ func TestChangePasswordUsesOperatorAndRevokesTokens(t *testing.T) {
 }
 
 func TestChangePasswordDomainErrorSkipsRevoke(t *testing.T) {
-	users := &fakeChangePasswordUser{verifyErr: errors.Sentinel(service_contract.ErrOldPasswordMismatch)}
+	users := &fakeChangePasswordUser{verifyErr: errs.Sentinel(service_contract.ErrOldPasswordMismatch)}
 	tokens := &fakeRevokeToken{}
 	recorder := &fakeAuditRecorder{}
 	uc := newChangePasswordUsecase(users, tokens, &trackingTxRunner{}, recorder, &fakeLimiter{}, nil)
 
 	err := uc.Execute(context.Background(), &view.ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7, "10.0.0.1")
-	if !errors.Is(err, service_contract.ErrOldPasswordMismatch) {
+	if !errs.Is(err, service_contract.ErrOldPasswordMismatch) {
 		t.Fatalf("期望 ErrOldPasswordMismatch，实际 %v", err)
 	}
 	if users.updateCalled != 0 || len(tokens.revoked) != 0 {
@@ -172,11 +172,11 @@ func TestChangePasswordDomainErrorSkipsRevoke(t *testing.T) {
 
 func TestChangePasswordRevokeFailureKeepsMessage(t *testing.T) {
 	users := &fakeChangePasswordUser{}
-	tokens := &fakeRevokeToken{err: errors.New("redis down")}
+	tokens := &fakeRevokeToken{err: errs.New("redis down")}
 	uc := newChangePasswordUsecase(users, tokens, &trackingTxRunner{}, nil, &fakeLimiter{}, nil)
 
 	err := uc.Execute(context.Background(), &view.ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7, "10.0.0.1")
-	if !errors.Is(err, support.ErrPasswordChangeTokenRevokeFailed) {
+	if !errs.Is(err, support.ErrPasswordChangeTokenRevokeFailed) {
 		t.Fatalf("期望 ErrPasswordChangeTokenRevokeFailed，实际 %v", err)
 	}
 }
@@ -199,11 +199,11 @@ func TestChangePasswordRejectsMissingOperator(t *testing.T) {
 func TestChangePasswordRateLimitedSkipsVerify(t *testing.T) {
 	users := &fakeChangePasswordUser{}
 	tokens := &fakeRevokeToken{}
-	limiter := &fakeLimiter{err: errors.Sentinel(redisratelimit.ErrRateLimited)}
+	limiter := &fakeLimiter{err: errs.Sentinel(redisratelimit.ErrRateLimited)}
 	uc := newChangePasswordUsecase(users, tokens, &trackingTxRunner{}, nil, limiter, nil)
 
 	err := uc.Execute(context.Background(), &view.ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7, "10.0.0.1")
-	if !errors.Is(err, ErrChangePasswordRateLimited) {
+	if !errs.Is(err, ErrChangePasswordRateLimited) {
 		t.Fatalf("期望 ErrChangePasswordRateLimited，实际 %v", err)
 	}
 	if users.verifyGot != nil || users.updateCalled != 0 || len(tokens.revoked) != 0 {
@@ -214,11 +214,11 @@ func TestChangePasswordRateLimitedSkipsVerify(t *testing.T) {
 
 func TestChangePasswordRateLimitUnavailable(t *testing.T) {
 	users := &fakeChangePasswordUser{}
-	limiter := &fakeLimiter{err: errors.New("redis down")}
+	limiter := &fakeLimiter{err: errs.New("redis down")}
 	uc := newChangePasswordUsecase(users, &fakeRevokeToken{}, &trackingTxRunner{}, nil, limiter, nil)
 
 	err := uc.Execute(context.Background(), &view.ChangePasswordInput{OldPassword: "old", NewPassword: "new"}, 7, "10.0.0.1")
-	if err == nil || errors.Is(err, ErrChangePasswordRateLimited) {
+	if err == nil || errs.Is(err, ErrChangePasswordRateLimited) {
 		t.Fatalf("限流存储故障应向上返回普通错误，实际 %v", err)
 	}
 	if users.verifyGot != nil {
@@ -227,7 +227,7 @@ func TestChangePasswordRateLimitUnavailable(t *testing.T) {
 }
 
 func TestChangePasswordReplaySkipsVerifyFailure(t *testing.T) {
-	users := &fakeChangePasswordUser{verifyErr: errors.Sentinel(service_contract.ErrOldPasswordMismatch)}
+	users := &fakeChangePasswordUser{verifyErr: errs.Sentinel(service_contract.ErrOldPasswordMismatch)}
 	tokens := &fakeRevokeToken{}
 	replay := &fakeReplayChecker{completed: true}
 	recorder := &fakeAuditRecorder{}

@@ -6,8 +6,8 @@ import (
 	userentity "yomi-admin-backend/domains/user/pkg/shared/entity"
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // PageUsersInput 用户分页入参

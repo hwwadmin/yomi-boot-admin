@@ -7,7 +7,7 @@ import (
 	"yomi-admin-backend/domains/sysparam/pkg/shared/input"
 	"yomi-admin-backend/domains/sysparam/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 func newAdminService(t *testing.T) (*SysParamAdminService, *fakeRepo) {
@@ -40,7 +40,7 @@ func TestSysParamAdminServiceCreateParam(t *testing.T) {
 	// 重复键
 	if _, err := svc.CreateParam(ctx, &input.CreateParamInput{
 		Key: "order.auto_cancel_days", Value: "8", ValueType: enums.ParamTypeInt, Name: "重复",
-	}); !errors.Is(err, service_contract.ErrParamKeyExists) {
+	}); !errs.Is(err, service_contract.ErrParamKeyExists) {
 		t.Fatalf("重复键 error = %v, want ErrParamKeyExists", err)
 	}
 
@@ -48,7 +48,7 @@ func TestSysParamAdminServiceCreateParam(t *testing.T) {
 	repo.dupOnNew = true
 	if _, err := svc.CreateParam(ctx, &input.CreateParamInput{
 		Key: "other.key", Value: "1", ValueType: enums.ParamTypeInt, Name: "冲突",
-	}); !errors.Is(err, service_contract.ErrParamKeyExists) {
+	}); !errs.Is(err, service_contract.ErrParamKeyExists) {
 		t.Fatalf("仓储冲突 error = %v, want ErrParamKeyExists", err)
 	}
 
@@ -57,7 +57,7 @@ func TestSysParamAdminServiceCreateParam(t *testing.T) {
 	for _, key := range invalidKeys {
 		if _, err := svc.CreateParam(ctx, &input.CreateParamInput{
 			Key: key, Value: "1", ValueType: enums.ParamTypeInt, Name: "非法键",
-		}); !errors.Is(err, service_contract.ErrInvalidInput) {
+		}); !errs.Is(err, service_contract.ErrInvalidInput) {
 			t.Fatalf("非法键 %q error = %v, want ErrInvalidInput", key, err)
 		}
 	}
@@ -76,7 +76,7 @@ func TestSysParamAdminServiceCreateParam(t *testing.T) {
 	for _, tt := range invalidValues {
 		if _, err := svc.CreateParam(ctx, &input.CreateParamInput{
 			Key: "bad.value", Value: tt.value, ValueType: tt.valueType, Name: "非法值",
-		}); !errors.Is(err, service_contract.ErrInvalidInput) {
+		}); !errs.Is(err, service_contract.ErrInvalidInput) {
 			t.Fatalf("非法值 %q/%s error = %v, want ErrInvalidInput", tt.value, tt.valueType, err)
 		}
 	}
@@ -84,7 +84,7 @@ func TestSysParamAdminServiceCreateParam(t *testing.T) {
 	// 名称缺失
 	if _, err := svc.CreateParam(ctx, &input.CreateParamInput{
 		Key: "no.name", Value: "1", ValueType: enums.ParamTypeInt,
-	}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("缺名称 error = %v, want ErrInvalidInput", err)
 	}
 }
@@ -123,12 +123,12 @@ func TestSysParamAdminServiceUpdateParam(t *testing.T) {
 	}
 	if err := svc.UpdateParam(ctx, &input.UpdateParamInput{
 		ID: intParam.ID, Value: "true", Name: "计数",
-	}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("类型不符更新 error = %v, want ErrInvalidInput", err)
 	}
 
 	// 参数不存在
-	if err := svc.UpdateParam(ctx, &input.UpdateParamInput{ID: 999, Value: "v", Name: "n"}); !errors.Is(err, service_contract.ErrParamNotFound) {
+	if err := svc.UpdateParam(ctx, &input.UpdateParamInput{ID: 999, Value: "v", Name: "n"}); !errs.Is(err, service_contract.ErrParamNotFound) {
 		t.Fatalf("不存在更新 error = %v, want ErrParamNotFound", err)
 	}
 }
@@ -152,11 +152,11 @@ func TestSysParamAdminServiceStatusAndDelete(t *testing.T) {
 		t.Fatalf("禁用未生效: %+v", repo.rows[0])
 	}
 	// 非法状态
-	if err := svc.SetParamStatus(ctx, &input.SetParamStatusInput{ID: created.ID, Status: "ON"}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.SetParamStatus(ctx, &input.SetParamStatusInput{ID: created.ID, Status: "ON"}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法状态 error = %v, want ErrInvalidInput", err)
 	}
 	// 不存在
-	if err := svc.SetParamStatus(ctx, &input.SetParamStatusInput{ID: 999, Status: enums.StatusEnabled}); !errors.Is(err, service_contract.ErrParamNotFound) {
+	if err := svc.SetParamStatus(ctx, &input.SetParamStatusInput{ID: 999, Status: enums.StatusEnabled}); !errs.Is(err, service_contract.ErrParamNotFound) {
 		t.Fatalf("不存在启停 error = %v, want ErrParamNotFound", err)
 	}
 
@@ -167,7 +167,7 @@ func TestSysParamAdminServiceStatusAndDelete(t *testing.T) {
 	if len(repo.rows) != 0 {
 		t.Fatalf("删除未生效: %+v", repo.rows)
 	}
-	if err := svc.DeleteParam(ctx, &input.DeleteParamInput{ID: created.ID}); !errors.Is(err, service_contract.ErrParamNotFound) {
+	if err := svc.DeleteParam(ctx, &input.DeleteParamInput{ID: created.ID}); !errs.Is(err, service_contract.ErrParamNotFound) {
 		t.Fatalf("重复删除 error = %v, want ErrParamNotFound", err)
 	}
 }
@@ -201,7 +201,7 @@ func TestSysParamAdminServicePageAndGet(t *testing.T) {
 		t.Fatalf("类型过滤失败: %+v", filtered)
 	}
 
-	if _, err := svc.PageParams(ctx, &input.PageParamsInput{Status: "ON", Page: 1, PageSize: 10}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if _, err := svc.PageParams(ctx, &input.PageParamsInput{Status: "ON", Page: 1, PageSize: 10}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法状态过滤 error = %v, want ErrInvalidInput", err)
 	}
 
@@ -212,7 +212,7 @@ func TestSysParamAdminServicePageAndGet(t *testing.T) {
 	if detail.Key != page.Items[0].Key {
 		t.Fatalf("详情键不符: %+v", detail)
 	}
-	if _, err := svc.GetParam(ctx, 999); !errors.Is(err, service_contract.ErrParamNotFound) {
+	if _, err := svc.GetParam(ctx, 999); !errs.Is(err, service_contract.ErrParamNotFound) {
 		t.Fatalf("不存在详情 error = %v, want ErrParamNotFound", err)
 	}
 }

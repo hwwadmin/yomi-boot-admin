@@ -10,7 +10,7 @@ import (
 
 	httprecoreusecase "yomi-admin-backend/apps/server/internal/usecase/httprecord"
 
-	"github.com/hwwadmin/yomi-boot/component/core/accesslog"
+	"github.com/hwwadmin/yomi-boot-infra/httprecord/accesslog"
 )
 
 // fakeRecordSaver 记录用例入参并返回预设错误

@@ -3,8 +3,8 @@ package user
 import (
 	"context"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/bc/hash"
+	"github.com/hwwadmin/yomi-boot-infra/crypto/hash"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
 )
 
 // SessionTokens 是会话管理需要的令牌能力：基础库的 TokenService 加上按用户列举。

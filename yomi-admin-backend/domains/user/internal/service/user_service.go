@@ -13,10 +13,10 @@ import (
 	"yomi-admin-backend/domains/user/pkg/shared/output"
 	"yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-	"github.com/hwwadmin/yomi-boot/component/core/bc/passwd"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/validateutil"
+	"github.com/hwwadmin/yomi-boot-infra/crypto/passwd"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
+	"github.com/hwwadmin/yomi-boot-infra/types/validateutil"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 const (
@@ -45,7 +45,7 @@ func NewUserService(users repo_contract.UserRepo, idGenerator snowflake.Generato
 func (s *UserService) Authenticate(ctx context.Context, in *input.AuthenticateInput) (*output.AuthenticateOutput, error) {
 	username := strings.TrimSpace(in.Username)
 	if username == "" || in.Password == "" {
-		return nil, errors.Sentinel(service_contract.ErrInvalidCredential)
+		return nil, errs.Sentinel(service_contract.ErrInvalidCredential)
 	}
 
 	cred, found, err := s.users.FindCredentialByUsername(ctx, username)
@@ -54,18 +54,18 @@ func (s *UserService) Authenticate(ctx context.Context, in *input.AuthenticateIn
 	}
 	if !found {
 		_ = passwd.Verify(dummyPasswordHash, in.Password)
-		return nil, errors.Sentinel(service_contract.ErrInvalidCredential)
+		return nil, errs.Sentinel(service_contract.ErrInvalidCredential)
 	}
 
 	if err := passwd.Verify(cred.PasswordHash, in.Password); err != nil {
-		if errors.Is(err, passwd.ErrMismatch) || errors.Is(err, passwd.ErrPasswordTooLong) {
-			return nil, errors.Sentinel(service_contract.ErrInvalidCredential)
+		if errs.Is(err, passwd.ErrMismatch) || errs.Is(err, passwd.ErrPasswordTooLong) {
+			return nil, errs.Sentinel(service_contract.ErrInvalidCredential)
 		}
-		return nil, errors.Wrap(err, "校验密码失败")
+		return nil, errs.Wrap(err, "校验密码失败")
 	}
 
 	if cred.User.Status != enums.UserStatusEnabled {
-		return nil, errors.Sentinel(service_contract.ErrUserDisabled)
+		return nil, errs.Sentinel(service_contract.ErrUserDisabled)
 	}
 
 	return &output.AuthenticateOutput{User: cred.User}, nil
@@ -74,7 +74,7 @@ func (s *UserService) Authenticate(ctx context.Context, in *input.AuthenticateIn
 // GetByID 按用户 ID 查询
 func (s *UserService) GetByID(ctx context.Context, id int64) (*entity.User, error) {
 	if id <= 0 {
-		return nil, errors.Sentinel(service_contract.ErrUserNotFound)
+		return nil, errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 
 	user, found, err := s.users.FindByID(ctx, id)
@@ -82,7 +82,7 @@ func (s *UserService) GetByID(ctx context.Context, id int64) (*entity.User, erro
 		return nil, err
 	}
 	if !found {
-		return nil, errors.Sentinel(service_contract.ErrUserNotFound)
+		return nil, errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 	return user, nil
 }
@@ -136,7 +136,7 @@ func (s *UserService) Page(ctx context.Context, in *input.PageUsersInput) (*outp
 func (s *UserService) Create(ctx context.Context, in *input.CreateUserInput) (*entity.User, error) {
 	username := strings.TrimSpace(in.Username)
 	if !usernamePattern.MatchString(username) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if err := validatePassword(in.Password); err != nil {
 		return nil, err
@@ -148,7 +148,7 @@ func (s *UserService) Create(ctx context.Context, in *input.CreateUserInput) (*e
 	}
 
 	if !enums.IsValidUserStatus(in.Status) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	exists, err := s.users.ExistsByUsername(ctx, username)
@@ -156,7 +156,7 @@ func (s *UserService) Create(ctx context.Context, in *input.CreateUserInput) (*e
 		return nil, err
 	}
 	if exists {
-		return nil, errors.Sentinel(service_contract.ErrUsernameExists)
+		return nil, errs.Sentinel(service_contract.ErrUsernameExists)
 	}
 
 	passwordHash, err := hashPassword(in.Password)
@@ -166,7 +166,7 @@ func (s *UserService) Create(ctx context.Context, in *input.CreateUserInput) (*e
 
 	id, err := s.idGenerator.NextID()
 	if err != nil {
-		return nil, errors.Wrap(err, "生成用户 ID 失败")
+		return nil, errs.Wrap(err, "生成用户 ID 失败")
 	}
 
 	user := &entity.User{
@@ -178,8 +178,8 @@ func (s *UserService) Create(ctx context.Context, in *input.CreateUserInput) (*e
 		Status:   in.Status,
 	}
 	if err := s.users.Create(ctx, user, passwordHash, in.OperatorID); err != nil {
-		if errors.Is(err, repo_contract.ErrDuplicatedKey) {
-			return nil, errors.Sentinel(service_contract.ErrUsernameExists)
+		if errs.Is(err, repo_contract.ErrDuplicatedKey) {
+			return nil, errs.Sentinel(service_contract.ErrUsernameExists)
 		}
 		return nil, err
 	}
@@ -189,10 +189,10 @@ func (s *UserService) Create(ctx context.Context, in *input.CreateUserInput) (*e
 // Update 更新用户资料与状态；调用方负责最后一名超管与自操作校验
 func (s *UserService) Update(ctx context.Context, in *input.UpdateUserInput) error {
 	if in.ID <= 0 {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 	if !enums.IsValidUserStatus(in.Status) {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	nickname, email, phone, err := normalizeProfile(in.Nickname, in.Email, in.Phone)
@@ -205,7 +205,7 @@ func (s *UserService) Update(ctx context.Context, in *input.UpdateUserInput) err
 		return err
 	}
 	if !found {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 
 	user.Nickname = nickname
@@ -218,7 +218,7 @@ func (s *UserService) Update(ctx context.Context, in *input.UpdateUserInput) err
 // UpdateProfile 更新用户自身资料，不改变用户名与状态
 func (s *UserService) UpdateProfile(ctx context.Context, in *input.UpdateProfileInput) (*entity.User, error) {
 	if in.ID <= 0 {
-		return nil, errors.Sentinel(service_contract.ErrUserNotFound)
+		return nil, errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 
 	nickname, email, phone, err := normalizeProfile(in.Nickname, in.Email, in.Phone)
@@ -231,7 +231,7 @@ func (s *UserService) UpdateProfile(ctx context.Context, in *input.UpdateProfile
 		return nil, err
 	}
 	if !found {
-		return nil, errors.Sentinel(service_contract.ErrUserNotFound)
+		return nil, errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 
 	user.Nickname = nickname
@@ -246,7 +246,7 @@ func (s *UserService) UpdateProfile(ctx context.Context, in *input.UpdateProfile
 // Delete 软删除用户；调用方负责最后一名超管与自操作校验
 func (s *UserService) Delete(ctx context.Context, in *input.DeleteUserInput) error {
 	if in.ID <= 0 {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 
 	_, found, err := s.users.FindByID(ctx, in.ID)
@@ -254,7 +254,7 @@ func (s *UserService) Delete(ctx context.Context, in *input.DeleteUserInput) err
 		return err
 	}
 	if !found {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 	return s.users.SoftDelete(ctx, in.ID, in.OperatorID)
 }
@@ -262,7 +262,7 @@ func (s *UserService) Delete(ctx context.Context, in *input.DeleteUserInput) err
 // VerifyPasswordChange 校验改密入参与原密码，不写库
 func (s *UserService) VerifyPasswordChange(ctx context.Context, in *input.ChangePasswordInput) error {
 	if in.ID <= 0 {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 	if err := validatePassword(in.NewPassword); err != nil {
 		return err
@@ -273,18 +273,18 @@ func (s *UserService) VerifyPasswordChange(ctx context.Context, in *input.Change
 		return err
 	}
 	if !found {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 
 	// 原密码错误与超长都统一按“原密码不正确”返回，不额外暴露密码长度规则
 	if err := passwd.Verify(cred.PasswordHash, in.OldPassword); err != nil {
-		if errors.Is(err, passwd.ErrMismatch) || errors.Is(err, passwd.ErrPasswordTooLong) {
-			return errors.Sentinel(service_contract.ErrOldPasswordMismatch)
+		if errs.Is(err, passwd.ErrMismatch) || errs.Is(err, passwd.ErrPasswordTooLong) {
+			return errs.Sentinel(service_contract.ErrOldPasswordMismatch)
 		}
-		return errors.Wrap(err, "校验原密码失败")
+		return errs.Wrap(err, "校验原密码失败")
 	}
 	if in.NewPassword == in.OldPassword {
-		return errors.Sentinel(service_contract.ErrPasswordUnchanged)
+		return errs.Sentinel(service_contract.ErrPasswordUnchanged)
 	}
 	return nil
 }
@@ -292,7 +292,7 @@ func (s *UserService) VerifyPasswordChange(ctx context.Context, in *input.Change
 // UpdatePassword 校验并写入新密码
 func (s *UserService) UpdatePassword(ctx context.Context, in *input.UpdatePasswordInput) error {
 	if in == nil || in.ID <= 0 {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 	if err := validatePassword(in.NewPassword); err != nil {
 		return err
@@ -308,7 +308,7 @@ func (s *UserService) UpdatePassword(ctx context.Context, in *input.UpdatePasswo
 // ResetPassword 直接重置密码；调用方负责超管权限校验与撤销该用户的登录令牌
 func (s *UserService) ResetPassword(ctx context.Context, in *input.ResetPasswordInput) error {
 	if in.ID <= 0 {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 	if err := validatePassword(in.NewPassword); err != nil {
 		return err
@@ -319,7 +319,7 @@ func (s *UserService) ResetPassword(ctx context.Context, in *input.ResetPassword
 		return err
 	}
 	if !found {
-		return errors.Sentinel(service_contract.ErrUserNotFound)
+		return errs.Sentinel(service_contract.ErrUserNotFound)
 	}
 
 	passwordHash, err := hashPassword(in.NewPassword)
@@ -333,17 +333,17 @@ func (s *UserService) ResetPassword(ctx context.Context, in *input.ResetPassword
 func normalizeProfile(nickname, email, phone string) (string, string, string, error) {
 	nickname = strings.TrimSpace(nickname)
 	if nickname == "" || utf8.RuneCountInString(nickname) > maxNicknameRunes {
-		return "", "", "", errors.Sentinel(service_contract.ErrInvalidInput)
+		return "", "", "", errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	email = strings.TrimSpace(email)
 	if email != "" && !validateutil.IsValidEmail(email) {
-		return "", "", "", errors.Sentinel(service_contract.ErrInvalidInput)
+		return "", "", "", errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	phone = strings.TrimSpace(phone)
 	if phone != "" && !validateutil.IsValidPhone(phone) {
-		return "", "", "", errors.Sentinel(service_contract.ErrInvalidInput)
+		return "", "", "", errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	return nickname, email, phone, nil
@@ -352,7 +352,7 @@ func normalizeProfile(nickname, email, phone string) (string, string, string, er
 // validatePassword 校验密码长度：下限按业务设定，上限取自 bcrypt 的 72 字节
 func validatePassword(password string) error {
 	if len([]byte(password)) < minPasswordBytes || len([]byte(password)) > passwd.MaxPasswordBytes {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	return nil
 }
@@ -361,10 +361,10 @@ func validatePassword(password string) error {
 func hashPassword(password string) (string, error) {
 	passwordHash, err := passwd.Hash(password)
 	if err != nil {
-		if errors.Is(err, passwd.ErrPasswordTooLong) {
-			return "", errors.Sentinel(service_contract.ErrInvalidInput)
+		if errs.Is(err, passwd.ErrPasswordTooLong) {
+			return "", errs.Sentinel(service_contract.ErrInvalidInput)
 		}
-		return "", errors.Wrap(err, "生成密码哈希失败")
+		return "", errs.Wrap(err, "生成密码哈希失败")
 	}
 	return passwordHash, nil
 }

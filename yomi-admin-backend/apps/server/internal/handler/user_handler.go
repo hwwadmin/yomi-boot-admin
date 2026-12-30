@@ -3,6 +3,7 @@ package handler
 
 import (
 	"context"
+	"net/http"
 	"yomi-admin-backend/apps/server/internal/support/httpx"
 	"yomi-admin-backend/apps/server/internal/view"
 
@@ -11,11 +12,9 @@ import (
 
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/ginutil"
-
-	"github.com/gin-gonic/gin"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
+	"github.com/hwwadmin/yomi-boot/web/httputil"
 )
 
 // UserHandler 系统用户路由
@@ -54,111 +53,111 @@ func NewUserHandler(deps UserHandlerDeps) *UserHandler {
 }
 
 // Routes 注册系统用户路由
-func (h *UserHandler) Routes(router *gin.RouterGroup) {
-	router.GET("/api/system/user", h.page)
-	router.POST("/api/system/user/create", h.create)
-	router.POST("/api/system/user/update", h.update)
-	router.POST("/api/system/user/delete", h.delete)
-	router.POST("/api/system/user/reset-password", h.resetPassword)
-	router.GET("/api/system/user/role", h.getRoles)
-	router.POST("/api/system/user/bind-role", h.bindRoles)
+func (h *UserHandler) Routes(register func(string, http.HandlerFunc)) {
+	register("GET /api/system/user", h.page)
+	register("POST /api/system/user/create", h.create)
+	register("POST /api/system/user/update", h.update)
+	register("POST /api/system/user/delete", h.delete)
+	register("POST /api/system/user/reset-password", h.resetPassword)
+	register("GET /api/system/user/role", h.getRoles)
+	register("POST /api/system/user/bind-role", h.bindRoles)
 }
 
-func (h *UserHandler) page(c *gin.Context) {
+func (h *UserHandler) page(w http.ResponseWriter, r *http.Request) {
 	in := &view.PageUsersInput{
-		PageInput: dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
-		Keyword:   c.Query("keyword"),
-		RoleID:    dto.JSONInt64(httpx.QueryInt64(c, "roleId", 0)),
-		Status:    userenums.UserStatus(c.Query("status")),
+		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
+		Keyword:   r.URL.Query().Get("keyword"),
+		RoleID:    dto.JSONInt64(httpx.QueryInt64(r, "roleId", 0)),
+		Status:    userenums.UserStatus(r.URL.Query().Get("status")),
 	}
-	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.UserItem], error) {
+	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.UserItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }
 
-func (h *UserHandler) create(c *gin.Context) {
+func (h *UserHandler) create(w http.ResponseWriter, r *http.Request) {
 	var in view.CreateUserInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	in.IdempotencyKey = httpx.IdempotencyKey(c)
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	in.IdempotencyKey = httpx.IdempotencyKey(r)
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.createUC.Execute(ctx, &in)
 	})
 }
 
-func (h *UserHandler) update(c *gin.Context) {
+func (h *UserHandler) update(w http.ResponseWriter, r *http.Request) {
 	var in view.UpdateUserInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.updateUC.Execute(ctx, &in)
 	})
 }
 
-func (h *UserHandler) delete(c *gin.Context) {
+func (h *UserHandler) delete(w http.ResponseWriter, r *http.Request) {
 	var in view.DeleteUserInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.deleteUC.Execute(ctx, &in)
 	})
 }
 
-func (h *UserHandler) resetPassword(c *gin.Context) {
+func (h *UserHandler) resetPassword(w http.ResponseWriter, r *http.Request) {
 	var in view.ResetUserPasswordInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	clientIP := ginutil.ClientIP(c)
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	clientIP := httputil.ClientIP(r)
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.resetPwdUC.Execute(ctx, &in, clientIP)
 	})
 }
 
-func (h *UserHandler) getRoles(c *gin.Context) {
-	userID, ok := httpx.QueryID(c, "userId")
+func (h *UserHandler) getRoles(w http.ResponseWriter, r *http.Request) {
+	userID, ok := httpx.QueryID(w, r, "userId")
 	if !ok {
 		return
 	}
-	httpx.Handle(c, func(ctx context.Context) (*view.UserRolesOutput, error) {
+	httpx.Handle(w, r, func(ctx context.Context) (*view.UserRolesOutput, error) {
 		return h.getRolesUC.Execute(ctx, userID)
 	})
 }
 
-func (h *UserHandler) bindRoles(c *gin.Context) {
+func (h *UserHandler) bindRoles(w http.ResponseWriter, r *http.Request) {
 	var in view.BindUserRolesInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.bindRolesUC.Execute(ctx, &in)
 	})
 }

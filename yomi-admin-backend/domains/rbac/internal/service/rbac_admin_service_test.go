@@ -10,7 +10,7 @@ import (
 	"yomi-admin-backend/domains/rbac/pkg/shared/input"
 	"yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // seqIDGenerator 是测试用递增 ID 生成器
@@ -33,10 +33,10 @@ func TestCreateRoleRules(t *testing.T) {
 	repo.roles[1] = &entity.Role{ID: 1, Code: "existing", Name: "已有角色", Status: enums.StatusEnabled}
 	svc := newTestAdminService(repo)
 
-	if _, err := svc.CreateRole(ctx, &input.CreateRoleInput{Code: "existing", Name: "重复"}); !errors.Is(err, service_contract.ErrRoleCodeExists) {
+	if _, err := svc.CreateRole(ctx, &input.CreateRoleInput{Code: "existing", Name: "重复"}); !errs.Is(err, service_contract.ErrRoleCodeExists) {
 		t.Fatalf("重复编码期望 ErrRoleCodeExists，实际 %v", err)
 	}
-	if _, err := svc.CreateRole(ctx, &input.CreateRoleInput{Code: enums.RoleCodeSuperAdmin, Name: "超管"}); !errors.Is(err, service_contract.ErrBuiltinRoleImmutable) {
+	if _, err := svc.CreateRole(ctx, &input.CreateRoleInput{Code: enums.RoleCodeSuperAdmin, Name: "超管"}); !errs.Is(err, service_contract.ErrBuiltinRoleImmutable) {
 		t.Fatalf("创建内置超管期望 ErrBuiltinRoleImmutable，实际 %v", err)
 	}
 
@@ -53,7 +53,7 @@ func TestCreateRoleRules(t *testing.T) {
 	}
 	for _, tc := range invalid {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := svc.CreateRole(ctx, tc.in); !errors.Is(err, service_contract.ErrInvalidInput) {
+			if _, err := svc.CreateRole(ctx, tc.in); !errs.Is(err, service_contract.ErrInvalidInput) {
 				t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 			}
 		})
@@ -90,13 +90,13 @@ func TestUpdateRoleRules(t *testing.T) {
 	}
 	for _, tc := range invalid {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := svc.UpdateRole(ctx, tc.in); !errors.Is(err, service_contract.ErrInvalidInput) {
+			if err := svc.UpdateRole(ctx, tc.in); !errs.Is(err, service_contract.ErrInvalidInput) {
 				t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 			}
 		})
 	}
 
-	if err := svc.UpdateRole(ctx, &input.UpdateRoleInput{ID: 0, Name: "只读"}); !errors.Is(err, service_contract.ErrRoleNotFound) {
+	if err := svc.UpdateRole(ctx, &input.UpdateRoleInput{ID: 0, Name: "只读"}); !errs.Is(err, service_contract.ErrRoleNotFound) {
 		t.Fatalf("非法 ID 期望 ErrRoleNotFound，实际 %v", err)
 	}
 	if err := svc.UpdateRole(ctx, &input.UpdateRoleInput{ID: 2, Name: " 只读角色 ", Remark: "备注", OperatorID: 1}); err != nil {
@@ -120,16 +120,16 @@ func TestSetRoleStatusRules(t *testing.T) {
 	repo.roles[2] = &entity.Role{ID: 2, Code: "viewer", Name: "只读", Status: enums.StatusEnabled}
 	svc := newTestAdminService(repo)
 
-	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 0, Status: enums.StatusEnabled}); !errors.Is(err, service_contract.ErrRoleNotFound) {
+	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 0, Status: enums.StatusEnabled}); !errs.Is(err, service_contract.ErrRoleNotFound) {
 		t.Fatalf("非法 ID 期望 ErrRoleNotFound，实际 %v", err)
 	}
-	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 2, Status: enums.Status("UNKNOWN")}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 2, Status: enums.Status("UNKNOWN")}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法状态期望 ErrInvalidInput，实际 %v", err)
 	}
-	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 99, Status: enums.StatusEnabled}); !errors.Is(err, service_contract.ErrRoleNotFound) {
+	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 99, Status: enums.StatusEnabled}); !errs.Is(err, service_contract.ErrRoleNotFound) {
 		t.Fatalf("角色不存在期望 ErrRoleNotFound，实际 %v", err)
 	}
-	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 1, Status: enums.StatusDisabled}); !errors.Is(err, service_contract.ErrBuiltinRoleImmutable) {
+	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 1, Status: enums.StatusDisabled}); !errs.Is(err, service_contract.ErrBuiltinRoleImmutable) {
 		t.Fatalf("禁用内置角色期望 ErrBuiltinRoleImmutable，实际 %v", err)
 	}
 	if err := svc.SetRoleStatus(ctx, &input.SetRoleStatusInput{ID: 2, Status: enums.StatusDisabled, OperatorID: 1}); err != nil {
@@ -149,13 +149,13 @@ func TestDeleteRoleRules(t *testing.T) {
 	repo.roleGroups[2] = []int64{20, 21}
 	svc := newTestAdminService(repo)
 
-	if err := svc.DeleteRole(ctx, &input.DeleteRoleInput{ID: 0}); !errors.Is(err, service_contract.ErrRoleNotFound) {
+	if err := svc.DeleteRole(ctx, &input.DeleteRoleInput{ID: 0}); !errs.Is(err, service_contract.ErrRoleNotFound) {
 		t.Fatalf("非法 ID 期望 ErrRoleNotFound，实际 %v", err)
 	}
-	if err := svc.DeleteRole(ctx, &input.DeleteRoleInput{ID: 1}); !errors.Is(err, service_contract.ErrBuiltinRoleImmutable) {
+	if err := svc.DeleteRole(ctx, &input.DeleteRoleInput{ID: 1}); !errs.Is(err, service_contract.ErrBuiltinRoleImmutable) {
 		t.Fatalf("删除内置角色期望 ErrBuiltinRoleImmutable，实际 %v", err)
 	}
-	if err := svc.DeleteRole(ctx, &input.DeleteRoleInput{ID: 2}); !errors.Is(err, service_contract.ErrRoleBoundToUsers) {
+	if err := svc.DeleteRole(ctx, &input.DeleteRoleInput{ID: 2}); !errs.Is(err, service_contract.ErrRoleBoundToUsers) {
 		t.Fatalf("角色仍绑定用户期望 ErrRoleBoundToUsers，实际 %v", err)
 	}
 	if _, ok := repo.roles[2]; !ok {
@@ -172,7 +172,7 @@ func TestDeleteRoleRules(t *testing.T) {
 	if _, ok := repo.roleGroups[2]; ok {
 		t.Fatal("角色权限组关系未清理")
 	}
-	if err := svc.DeleteRole(ctx, &input.DeleteRoleInput{ID: 2}); !errors.Is(err, service_contract.ErrRoleNotFound) {
+	if err := svc.DeleteRole(ctx, &input.DeleteRoleInput{ID: 2}); !errs.Is(err, service_contract.ErrRoleNotFound) {
 		t.Fatalf("重复删除期望 ErrRoleNotFound，实际 %v", err)
 	}
 }
@@ -186,10 +186,10 @@ func TestBindRoleGroupsRules(t *testing.T) {
 	repo.permissionGroups[21] = &entity.PermissionGroup{ID: 21, Code: "system_role", Status: enums.StatusDisabled}
 	svc := newTestAdminService(repo)
 
-	if err := svc.BindRoleGroups(ctx, &input.BindRoleGroupsInput{RoleID: 1, GroupIDs: []int64{20}}); !errors.Is(err, service_contract.ErrBuiltinRoleImmutable) {
+	if err := svc.BindRoleGroups(ctx, &input.BindRoleGroupsInput{RoleID: 1, GroupIDs: []int64{20}}); !errs.Is(err, service_contract.ErrBuiltinRoleImmutable) {
 		t.Fatalf("内置角色绑定权限组期望 ErrBuiltinRoleImmutable，实际 %v", err)
 	}
-	if err := svc.BindRoleGroups(ctx, &input.BindRoleGroupsInput{RoleID: 2, GroupIDs: []int64{20, 99}}); !errors.Is(err, service_contract.ErrPermissionGroupNotFound) {
+	if err := svc.BindRoleGroups(ctx, &input.BindRoleGroupsInput{RoleID: 2, GroupIDs: []int64{20, 99}}); !errs.Is(err, service_contract.ErrPermissionGroupNotFound) {
 		t.Fatalf("权限组不存在期望 ErrPermissionGroupNotFound，实际 %v", err)
 	}
 	// 停用的权限组允许绑定：不授予任何权限，由界面标注
@@ -199,7 +199,7 @@ func TestBindRoleGroupsRules(t *testing.T) {
 	if ids := repo.roleGroups[2]; len(ids) != 1 || ids[0] != 21 {
 		t.Fatalf("停用权限组未写入: %v", ids)
 	}
-	if err := svc.BindRoleGroups(ctx, &input.BindRoleGroupsInput{RoleID: 2, GroupIDs: []int64{20, 0}}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.BindRoleGroups(ctx, &input.BindRoleGroupsInput{RoleID: 2, GroupIDs: []int64{20, 0}}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法权限组 ID 期望 ErrInvalidInput，实际 %v", err)
 	}
 	if err := svc.BindRoleGroups(ctx, &input.BindRoleGroupsInput{RoleID: 2, GroupIDs: []int64{20, 20}, OperatorID: 1}); err != nil {
@@ -253,7 +253,7 @@ func TestCreatePermissionGroupRules(t *testing.T) {
 	repo.permissionGroups[1] = &entity.PermissionGroup{ID: 1, Code: "system_user", Name: "用户管理", Status: enums.StatusEnabled}
 	svc := newTestAdminService(repo)
 
-	if _, err := svc.CreatePermissionGroup(ctx, &input.CreatePermissionGroupInput{Code: "system_user", Name: "重复"}); !errors.Is(err, service_contract.ErrPermissionGroupCodeExists) {
+	if _, err := svc.CreatePermissionGroup(ctx, &input.CreatePermissionGroupInput{Code: "system_user", Name: "重复"}); !errs.Is(err, service_contract.ErrPermissionGroupCodeExists) {
 		t.Fatalf("重复编码期望 ErrPermissionGroupCodeExists，实际 %v", err)
 	}
 
@@ -268,7 +268,7 @@ func TestCreatePermissionGroupRules(t *testing.T) {
 	}
 	for _, tc := range invalid {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := svc.CreatePermissionGroup(ctx, tc.in); !errors.Is(err, service_contract.ErrInvalidInput) {
+			if _, err := svc.CreatePermissionGroup(ctx, tc.in); !errs.Is(err, service_contract.ErrInvalidInput) {
 				t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 			}
 		})
@@ -295,10 +295,10 @@ func TestUpdatePermissionGroupRules(t *testing.T) {
 	repo.permissionGroups[1] = &entity.PermissionGroup{ID: 1, Code: "system_user", Name: "用户管理", Status: enums.StatusEnabled}
 	svc := newTestAdminService(repo)
 
-	if err := svc.UpdatePermissionGroup(ctx, &input.UpdatePermissionGroupInput{ID: 0, Name: "组"}); !errors.Is(err, service_contract.ErrPermissionGroupNotFound) {
+	if err := svc.UpdatePermissionGroup(ctx, &input.UpdatePermissionGroupInput{ID: 0, Name: "组"}); !errs.Is(err, service_contract.ErrPermissionGroupNotFound) {
 		t.Fatalf("非法 ID 期望 ErrPermissionGroupNotFound，实际 %v", err)
 	}
-	if err := svc.UpdatePermissionGroup(ctx, &input.UpdatePermissionGroupInput{ID: 1, Name: " "}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.UpdatePermissionGroup(ctx, &input.UpdatePermissionGroupInput{ID: 1, Name: " "}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("名称为空期望 ErrInvalidInput，实际 %v", err)
 	}
 	if err := svc.UpdatePermissionGroup(ctx, &input.UpdatePermissionGroupInput{ID: 1, Name: "用户组", Remark: "备注", OperatorID: 1}); err != nil {
@@ -318,10 +318,10 @@ func TestSetPermissionGroupStatusRules(t *testing.T) {
 	repo.permissionGroups[1] = &entity.PermissionGroup{ID: 1, Code: "system_user", Status: enums.StatusEnabled}
 	svc := newTestAdminService(repo)
 
-	if err := svc.SetPermissionGroupStatus(ctx, &input.SetPermissionGroupStatusInput{ID: 0, Status: enums.StatusEnabled}); !errors.Is(err, service_contract.ErrPermissionGroupNotFound) {
+	if err := svc.SetPermissionGroupStatus(ctx, &input.SetPermissionGroupStatusInput{ID: 0, Status: enums.StatusEnabled}); !errs.Is(err, service_contract.ErrPermissionGroupNotFound) {
 		t.Fatalf("非法 ID 期望 ErrPermissionGroupNotFound，实际 %v", err)
 	}
-	if err := svc.SetPermissionGroupStatus(ctx, &input.SetPermissionGroupStatusInput{ID: 1, Status: enums.Status("UNKNOWN")}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.SetPermissionGroupStatus(ctx, &input.SetPermissionGroupStatusInput{ID: 1, Status: enums.Status("UNKNOWN")}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法状态期望 ErrInvalidInput，实际 %v", err)
 	}
 	if err := svc.SetPermissionGroupStatus(ctx, &input.SetPermissionGroupStatusInput{ID: 1, Status: enums.StatusDisabled, OperatorID: 1}); err != nil {
@@ -340,10 +340,10 @@ func TestDeletePermissionGroupRules(t *testing.T) {
 	repo.groupPermissions[20] = []int64{10, 11}
 	svc := newTestAdminService(repo)
 
-	if err := svc.DeletePermissionGroup(ctx, &input.DeletePermissionGroupInput{ID: 0}); !errors.Is(err, service_contract.ErrPermissionGroupNotFound) {
+	if err := svc.DeletePermissionGroup(ctx, &input.DeletePermissionGroupInput{ID: 0}); !errs.Is(err, service_contract.ErrPermissionGroupNotFound) {
 		t.Fatalf("非法 ID 期望 ErrPermissionGroupNotFound，实际 %v", err)
 	}
-	if err := svc.DeletePermissionGroup(ctx, &input.DeletePermissionGroupInput{ID: 20}); !errors.Is(err, service_contract.ErrPermissionGroupBoundToRoles) {
+	if err := svc.DeletePermissionGroup(ctx, &input.DeletePermissionGroupInput{ID: 20}); !errs.Is(err, service_contract.ErrPermissionGroupBoundToRoles) {
 		t.Fatalf("权限组仍绑定角色期望 ErrPermissionGroupBoundToRoles，实际 %v", err)
 	}
 	if _, ok := repo.permissionGroups[20]; !ok {
@@ -360,7 +360,7 @@ func TestDeletePermissionGroupRules(t *testing.T) {
 	if _, ok := repo.groupPermissions[20]; ok {
 		t.Fatal("权限组权限关系未清理")
 	}
-	if err := svc.DeletePermissionGroup(ctx, &input.DeletePermissionGroupInput{ID: 20}); !errors.Is(err, service_contract.ErrPermissionGroupNotFound) {
+	if err := svc.DeletePermissionGroup(ctx, &input.DeletePermissionGroupInput{ID: 20}); !errs.Is(err, service_contract.ErrPermissionGroupNotFound) {
 		t.Fatalf("重复删除期望 ErrPermissionGroupNotFound，实际 %v", err)
 	}
 }
@@ -380,17 +380,17 @@ func TestPermissionCRUD(t *testing.T) {
 
 	if _, err := svc.CreatePermission(ctx, &input.CreatePermissionInput{
 		Code: "system:user", Name: "重复编码", Type: enums.PermissionTypeMenu, UIPath: "/system/dup",
-	}); !errors.Is(err, service_contract.ErrPermissionCodeExists) {
+	}); !errs.Is(err, service_contract.ErrPermissionCodeExists) {
 		t.Fatalf("重复编码期望 ErrPermissionCodeExists，实际 %v", err)
 	}
 	if _, err := svc.CreatePermission(ctx, &input.CreatePermissionInput{
 		Code: "system:dup", Name: "重复菜单", Type: enums.PermissionTypeMenu, UIPath: "/system/user",
-	}); !errors.Is(err, service_contract.ErrPermissionResourceExists) {
+	}); !errs.Is(err, service_contract.ErrPermissionResourceExists) {
 		t.Fatalf("重复菜单路径期望 ErrPermissionResourceExists，实际 %v", err)
 	}
 	if _, err := svc.CreatePermission(ctx, &input.CreatePermissionInput{
 		Code: "system:dup", Name: "重复接口", Type: enums.PermissionTypeAPI, HTTPMethod: "GET", HTTPPath: "/api/system/user",
-	}); !errors.Is(err, service_contract.ErrPermissionResourceExists) {
+	}); !errs.Is(err, service_contract.ErrPermissionResourceExists) {
 		t.Fatalf("重复接口路由期望 ErrPermissionResourceExists，实际 %v", err)
 	}
 
@@ -407,7 +407,7 @@ func TestPermissionCRUD(t *testing.T) {
 	}
 	for _, tc := range invalid {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := svc.CreatePermission(ctx, tc.in); !errors.Is(err, service_contract.ErrInvalidInput) {
+			if _, err := svc.CreatePermission(ctx, tc.in); !errs.Is(err, service_contract.ErrInvalidInput) {
 				t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 			}
 		})
@@ -445,7 +445,7 @@ func TestPermissionCRUD(t *testing.T) {
 
 	if err := svc.UpdatePermission(ctx, &input.UpdatePermissionInput{
 		ID: menu.ID, Name: "审计菜单", UIPath: "/system/user",
-	}); !errors.Is(err, service_contract.ErrPermissionResourceExists) {
+	}); !errs.Is(err, service_contract.ErrPermissionResourceExists) {
 		t.Fatalf("更新为重复菜单路径期望 ErrPermissionResourceExists，实际 %v", err)
 	}
 	if err := svc.UpdatePermission(ctx, &input.UpdatePermissionInput{
@@ -470,7 +470,7 @@ func TestPermissionCRUD(t *testing.T) {
 	if ids := repo.groupPermissions[20]; len(ids) != 1 || ids[0] != 10 {
 		t.Fatalf("权限组引用未清理: %v", ids)
 	}
-	if err := svc.DeletePermission(ctx, &input.DeletePermissionInput{ID: menu.ID}); !errors.Is(err, service_contract.ErrPermissionNotFound) {
+	if err := svc.DeletePermission(ctx, &input.DeletePermissionInput{ID: menu.ID}); !errs.Is(err, service_contract.ErrPermissionNotFound) {
 		t.Fatalf("重复删除期望 ErrPermissionNotFound，实际 %v", err)
 	}
 }
@@ -483,10 +483,10 @@ func TestBindGroupPermissionsRules(t *testing.T) {
 	repo.permissions[11] = &entity.Permission{ID: 11, Code: "system:user:delete", Type: enums.PermissionTypeAPI, Status: enums.StatusDisabled}
 	svc := newTestAdminService(repo)
 
-	if err := svc.BindGroupPermissions(ctx, &input.BindGroupPermissionsInput{GroupID: 99, PermissionIDs: []int64{10}}); !errors.Is(err, service_contract.ErrPermissionGroupNotFound) {
+	if err := svc.BindGroupPermissions(ctx, &input.BindGroupPermissionsInput{GroupID: 99, PermissionIDs: []int64{10}}); !errs.Is(err, service_contract.ErrPermissionGroupNotFound) {
 		t.Fatalf("权限组不存在期望 ErrPermissionGroupNotFound，实际 %v", err)
 	}
-	if err := svc.BindGroupPermissions(ctx, &input.BindGroupPermissionsInput{GroupID: 20, PermissionIDs: []int64{10, 99}}); !errors.Is(err, service_contract.ErrPermissionNotFound) {
+	if err := svc.BindGroupPermissions(ctx, &input.BindGroupPermissionsInput{GroupID: 20, PermissionIDs: []int64{10, 99}}); !errs.Is(err, service_contract.ErrPermissionNotFound) {
 		t.Fatalf("权限不存在期望 ErrPermissionNotFound，实际 %v", err)
 	}
 	// 停用的权限允许绑定：实际不生效，由界面标注
@@ -496,7 +496,7 @@ func TestBindGroupPermissionsRules(t *testing.T) {
 	if ids := repo.groupPermissions[20]; len(ids) != 1 || ids[0] != 11 {
 		t.Fatalf("停用权限未写入: %v", ids)
 	}
-	if err := svc.BindGroupPermissions(ctx, &input.BindGroupPermissionsInput{GroupID: 20, PermissionIDs: []int64{10, 0}}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.BindGroupPermissions(ctx, &input.BindGroupPermissionsInput{GroupID: 20, PermissionIDs: []int64{10, 0}}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法权限 ID 期望 ErrInvalidInput，实际 %v", err)
 	}
 	if err := svc.BindGroupPermissions(ctx, &input.BindGroupPermissionsInput{GroupID: 20, PermissionIDs: []int64{10, 10}, OperatorID: 1}); err != nil {
@@ -523,23 +523,23 @@ func TestBindUserRolesRules(t *testing.T) {
 	if roles, err := svc.ResolveBindingRoles(ctx, []int64{2}); err != nil || len(roles) != 1 || roles[0].ID != 2 {
 		t.Fatalf("解析角色不符: %+v err=%v", roles, err)
 	}
-	if _, err := svc.ResolveBindingRoles(ctx, []int64{99}); !errors.Is(err, service_contract.ErrRoleNotFound) {
+	if _, err := svc.ResolveBindingRoles(ctx, []int64{99}); !errs.Is(err, service_contract.ErrRoleNotFound) {
 		t.Fatalf("解析不存在角色期望 ErrRoleNotFound，实际 %v", err)
 	}
-	if _, err := svc.ResolveBindingRoles(ctx, []int64{3}); !errors.Is(err, service_contract.ErrRelatedDisabled) {
+	if _, err := svc.ResolveBindingRoles(ctx, []int64{3}); !errs.Is(err, service_contract.ErrRelatedDisabled) {
 		t.Fatalf("解析停用角色期望 ErrRelatedDisabled，实际 %v", err)
 	}
 
-	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 0, RoleIDs: []int64{2}}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 0, RoleIDs: []int64{2}}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法用户 ID 期望 ErrInvalidInput，实际 %v", err)
 	}
-	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 1, RoleIDs: []int64{2, 99}}); !errors.Is(err, service_contract.ErrRoleNotFound) {
+	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 1, RoleIDs: []int64{2, 99}}); !errs.Is(err, service_contract.ErrRoleNotFound) {
 		t.Fatalf("角色不存在期望 ErrRoleNotFound，实际 %v", err)
 	}
-	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 1, RoleIDs: []int64{3}}); !errors.Is(err, service_contract.ErrRelatedDisabled) {
+	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 1, RoleIDs: []int64{3}}); !errs.Is(err, service_contract.ErrRelatedDisabled) {
 		t.Fatalf("绑定禁用角色期望 ErrRelatedDisabled，实际 %v", err)
 	}
-	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 1, RoleIDs: []int64{0}}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 1, RoleIDs: []int64{0}}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法角色 ID 期望 ErrInvalidInput，实际 %v", err)
 	}
 	if err := svc.BindUserRoles(ctx, &input.BindUserRolesInput{UserID: 1, RoleIDs: []int64{1, 2, 2}, OperatorID: 1}); err != nil {
@@ -558,25 +558,25 @@ func TestQueryAndStatusValidation(t *testing.T) {
 	repo.permissionGroups[20] = scopeGroup
 	svc := newTestAdminService(repo)
 
-	if _, err := svc.PageRoles(ctx, &input.PageRolesInput{Status: enums.Status("UNKNOWN")}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if _, err := svc.PageRoles(ctx, &input.PageRolesInput{Status: enums.Status("UNKNOWN")}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法角色状态期望 ErrInvalidInput，实际 %v", err)
 	}
-	if _, err := svc.PagePermissionGroups(ctx, &input.PagePermissionGroupsInput{Status: enums.Status("UNKNOWN")}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if _, err := svc.PagePermissionGroups(ctx, &input.PagePermissionGroupsInput{Status: enums.Status("UNKNOWN")}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法权限组状态期望 ErrInvalidInput，实际 %v", err)
 	}
-	if _, err := svc.PagePermissions(ctx, &input.PagePermissionsInput{Type: enums.PermissionType("UNKNOWN")}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if _, err := svc.PagePermissions(ctx, &input.PagePermissionsInput{Type: enums.PermissionType("UNKNOWN")}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法权限类型期望 ErrInvalidInput，实际 %v", err)
 	}
-	if _, err := svc.PagePermissions(ctx, &input.PagePermissionsInput{Status: enums.Status("UNKNOWN")}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if _, err := svc.PagePermissions(ctx, &input.PagePermissionsInput{Status: enums.Status("UNKNOWN")}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法权限状态期望 ErrInvalidInput，实际 %v", err)
 	}
-	if err := svc.SetPermissionStatus(ctx, &input.SetPermissionStatusInput{ID: 10, Status: enums.Status("UNKNOWN")}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := svc.SetPermissionStatus(ctx, &input.SetPermissionStatusInput{ID: 10, Status: enums.Status("UNKNOWN")}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法启停状态期望 ErrInvalidInput，实际 %v", err)
 	}
-	if _, err := svc.ListUserRoles(ctx, 0); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if _, err := svc.ListUserRoles(ctx, 0); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法用户 ID 期望 ErrInvalidInput，实际 %v", err)
 	}
-	if _, err := svc.ResolveBindingRoles(ctx, []int64{0}); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if _, err := svc.ResolveBindingRoles(ctx, []int64{0}); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法角色 ID 期望 ErrInvalidInput，实际 %v", err)
 	}
 }
@@ -594,11 +594,11 @@ func TestCreatePermissionConflictResolution(t *testing.T) {
 			ID: 900, Code: permission.Code, Name: "并发写入", Type: enums.PermissionTypeMenu,
 			UIPath: "/system/other", Status: enums.StatusEnabled,
 		}
-		return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+		return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 	}
 	if _, err := svc.CreatePermission(ctx, &input.CreatePermissionInput{
 		Code: "system:race", Name: "并发编码", Type: enums.PermissionTypeMenu, UIPath: "/system/race",
-	}); !errors.Is(err, service_contract.ErrPermissionCodeExists) {
+	}); !errs.Is(err, service_contract.ErrPermissionCodeExists) {
 		t.Fatalf("编码冲突期望 ErrPermissionCodeExists，实际 %v", err)
 	}
 
@@ -610,11 +610,11 @@ func TestCreatePermissionConflictResolution(t *testing.T) {
 			ID: 901, Code: "system:other", Name: "并发写入", Type: enums.PermissionTypeMenu,
 			UIPath: permission.UIPath, Status: enums.StatusEnabled,
 		}
-		return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+		return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 	}
 	if _, err := svc.CreatePermission(ctx, &input.CreatePermissionInput{
 		Code: "system:race", Name: "并发路径", Type: enums.PermissionTypeMenu, UIPath: "/system/race",
-	}); !errors.Is(err, service_contract.ErrPermissionResourceExists) {
+	}); !errs.Is(err, service_contract.ErrPermissionResourceExists) {
 		t.Fatalf("菜单路径冲突期望 ErrPermissionResourceExists，实际 %v", err)
 	}
 
@@ -626,12 +626,12 @@ func TestCreatePermissionConflictResolution(t *testing.T) {
 			ID: 902, Code: "system:other:list", Name: "并发写入", Type: enums.PermissionTypeAPI,
 			HTTPMethod: permission.HTTPMethod, HTTPPath: permission.HTTPPath, Status: enums.StatusEnabled,
 		}
-		return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+		return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 	}
 	if _, err := svc.CreatePermission(ctx, &input.CreatePermissionInput{
 		Code: "system:race:list", Name: "并发路由", Type: enums.PermissionTypeAPI,
 		HTTPMethod: "GET", HTTPPath: "/api/system/race",
-	}); !errors.Is(err, service_contract.ErrPermissionResourceExists) {
+	}); !errs.Is(err, service_contract.ErrPermissionResourceExists) {
 		t.Fatalf("接口路由冲突期望 ErrPermissionResourceExists，实际 %v", err)
 	}
 
@@ -639,11 +639,11 @@ func TestCreatePermissionConflictResolution(t *testing.T) {
 	repo = newFakeRepo()
 	svc = newTestAdminService(repo)
 	repo.createPermission = func(*entity.Permission) error {
-		return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+		return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 	}
 	if _, err := svc.CreatePermission(ctx, &input.CreatePermissionInput{
 		Code: "system:ghost", Name: "幽灵冲突", Type: enums.PermissionTypeMenu, UIPath: "/system/ghost",
-	}); !errors.Is(err, service_contract.ErrPermissionResourceExists) {
+	}); !errs.Is(err, service_contract.ErrPermissionResourceExists) {
 		t.Fatalf("无法定位冲突行时期望 ErrPermissionResourceExists，实际 %v", err)
 	}
 }

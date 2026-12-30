@@ -10,25 +10,23 @@ import (
 	"yomi-admin-backend/domains/user/pkg/shared/enums"
 	"yomi-admin-backend/persist/orm"
 
-	yomidb "github.com/hwwadmin/yomi-boot/component/common/db"
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharedenums "github.com/hwwadmin/yomi-boot/component/core/shared/enums"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/ptrutil"
-
+	yomidb "github.com/hwwadmin/yomi-boot-infra/database"
+	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot-infra/types/ptrutil"
+	"github.com/hwwadmin/yomi-boot/errs"
 	"gorm.io/gorm"
 )
 
 // UserRepo 用户仓储实现
 type UserRepo struct {
 	orm.BaseRepository
-	dbType sharedenums.DbType
+	dbType dialect.DbType
 }
 
 var _ repo_contract.UserRepo = (*UserRepo)(nil)
 
 // NewUserRepo 创建用户仓储
-func NewUserRepo(d *gorm.DB, dbType sharedenums.DbType) *UserRepo {
+func NewUserRepo(d *gorm.DB, dbType dialect.DbType) *UserRepo {
 	return &UserRepo{
 		BaseRepository: orm.BaseRepository{DB: d},
 		dbType:         dbType,
@@ -40,7 +38,7 @@ func (r *UserRepo) FindByID(ctx context.Context, id int64) (*entity.User, bool, 
 	var row userModel
 	found, err := r.FirstByID(ctx, id, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按主键查询用户失败")
+		return nil, false, errs.Wrap(err, "按主键查询用户失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -56,7 +54,7 @@ func (r *UserRepo) FindUsersByIDs(ctx context.Context, ids []int64) ([]*entity.U
 
 	rows := make([]*userModel, 0, len(ids))
 	if err := r.FindByIDs(ctx, ids, &userModel{}, &rows); err != nil {
-		return nil, errors.Wrap(err, "批量查询用户失败")
+		return nil, errs.Wrap(err, "批量查询用户失败")
 	}
 
 	users := make([]*entity.User, 0, len(rows))
@@ -71,7 +69,7 @@ func (r *UserRepo) FindCredentialByUsername(ctx context.Context, username string
 	var row userModel
 	found, err := r.FirstByField(ctx, "username", username, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按登录名查询用户失败")
+		return nil, false, errs.Wrap(err, "按登录名查询用户失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -87,7 +85,7 @@ func (r *UserRepo) FindCredentialByID(ctx context.Context, id int64) (*repo_cont
 	var row userModel
 	found, err := r.FirstByID(ctx, id, &row)
 	if err != nil {
-		return nil, false, errors.Wrap(err, "按主键查询用户失败")
+		return nil, false, errs.Wrap(err, "按主键查询用户失败")
 	}
 	if !found {
 		return nil, false, nil
@@ -101,20 +99,20 @@ func (r *UserRepo) FindCredentialByID(ctx context.Context, id int64) (*repo_cont
 // ExistsByUsername 判断用户名是否存在（包含已软删除记录）
 func (r *UserRepo) ExistsByUsername(ctx context.Context, username string) (bool, error) {
 	var count int64
-	err := tx.Exec(ctx, r.DB).
+	err := orm.Exec(ctx, r.DB).
 		Unscoped().
 		Model(&userModel{}).
 		Where("username = ?", username).
 		Count(&count).Error
 	if err != nil {
-		return false, errors.Wrap(err, "检查用户名是否存在失败")
+		return false, errs.Wrap(err, "检查用户名是否存在失败")
 	}
 	return count > 0, nil
 }
 
 // Page 分页查询用户
 func (r *UserRepo) Page(ctx context.Context, keyword string, status enums.UserStatus, userIDs []int64, page, pageSize int) ([]*entity.User, int64, error) {
-	query := tx.Exec(ctx, r.DB).Model(&userModel{})
+	query := orm.Exec(ctx, r.DB).Model(&userModel{})
 	if keyword = strings.TrimSpace(keyword); keyword != "" {
 		like := orm.LikeFull(keyword)
 		query = query.Where("username LIKE ? OR nickname LIKE ?", like, like)
@@ -129,7 +127,7 @@ func (r *UserRepo) Page(ctx context.Context, keyword string, status enums.UserSt
 	var rows []*userModel
 	total, err := r.CountPage(ctx, query, page, pageSize, &rows, orm.OrderDesc("id"))
 	if err != nil {
-		return nil, 0, errors.Wrap(err, "分页查询用户失败")
+		return nil, 0, errs.Wrap(err, "分页查询用户失败")
 	}
 
 	items := make([]*entity.User, 0, len(rows))
@@ -144,7 +142,7 @@ func (r *UserRepo) Create(ctx context.Context, user *entity.User, passwordHash s
 	row := toUserModel(user, passwordHash, operatorID)
 	if err := r.BaseRepository.Create(ctx, row); err != nil {
 		if yomidb.IsDuplicateKey(err, r.dbType) {
-			return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+			return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 		}
 		return err
 	}
@@ -164,7 +162,7 @@ func (r *UserRepo) Update(ctx context.Context, user *entity.User, operatorID int
 		"update_by": ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, user.ID, &userModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新用户失败")
+		return errs.Wrap(err, "更新用户失败")
 	}
 	return nil
 }
@@ -176,7 +174,7 @@ func (r *UserRepo) UpdatePassword(ctx context.Context, id int64, passwordHash st
 		"update_by":     ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, id, &userModel{}, updates); err != nil {
-		return errors.Wrap(err, "更新用户密码失败")
+		return errs.Wrap(err, "更新用户密码失败")
 	}
 	return nil
 }
@@ -188,7 +186,7 @@ func (r *UserRepo) SoftDelete(ctx context.Context, id int64, operatorID int64) e
 		"delete_by":   ptrutil.PtrFromInt64(operatorID),
 	}
 	if err := r.UpdateByID(ctx, id, &userModel{}, updates); err != nil {
-		return errors.Wrap(err, "删除用户失败")
+		return errs.Wrap(err, "删除用户失败")
 	}
 	return nil
 }

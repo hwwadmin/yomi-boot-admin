@@ -12,6 +12,7 @@ const (
 	maxGoTestLines = 700
 
 	modulePrefix = "yomi-admin-backend/"
+	infra        = "github.com/hwwadmin/yomi-boot-infra/"
 	boot         = "github.com/hwwadmin/yomi-boot/"
 )
 
@@ -114,25 +115,26 @@ func violation(from layer, pkg string) string {
 	}
 
 	switch {
-	case under(pkg, "github.com/gin-gonic/gin"), under(pkg, boot+"component/core/handler"),
-		under(pkg, boot+"component/core/router"), under(pkg, boot+"component/core/utils/ginutil"):
+	case under(pkg, boot+"plugin"), under(pkg, boot+"boot"), under(pkg, boot+"app"),
+		under(pkg, boot+"capability"), under(pkg, infra+"standard"),
+		strings.HasPrefix(pkg, infra) && (strings.Contains(pkg+"/", "/plugin/") || strings.Contains(pkg+"/", "/setup/")):
+		if from.name != "bootstrap" && from.name != "cmd" {
+			return "基础设施和生命周期由 bootstrap 组合，业务对象只接收构造参数"
+		}
+	case under(pkg, "github.com/gin-gonic/gin"), under(pkg, boot+"web"), under(pkg, "net/http") && from.name != "testclient":
 		if !slices.Contains([]string{"bootstrap", "handler", "middleware", "httpx"}, from.name) {
 			return "HTTP 适配限于 bootstrap、handler、middleware 和 support/httpx"
 		}
-	case under(pkg, boot+"component/common/db/tx"):
+	case under(pkg, infra+"database/tx"):
 		if !slices.Contains([]string{"bootstrap", "usecase", "support", "provider", "repo", "projection", "persist"}, from.name) {
 			return "事务由 usecase 编排，领域服务通过上下文向仓储传递事务"
 		}
-	case under(pkg, "gorm.io"), under(pkg, "database/sql"), under(pkg, boot+"component/common/db"),
+	case under(pkg, "gorm.io"), under(pkg, "database/sql"), under(pkg, infra+"database"),
 		under(pkg, "github.com/go-sql-driver/mysql"), under(pkg, "github.com/jackc/pgx"):
 		if !slices.Contains([]string{"repo", "persist", "provider", "bootstrap"}, from.name) {
 			return "数据库访问放入 repo 或 persist，服务只依赖 repo_contract"
 		}
-	case under(pkg, boot+"plugin"), under(pkg, boot+"boot"):
-		if from.name != "bootstrap" && from.name != "cmd" {
-			return "框架插件在 bootstrap 装配，通过构造函数注入能力"
-		}
-	case under(pkg, "github.com/redis/go-redis"), under(pkg, boot+"component/common/redis"):
+	case under(pkg, "github.com/redis/go-redis"), under(pkg, infra+"redis"):
 		if !slices.Contains([]string{"bootstrap", "provider", "repo", "projection"}, from.name) {
 			return "Redis 客户端由装配层注入存储适配器"
 		}

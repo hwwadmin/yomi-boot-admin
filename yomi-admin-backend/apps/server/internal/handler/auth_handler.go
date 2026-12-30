@@ -3,15 +3,14 @@ package handler
 
 import (
 	"context"
+	"net/http"
 	"yomi-admin-backend/apps/server/internal/support/httpx"
 	"yomi-admin-backend/apps/server/internal/view"
 
 	authusecase "yomi-admin-backend/apps/server/internal/usecase/auth"
 
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/ginutil"
-
-	"github.com/gin-gonic/gin"
+	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
+	"github.com/hwwadmin/yomi-boot/web/httputil"
 )
 
 // AuthHandler 认证相关路由
@@ -50,82 +49,82 @@ func NewAuthHandler(deps AuthHandlerDeps) *AuthHandler {
 }
 
 // Routes 注册认证路由
-func (h *AuthHandler) Routes(router *gin.RouterGroup) {
-	router.GET("/api/auth/captcha", h.captcha)
-	router.GET("/api/auth/config", h.loginConfig)
-	router.POST("/api/auth/login", h.login)
-	router.GET("/api/auth/profile", h.profile)
-	router.POST("/api/auth/profile", h.updateProfile)
-	router.POST("/api/auth/logout", h.logout)
-	router.POST("/api/auth/password", h.changePassword)
+func (h *AuthHandler) Routes(register func(string, http.HandlerFunc)) {
+	register("GET /api/auth/captcha", h.captcha)
+	register("GET /api/auth/config", h.loginConfig)
+	register("POST /api/auth/login", h.login)
+	register("GET /api/auth/profile", h.profile)
+	register("POST /api/auth/profile", h.updateProfile)
+	register("POST /api/auth/logout", h.logout)
+	register("POST /api/auth/password", h.changePassword)
 }
 
 // loginConfig 下发登录页公开配置（验证码开关等），免认证
-func (h *AuthHandler) loginConfig(c *gin.Context) {
-	httpx.Handle(c, func(ctx context.Context) (*view.LoginConfigOutput, error) {
+func (h *AuthHandler) loginConfig(w http.ResponseWriter, r *http.Request) {
+	httpx.Handle(w, r, func(ctx context.Context) (*view.LoginConfigOutput, error) {
 		return h.configUC.Execute(), nil
 	})
 }
 
-func (h *AuthHandler) captcha(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	httpx.Handle(c, func(ctx context.Context) (*view.CaptchaOutput, error) {
-		return h.captchaUC.Execute(ctx, ginutil.ClientIP(c))
+func (h *AuthHandler) captcha(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.Handle(w, r, func(ctx context.Context) (*view.CaptchaOutput, error) {
+		return h.captchaUC.Execute(ctx, httputil.ClientIP(r))
 	})
 }
 
-func (h *AuthHandler) login(c *gin.Context) {
+func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
 	in := new(view.LoginInput)
-	if !corehandler.BindJSON(c, in) {
+	if !corehandler.BindJSON(w, r, in) {
 		return
 	}
-	clientIP := ginutil.ClientIP(c)
-	userAgent := c.GetHeader("User-Agent")
-	httpx.Handle(c, func(ctx context.Context) (*view.LoginOutput, error) {
+	clientIP := httputil.ClientIP(r)
+	userAgent := r.Header.Get("User-Agent")
+	httpx.Handle(w, r, func(ctx context.Context) (*view.LoginOutput, error) {
 		return h.loginUC.Execute(ctx, in, clientIP, userAgent)
 	})
 }
 
-func (h *AuthHandler) profile(c *gin.Context) {
-	userID, ok := httpx.OperatorID(c)
+func (h *AuthHandler) profile(w http.ResponseWriter, r *http.Request) {
+	userID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
-	httpx.Handle(c, func(ctx context.Context) (*view.IdentityView, error) {
+	httpx.Handle(w, r, func(ctx context.Context) (*view.IdentityView, error) {
 		return h.profileUC.Execute(ctx, userID)
 	})
 }
 
-func (h *AuthHandler) updateProfile(c *gin.Context) {
+func (h *AuthHandler) updateProfile(w http.ResponseWriter, r *http.Request) {
 	in := new(view.UpdateProfileInput)
-	if !corehandler.BindJSON(c, in) {
+	if !corehandler.BindJSON(w, r, in) {
 		return
 	}
-	userID, ok := httpx.OperatorID(c)
+	userID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
-	httpx.Handle(c, func(ctx context.Context) (*view.IdentityView, error) {
+	httpx.Handle(w, r, func(ctx context.Context) (*view.IdentityView, error) {
 		return h.updateProfileUC.Execute(ctx, in, userID)
 	})
 }
 
-func (h *AuthHandler) logout(c *gin.Context) {
-	httpx.HandleVoid(c, h.logoutUC.Execute)
+func (h *AuthHandler) logout(w http.ResponseWriter, r *http.Request) {
+	httpx.HandleVoid(w, r, h.logoutUC.Execute)
 }
 
-func (h *AuthHandler) changePassword(c *gin.Context) {
+func (h *AuthHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 	in := new(view.ChangePasswordInput)
-	if !corehandler.BindJSON(c, in) {
+	if !corehandler.BindJSON(w, r, in) {
 		return
 	}
-	operatorID, ok := httpx.OperatorID(c)
+	operatorID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
-	in.IdempotencyKey = httpx.IdempotencyKey(c)
-	clientIP := ginutil.ClientIP(c)
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	in.IdempotencyKey = httpx.IdempotencyKey(r)
+	clientIP := httputil.ClientIP(r)
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.passwordUC.Execute(ctx, in, operatorID, clientIP)
 	})
 }

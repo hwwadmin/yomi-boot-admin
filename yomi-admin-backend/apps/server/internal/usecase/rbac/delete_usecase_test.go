@@ -9,8 +9,8 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeDeleteAdmin 只实现删除与创建角色，其余方法由嵌入接口兜底
@@ -84,7 +84,7 @@ func TestDeleteRoleKeepsOtherErrors(t *testing.T) {
 	bound := rbaccontract.ErrRoleBoundToUsers
 	uc := NewDeleteRoleUsecase(&fakeDeleteAdmin{deleteErr: bound}, &fakeTxExecutor{})
 	err := uc.Execute(context.Background(), &view.DeleteRoleInput{ID: dto.JSONInt64(7), OperatorID: 1})
-	if !errors.Is(err, bound) {
+	if !errs.Is(err, bound) {
 		t.Fatalf("角色仍被绑定时应保留原错误, got %v", err)
 	}
 }

@@ -6,9 +6,8 @@ import (
 	"yomi-admin-backend/apps/server/internal/support"
 	"yomi-admin-backend/apps/server/internal/view"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/logger"
-	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
+	"github.com/hwwadmin/yomi-boot/errs"
+	"github.com/hwwadmin/yomi-boot/logger"
 )
 
 // RevokeUserSessionUsecase 强制下线指定用户的一个会话
@@ -27,7 +26,7 @@ func (uc *RevokeUserSessionUsecase) Execute(ctx context.Context, in *view.Revoke
 	userID := in.UserID.Int64()
 	sessionID := strings.TrimSpace(in.SessionID)
 	if userID <= 0 || sessionID == "" {
-		return errors.Sentinel(sharederr.ErrInvalidInput)
+		return errs.Sentinel(errs.ErrInvalidInput)
 	}
 
 	sessions, err := uc.tokens.ListByUserID(ctx, userID)
@@ -55,7 +54,7 @@ func (uc *RevokeUserSessionUsecase) Execute(ctx context.Context, in *view.Revoke
 	}
 
 	if err := support.RevokeTokenHash(ctx, uc.tokens, sessionID); err != nil {
-		return errors.WrapBiz(err, support.ErrSessionRevokeFailed.Code, support.ErrSessionRevokeFailed.Message)
+		return errs.WrapBiz(err, support.ErrSessionRevokeFailed.Code, support.ErrSessionRevokeFailed.Message)
 	}
 	logger.Info(ctx, "强制下线会话", "operatorID", in.OperatorID, "userID", userID, "tokenHash", sessionID)
 	return nil

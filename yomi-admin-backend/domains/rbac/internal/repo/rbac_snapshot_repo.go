@@ -5,9 +5,9 @@ import (
 	"context"
 	"yomi-admin-backend/domains/rbac/internal/repo_contract"
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
+	"yomi-admin-backend/persist/orm"
 
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 var _ repo_contract.AuthGraphReader = (*RbacRepo)(nil)
@@ -22,8 +22,8 @@ func (r *RbacRepo) LoadAuthGraph(ctx context.Context) (*repo_contract.AuthGraph,
 	}
 
 	var roleRows []*roleModel
-	if err := tx.Exec(ctx, r.DB).Order("id ASC").Find(&roleRows).Error; err != nil {
-		return nil, errors.Wrap(err, "读取角色失败")
+	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&roleRows).Error; err != nil {
+		return nil, errs.Wrap(err, "读取角色失败")
 	}
 	graph.Roles = make([]*entity.Role, 0, len(roleRows))
 	for _, row := range roleRows {
@@ -31,8 +31,8 @@ func (r *RbacRepo) LoadAuthGraph(ctx context.Context) (*repo_contract.AuthGraph,
 	}
 
 	var permissionRows []*permissionModel
-	if err := tx.Exec(ctx, r.DB).Order("id ASC").Find(&permissionRows).Error; err != nil {
-		return nil, errors.Wrap(err, "读取权限失败")
+	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&permissionRows).Error; err != nil {
+		return nil, errs.Wrap(err, "读取权限失败")
 	}
 	graph.Permissions = make([]*entity.Permission, 0, len(permissionRows))
 	for _, row := range permissionRows {
@@ -40,8 +40,8 @@ func (r *RbacRepo) LoadAuthGraph(ctx context.Context) (*repo_contract.AuthGraph,
 	}
 
 	var groupRows []*permissionGroupModel
-	if err := tx.Exec(ctx, r.DB).Order("id ASC").Find(&groupRows).Error; err != nil {
-		return nil, errors.Wrap(err, "读取权限组失败")
+	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&groupRows).Error; err != nil {
+		return nil, errs.Wrap(err, "读取权限组失败")
 	}
 	graph.PermissionGroups = make([]*entity.PermissionGroup, 0, len(groupRows))
 	for _, row := range groupRows {
@@ -49,24 +49,24 @@ func (r *RbacRepo) LoadAuthGraph(ctx context.Context) (*repo_contract.AuthGraph,
 	}
 
 	var userRoleRows []*userRoleRelModel
-	if err := tx.Exec(ctx, r.DB).Order("id ASC").Find(&userRoleRows).Error; err != nil {
-		return nil, errors.Wrap(err, "读取用户角色关系失败")
+	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&userRoleRows).Error; err != nil {
+		return nil, errs.Wrap(err, "读取用户角色关系失败")
 	}
 	for _, row := range userRoleRows {
 		graph.UserRoles[row.UserID] = append(graph.UserRoles[row.UserID], row.RoleID)
 	}
 
 	var roleGroupRows []*roleGroupRelModel
-	if err := tx.Exec(ctx, r.DB).Order("id ASC").Find(&roleGroupRows).Error; err != nil {
-		return nil, errors.Wrap(err, "读取角色权限组关系失败")
+	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&roleGroupRows).Error; err != nil {
+		return nil, errs.Wrap(err, "读取角色权限组关系失败")
 	}
 	for _, row := range roleGroupRows {
 		graph.RoleGroups[row.RoleID] = append(graph.RoleGroups[row.RoleID], row.GroupID)
 	}
 
 	var groupPermissionRows []*groupPermissionRelModel
-	if err := tx.Exec(ctx, r.DB).Order("id ASC").Find(&groupPermissionRows).Error; err != nil {
-		return nil, errors.Wrap(err, "读取权限组权限关系失败")
+	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&groupPermissionRows).Error; err != nil {
+		return nil, errs.Wrap(err, "读取权限组权限关系失败")
 	}
 	for _, row := range groupPermissionRows {
 		graph.GroupPermissions[row.GroupID] = append(graph.GroupPermissions[row.GroupID], row.PermissionID)

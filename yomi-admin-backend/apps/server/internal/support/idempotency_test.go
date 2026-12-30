@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	frameworkidem "github.com/hwwadmin/yomi-boot-infra/idempotency"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeRunner 在当前协程执行事务闭包并记录调用次数
@@ -46,7 +46,7 @@ func TestIdempotencyKey(t *testing.T) {
 
 	t.Run("含冒号的键拒绝", func(t *testing.T) {
 		_, err := IdempotencyKey("biz:1", "CREATE_ROLE")
-		if !errors.Is(err, ErrIdempotencyKeyInvalid) {
+		if !errs.Is(err, ErrIdempotencyKeyInvalid) {
 			t.Fatalf("含冒号的幂等键应返回 ErrIdempotencyKeyInvalid, got %v", err)
 		}
 	})
@@ -57,7 +57,7 @@ func TestIdempotencyKey(t *testing.T) {
 			long[i] = 'a'
 		}
 		_, err := IdempotencyKey(string(long), "CREATE_ROLE")
-		if !errors.Is(err, ErrIdempotencyKeyInvalid) {
+		if !errs.Is(err, ErrIdempotencyKeyInvalid) {
 			t.Fatalf("超长幂等键应返回 ErrIdempotencyKeyInvalid, got %v", err)
 		}
 	})
@@ -134,9 +134,9 @@ func TestIdempotencyReplayChecker(t *testing.T) {
 	})
 
 	t.Run("查询错误向上返回", func(t *testing.T) {
-		boom := errors.New("db down")
+		boom := errs.New("db down")
 		finder := &fakeIdempotencyFinder{err: boom}
-		if _, err := NewIdempotencyReplayChecker(finder).Completed(context.Background(), key); !errors.Is(err, boom) {
+		if _, err := NewIdempotencyReplayChecker(finder).Completed(context.Background(), key); !errs.Is(err, boom) {
 			t.Fatalf("期望查询错误，实际 %v", err)
 		}
 	})

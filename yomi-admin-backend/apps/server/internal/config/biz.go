@@ -1,11 +1,7 @@
 // Package config 编排层业务配置段。
 //
-// 只承载本服务自有的 YAML 段；基础设施配置归 yomi-boot 各插件所有。
+// 只承载本服务自有的 YAML 段。基础设施配置由 standard 维护。
 package config
-
-import (
-	"github.com/hwwadmin/yomi-boot/component/core/config"
-)
 
 // SectionKey 是业务配置段 YAML 根 key
 const SectionKey = "biz"
@@ -20,24 +16,21 @@ type BootConfig struct {
 	Auth       AuthConfig       `mapstructure:"auth"`
 }
 
-// ConfigSection 返回 biz 配置段
-func ConfigSection() config.Section {
-	return config.NewSection(SectionKey, &BootConfig{}, func(c *BootConfig, _ *config.Config) error {
-		if err := c.Captcha.Validate(); err != nil {
-			return err
-		}
-		if err := c.Rbac.Validate(); err != nil {
-			return err
-		}
-		if err := c.LoginGuard.Validate(); err != nil {
-			return err
-		}
-		if err := c.Docs.Validate(); err != nil {
-			return err
-		}
-		if err := c.Audit.Validate(); err != nil {
-			return err
-		}
-		return c.Auth.Validate()
-	})
+func (c BootConfig) Validate() error {
+	if err := c.Captcha.Validate(); err != nil {
+		return err
+	}
+	if err := c.Rbac.Validate(); err != nil {
+		return err
+	}
+	if err := c.LoginGuard.Validate(); err != nil {
+		return err
+	}
+	if err := c.Docs.Validate(); err != nil {
+		return err
+	}
+	if err := c.Audit.Validate(); err != nil {
+		return err
+	}
+	return c.Auth.Validate()
 }

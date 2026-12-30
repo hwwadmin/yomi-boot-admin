@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/ratelimit"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // scriptCall 记录一次 Lua 脚本调用的入参
@@ -173,7 +173,7 @@ func TestBeforeAttemptLocked(t *testing.T) {
 }
 
 func TestBeforeAttemptRateLimited(t *testing.T) {
-	limiter := &fakeLimiter{err: errors.Sentinel(redisratelimit.ErrRateLimited)}
+	limiter := &fakeLimiter{err: errs.Sentinel(redisratelimit.ErrRateLimited)}
 	guard := New(&fakeScriptExecutor{}, limiter, DefaultPolicy())
 
 	decision, err := guard.BeforeAttempt(context.Background(), "admin", "10.0.0.1")
@@ -186,7 +186,7 @@ func TestBeforeAttemptRateLimited(t *testing.T) {
 }
 
 func TestBeforeAttemptLimiterFailure(t *testing.T) {
-	limiter := &fakeLimiter{err: errors.New("redis down")}
+	limiter := &fakeLimiter{err: errs.New("redis down")}
 	guard := New(&fakeScriptExecutor{}, limiter, DefaultPolicy())
 
 	if _, err := guard.BeforeAttempt(context.Background(), "admin", "10.0.0.1"); err == nil {
@@ -281,7 +281,7 @@ func TestReserveAttemptUnexpectedResult(t *testing.T) {
 }
 
 func TestReserveAttemptRedisError(t *testing.T) {
-	redis := &fakeScriptExecutor{err: errors.New("redis down")}
+	redis := &fakeScriptExecutor{err: errs.New("redis down")}
 	guard := New(redis, &fakeLimiter{}, DefaultPolicy())
 
 	if _, err := guard.ReserveAttempt(context.Background(), "admin", "10.0.0.1"); err == nil {
@@ -309,7 +309,7 @@ func TestReleaseAttemptReleasesPendingKeys(t *testing.T) {
 }
 
 func TestReleaseAttemptRedisError(t *testing.T) {
-	redis := &fakeScriptExecutor{err: errors.New("redis down")}
+	redis := &fakeScriptExecutor{err: errs.New("redis down")}
 	guard := New(redis, &fakeLimiter{}, DefaultPolicy())
 
 	if err := guard.ReleaseAttempt(context.Background(), "admin", "10.0.0.1"); err == nil {
@@ -404,7 +404,7 @@ func TestRecordFailurePairLockOnly(t *testing.T) {
 }
 
 func TestRecordFailureRedisError(t *testing.T) {
-	redis := &fakeScriptExecutor{err: errors.New("redis down")}
+	redis := &fakeScriptExecutor{err: errs.New("redis down")}
 	guard := New(redis, &fakeLimiter{}, DefaultPolicy())
 
 	if _, err := guard.RecordFailure(context.Background(), "admin", "10.0.0.1"); err == nil {
@@ -451,7 +451,7 @@ func TestRecordSuccessSkipsEmptyAccount(t *testing.T) {
 }
 
 func TestRecordSuccessRedisError(t *testing.T) {
-	redis := &fakeScriptExecutor{err: errors.New("redis down")}
+	redis := &fakeScriptExecutor{err: errs.New("redis down")}
 	guard := New(redis, &fakeLimiter{}, DefaultPolicy())
 
 	if err := guard.RecordSuccess(context.Background(), "admin", "10.0.0.1"); err == nil {

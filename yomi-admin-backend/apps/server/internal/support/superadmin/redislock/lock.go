@@ -9,9 +9,9 @@ import (
 	"time"
 	"yomi-admin-backend/apps/server/internal/support/superadmin"
 
-	"github.com/hwwadmin/yomi-boot/component/common/distlock"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/logger"
+	"github.com/hwwadmin/yomi-boot-infra/distlock"
+	"github.com/hwwadmin/yomi-boot/errs"
+	"github.com/hwwadmin/yomi-boot/logger"
 )
 
 const (
@@ -46,10 +46,10 @@ func (l *Locker) WithLock(ctx context.Context, fn func(context.Context) error) e
 	acquired, err := lock.TryLockWithTimeout(ctx, lockAcquireTimeout)
 	if err != nil {
 		logger.Error(ctx, "获取超管变更锁失败", "key", superadmin.LockKey, "error", err)
-		return errors.Sentinel(superadmin.ErrSuperAdminLockUnavailable)
+		return errs.Sentinel(superadmin.ErrSuperAdminLockUnavailable)
 	}
 	if !acquired {
-		return errors.Sentinel(superadmin.ErrSuperAdminBusy)
+		return errs.Sentinel(superadmin.ErrSuperAdminBusy)
 	}
 
 	defer func() {

@@ -4,7 +4,7 @@ import (
 	"yomi-admin-backend/domains/auditlog/pkg/shared/entity"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // PageLogsInput 审计日志分页入参

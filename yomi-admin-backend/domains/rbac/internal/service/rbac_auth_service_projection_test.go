@@ -8,10 +8,9 @@ import (
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/common/distlock"
-	"github.com/hwwadmin/yomi-boot/component/common/redis"
-	"github.com/hwwadmin/yomi-boot/component/common/redis/redistest"
-
+	"github.com/hwwadmin/yomi-boot-infra/distlock/redislock"
+	"github.com/hwwadmin/yomi-boot-infra/redis"
+	"github.com/hwwadmin/yomi-boot-infra/redistest"
 	redisv9 "github.com/redis/go-redis/v9"
 )
 
@@ -73,7 +72,7 @@ func newParityStore(t *testing.T, repo *fakeRepo) *projection.Store {
 	client, cleanup := redistest.NewClient(t)
 	t.Cleanup(cleanup)
 
-	factory, err := distlock.NewFactory(client)
+	factory, err := redislock.NewFactory(client)
 	if err != nil {
 		t.Fatalf("创建分布式锁工厂失败: %v", err)
 	}
@@ -179,7 +178,7 @@ func TestAuthServiceFallsBackToSQLWhenRedisUnavailable(t *testing.T) {
 	client := redisClient(t, addr, db)
 	t.Cleanup(func() { _ = client.Close() })
 
-	factory, err := distlock.NewFactory(client)
+	factory, err := redislock.NewFactory(client)
 	if err != nil {
 		t.Fatalf("创建分布式锁工厂失败: %v", err)
 	}

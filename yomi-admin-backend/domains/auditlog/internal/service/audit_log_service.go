@@ -12,9 +12,8 @@ import (
 	"yomi-admin-backend/domains/auditlog/pkg/shared/output"
 	"yomi-admin-backend/domains/auditlog/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/utf8util"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // 字段写入上限（字节），超出按 UTF-8 边界截断
@@ -45,32 +44,32 @@ func NewAuditLogService(logs repo_contract.AuditLogRepo, ids snowflake.Generator
 // Record 写入一条审计记录
 func (s *AuditLogService) Record(ctx context.Context, in *input.RecordInput) error {
 	if in == nil {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	eventCode := strings.TrimSpace(in.EventCode)
 	if eventCode == "" || len(eventCode) > maxEventCodeBytes {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.AuditID <= 0 || !enums.IsValidPhase(in.Phase) {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if !enums.IsValidResult(in.Result) {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.Phase == enums.PhaseStarted && in.Result != enums.ResultPending {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.Phase == enums.PhaseFinished && in.Result == enums.ResultPending {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.OperatorID < 0 || in.TargetID < 0 {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	id, err := s.ids.NextID()
 	if err != nil {
-		return errors.Wrap(err, "生成审计日志 ID 失败")
+		return errs.Wrap(err, "生成审计日志 ID 失败")
 	}
 
 	createTime := in.CreateTime
@@ -97,29 +96,29 @@ func (s *AuditLogService) Record(ctx context.Context, in *input.RecordInput) err
 // Page 分页查询审计日志
 func (s *AuditLogService) Page(ctx context.Context, in *input.PageInput) (*output.PageLogsOutput, error) {
 	if in == nil {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.Result != "" && !enums.IsValidResult(in.Result) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.Phase != "" && !enums.IsValidPhase(in.Phase) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.AuditID < 0 {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	// 列表查询必须带时间范围：审计表只增不减，没有窗口的翻页与统计会随表增长退化。
 	// 按单个事件 ID 精确查是点查（走 audit_id 索引、最多命中两条），不受此限。
 	if in.AuditID <= 0 && (in.StartTime <= 0 || in.EndTime <= 0) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.StartTime > 0 && in.EndTime > 0 && in.StartTime > in.EndTime {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	eventCode := strings.TrimSpace(in.EventCode)
 	if len(eventCode) > maxEventCodeBytes {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	items, total, err := s.logs.Page(ctx, &repo_contract.Filter{
@@ -144,6 +143,5 @@ func cutString(value string, maxBytes int) string {
 	if len(value) <= maxBytes {
 		return value
 	}
-	cut, _ := utf8util.Cut([]byte(value), maxBytes)
-	return string(cut)
+	return strings.ToValidUTF8(value[:maxBytes], "")
 }

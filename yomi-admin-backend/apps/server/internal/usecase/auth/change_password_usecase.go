@@ -15,13 +15,12 @@ import (
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
-	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/logger"
-	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	frameworkidem "github.com/hwwadmin/yomi-boot-infra/idempotency"
+	"github.com/hwwadmin/yomi-boot-infra/ratelimit"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
+	"github.com/hwwadmin/yomi-boot/logger"
 )
 
 // OperationChangePassword 是改密的幂等操作类型
@@ -71,7 +70,7 @@ func (uc *ChangePasswordUsecase) Execute(
 	clientIP string,
 ) error {
 	if operatorID <= 0 {
-		return errors.Sentinel(sharederr.ErrInvalidInput)
+		return errs.Sentinel(errs.ErrInvalidInput)
 	}
 	key, err := support.IdempotencyKey(in.IdempotencyKey, OperationChangePassword)
 	if err != nil {
@@ -128,7 +127,7 @@ func (uc *ChangePasswordUsecase) changePassword(ctx context.Context, in *view.Ch
 	}
 
 	if err := support.RevokeUserTokens(ctx, uc.token, operatorID); err != nil {
-		return errors.WrapBiz(err, support.ErrPasswordChangeTokenRevokeFailed.Code,
+		return errs.WrapBiz(err, support.ErrPasswordChangeTokenRevokeFailed.Code,
 			support.ErrPasswordChangeTokenRevokeFailed.Message)
 	}
 	return nil
@@ -150,7 +149,7 @@ func (uc *ChangePasswordUsecase) isIdempotentReplay(ctx context.Context, key fra
 // checkRateLimit 限制同一用户及同一 IP 的改密请求频率
 func (uc *ChangePasswordUsecase) checkRateLimit(ctx context.Context, operatorID int64, clientIP string) error {
 	if uc.limiter == nil {
-		return errors.New("auth: 改密限流器未初始化")
+		return errs.New("auth: 改密限流器未初始化")
 	}
 	checks := []struct {
 		key  string
@@ -161,10 +160,10 @@ func (uc *ChangePasswordUsecase) checkRateLimit(ctx context.Context, operatorID 
 	}
 	for _, check := range checks {
 		if err := uc.limiter.Allow(ctx, check.key, check.rule); err != nil {
-			if errors.Is(err, redisratelimit.ErrRateLimited) {
-				return errors.Sentinel(ErrChangePasswordRateLimited)
+			if errs.Is(err, redisratelimit.ErrRateLimited) {
+				return errs.Sentinel(ErrChangePasswordRateLimited)
 			}
-			return errors.Wrap(err, "改密频率限制检查失败")
+			return errs.Wrap(err, "改密频率限制检查失败")
 		}
 	}
 	return nil

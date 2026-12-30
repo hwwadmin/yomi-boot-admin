@@ -1,8 +1,7 @@
 package orm
 
 import (
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
-
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 	"gorm.io/gorm"
 )
 

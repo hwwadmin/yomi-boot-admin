@@ -9,7 +9,7 @@ import (
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // PageUsersUsecase 用户分页编排

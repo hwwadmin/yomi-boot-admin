@@ -6,7 +6,7 @@ import (
 	"time"
 	"yomi-admin-backend/apps/server/internal/view"
 
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // TestAuditResetPassword 覆盖重置他人密码的两段式审计

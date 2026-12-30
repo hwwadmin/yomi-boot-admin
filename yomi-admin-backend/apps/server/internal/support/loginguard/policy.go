@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // DefaultKeyPrefix 是登录保护状态默认 Redis 键前缀
@@ -76,19 +76,19 @@ func (p Policy) Validate() error {
 		return err
 	}
 	if p.IPAttempts <= 0 {
-		return errors.New("loginguard: ip_max_attempts 必须大于 0")
+		return errs.New("loginguard: ip_max_attempts 必须大于 0")
 	}
 	if p.IPFailures <= 0 {
-		return errors.New("loginguard: ip_max_failures 必须大于 0")
+		return errs.New("loginguard: ip_max_failures 必须大于 0")
 	}
 	if p.PairFailures <= 0 {
-		return errors.New("loginguard: pair_max_failures 必须大于 0")
+		return errs.New("loginguard: pair_max_failures 必须大于 0")
 	}
 	if p.AccountFailures <= 0 {
-		return errors.New("loginguard: account_max_failures 必须大于 0")
+		return errs.New("loginguard: account_max_failures 必须大于 0")
 	}
 	if p.PairFailures >= p.AccountFailures {
-		return errors.New("loginguard: pair_max_failures 必须小于 account_max_failures，否则单个 IP 可以触发账号锁")
+		return errs.New("loginguard: pair_max_failures 必须小于 account_max_failures，否则单个 IP 可以触发账号锁")
 	}
 
 	durations := []struct {
@@ -108,17 +108,17 @@ func (p Policy) Validate() error {
 	}
 	for _, item := range durations {
 		if item.value <= 0 {
-			return errors.Newf("loginguard: %s 必须大于 0", item.name)
+			return errs.Newf("loginguard: %s 必须大于 0", item.name)
 		}
 		if item.value > item.max {
-			return errors.Newf("loginguard: %s 不能超过 %s", item.name, item.max)
+			return errs.Newf("loginguard: %s 不能超过 %s", item.name, item.max)
 		}
 	}
 	if p.AccountLock > p.AccountMaxLock {
-		return errors.New("loginguard: account_lock_seconds 不能大于 account_max_lock_seconds")
+		return errs.New("loginguard: account_lock_seconds 不能大于 account_max_lock_seconds")
 	}
 	if p.AccountWindow >= p.PairLock {
-		return errors.New("loginguard: account_window_seconds 必须小于 pair_lock_seconds，否则单个 IP 可以触发账号锁")
+		return errs.New("loginguard: account_window_seconds 必须小于 pair_lock_seconds，否则单个 IP 可以触发账号锁")
 	}
 	return nil
 }
@@ -130,16 +130,16 @@ func (p Policy) normalizedKeyPrefix() string {
 
 func validateKeyPrefix(prefix string) error {
 	if prefix == "" {
-		return errors.New("loginguard: key_prefix 不能为空")
+		return errs.New("loginguard: key_prefix 不能为空")
 	}
 	if len(prefix) > maxKeyPrefixLen {
-		return errors.Newf("loginguard: key_prefix 长度不能超过 %d", maxKeyPrefixLen)
+		return errs.Newf("loginguard: key_prefix 长度不能超过 %d", maxKeyPrefixLen)
 	}
 	for _, r := range prefix {
 		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == ':' || r == '_' {
 			continue
 		}
-		return errors.New("loginguard: key_prefix 仅允许小写字母、数字、冒号和下划线")
+		return errs.New("loginguard: key_prefix 仅允许小写字母、数字、冒号和下划线")
 	}
 	return nil
 }

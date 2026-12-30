@@ -17,8 +17,8 @@ import (
 	useroutput "yomi-admin-backend/domains/user/pkg/shared/output"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeUserService 是用户领域服务测试桩
@@ -50,7 +50,7 @@ func (f *fakeUserService) GetByID(_ context.Context, _ int64) (*userentity.User,
 	if f.out != nil && f.out.User != nil {
 		return f.out.User, nil
 	}
-	return nil, errors.Sentinel(usercontract.ErrUserNotFound)
+	return nil, errs.Sentinel(usercontract.ErrUserNotFound)
 }
 
 // fakeAuthService 是 RBAC 授权查询测试桩
@@ -231,7 +231,7 @@ func TestLoginVerifiesCaptchaThenIssuesToken(t *testing.T) {
 
 func TestLoginStopsWhenCaptchaFails(t *testing.T) {
 	users := &fakeUserService{}
-	captcha := &fakeCaptchaVerifier{err: errors.Sentinel(support.ErrCaptchaMismatch)}
+	captcha := &fakeCaptchaVerifier{err: errs.Sentinel(support.ErrCaptchaMismatch)}
 	guard := &fakeLoginGuard{}
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, captcha, guard, nil)
@@ -241,7 +241,7 @@ func TestLoginStopsWhenCaptchaFails(t *testing.T) {
 		CaptchaID:   "cid",
 		CaptchaCode: "0000",
 	}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, support.ErrCaptchaMismatch) {
+	if !errs.Is(err, support.ErrCaptchaMismatch) {
 		t.Fatalf("期望 ErrCaptchaMismatch，实际 %v", err)
 	}
 	if users.calls != 0 {
@@ -264,7 +264,7 @@ func TestLoginStopsWhenGuardLocked(t *testing.T) {
 		Username: "admin",
 		Password: "secret",
 	}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, ErrLoginLocked) {
+	if !errs.Is(err, ErrLoginLocked) {
 		t.Fatalf("期望 ErrLoginLocked，实际 %v", err)
 	}
 	if captcha.calls != 0 || users.calls != 0 {
@@ -279,28 +279,28 @@ func TestLoginStopsWhenRateLimited(t *testing.T) {
 
 	uc := NewLoginUsecase(&fakeUserService{}, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, ErrLoginRateLimited) {
+	if !errs.Is(err, ErrLoginRateLimited) {
 		t.Fatalf("期望 ErrLoginRateLimited，实际 %v", err)
 	}
 }
 
 func TestLoginFailsClosedWhenGuardUnavailable(t *testing.T) {
-	guard := &fakeLoginGuard{beforeErr: errors.New("redis down")}
+	guard := &fakeLoginGuard{beforeErr: errs.New("redis down")}
 
 	uc := NewLoginUsecase(&fakeUserService{}, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, ErrLoginGuardUnavailable) {
+	if !errs.Is(err, ErrLoginGuardUnavailable) {
 		t.Fatalf("期望 ErrLoginGuardUnavailable，实际 %v", err)
 	}
 }
 
 func TestLoginCountsInvalidCredential(t *testing.T) {
-	users := &fakeUserService{err: errors.Sentinel(usercontract.ErrInvalidCredential)}
+	users := &fakeUserService{err: errs.Sentinel(usercontract.ErrInvalidCredential)}
 	guard := &fakeLoginGuard{}
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "wrong"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, usercontract.ErrInvalidCredential) {
+	if !errs.Is(err, usercontract.ErrInvalidCredential) {
 		t.Fatalf("期望 ErrInvalidCredential，实际 %v", err)
 	}
 	if guard.failureCalls != 1 || guard.successCalls != 0 {
@@ -312,25 +312,25 @@ func TestLoginCountsInvalidCredential(t *testing.T) {
 }
 
 func TestLoginReturnsLockedWhenFailureTriggersLock(t *testing.T) {
-	users := &fakeUserService{err: errors.Sentinel(usercontract.ErrInvalidCredential)}
+	users := &fakeUserService{err: errs.Sentinel(usercontract.ErrInvalidCredential)}
 	guard := &fakeLoginGuard{
 		failureDecision: loginguard.Decision{Outcome: loginguard.OutcomeLocked, RetryAfter: time.Minute},
 	}
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "wrong"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, ErrLoginLocked) {
+	if !errs.Is(err, ErrLoginLocked) {
 		t.Fatalf("期望 ErrLoginLocked，实际 %v", err)
 	}
 }
 
 func TestLoginDisabledAccountDoesNotCountFailure(t *testing.T) {
-	users := &fakeUserService{err: errors.Sentinel(usercontract.ErrUserDisabled)}
+	users := &fakeUserService{err: errs.Sentinel(usercontract.ErrUserDisabled)}
 	guard := &fakeLoginGuard{}
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, usercontract.ErrUserDisabled) {
+	if !errs.Is(err, usercontract.ErrUserDisabled) {
 		t.Fatalf("期望 ErrUserDisabled，实际 %v", err)
 	}
 	if guard.failureCalls != 0 || guard.successCalls != 1 {
@@ -339,7 +339,7 @@ func TestLoginDisabledAccountDoesNotCountFailure(t *testing.T) {
 }
 
 func TestLoginInternalErrorDoesNotCountFailure(t *testing.T) {
-	users := &fakeUserService{err: errors.New("db down")}
+	users := &fakeUserService{err: errs.New("db down")}
 	guard := &fakeLoginGuard{}
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
@@ -361,7 +361,7 @@ func TestLoginIgnoresGuardResetFailure(t *testing.T) {
 		Nickname: "超级管理员",
 		Status:   userenums.UserStatusEnabled,
 	}}}
-	guard := &fakeLoginGuard{successErr: errors.New("redis down")}
+	guard := &fakeLoginGuard{successErr: errs.New("redis down")}
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{value: "tok"}, &fakeCaptchaVerifier{}, guard, nil)
 	out, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
@@ -384,7 +384,7 @@ func TestLoginKeepsFailureBudgetWhenIssueFails(t *testing.T) {
 	}}}
 	guard := &fakeLoginGuard{}
 
-	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{err: errors.New("issue down")}, &fakeCaptchaVerifier{}, guard, nil)
+	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{err: errs.New("issue down")}, &fakeCaptchaVerifier{}, guard, nil)
 	if _, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent"); err == nil {
 		t.Fatal("签发令牌失败应向上传播")
 	}
@@ -405,7 +405,7 @@ func TestLoginStopsWhenReserveBudgetExhausted(t *testing.T) {
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, ErrLoginRateLimited) {
+	if !errs.Is(err, ErrLoginRateLimited) {
 		t.Fatalf("期望 ErrLoginRateLimited，实际 %v", err)
 	}
 	if users.calls != 0 {
@@ -422,7 +422,7 @@ func TestLoginStopsWhenReserveLocked(t *testing.T) {
 
 	uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, ErrLoginLocked) {
+	if !errs.Is(err, ErrLoginLocked) {
 		t.Fatalf("期望 ErrLoginLocked，实际 %v", err)
 	}
 	if users.calls != 0 {
@@ -432,11 +432,11 @@ func TestLoginStopsWhenReserveLocked(t *testing.T) {
 
 // TestLoginFailsClosedWhenReserveUnavailable 校验预占链路故障时按保护不可用拒绝
 func TestLoginFailsClosedWhenReserveUnavailable(t *testing.T) {
-	guard := &fakeLoginGuard{reserveErr: errors.New("redis down")}
+	guard := &fakeLoginGuard{reserveErr: errs.New("redis down")}
 
 	uc := NewLoginUsecase(&fakeUserService{}, &fakeAuthService{}, &fakeTokenService{}, &fakeCaptchaVerifier{}, guard, nil)
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, ErrLoginGuardUnavailable) {
+	if !errs.Is(err, ErrLoginGuardUnavailable) {
 		t.Fatalf("期望 ErrLoginGuardUnavailable，实际 %v", err)
 	}
 }
@@ -459,7 +459,7 @@ func TestLoginRejectsOversizedInput(t *testing.T) {
 
 			uc := NewLoginUsecase(users, &fakeAuthService{}, &fakeTokenService{}, captcha, guard, nil)
 			_, err := uc.Execute(context.Background(), &view.LoginInput{Username: tc.username, Password: tc.password}, "10.0.0.1", "test-agent")
-			if !errors.Is(err, usercontract.ErrInvalidInput) {
+			if !errs.Is(err, usercontract.ErrInvalidInput) {
 				t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 			}
 			if guard.beforeCalls != 0 || captcha.calls != 0 || users.calls != 0 {
@@ -485,7 +485,7 @@ func TestLoginRevokesTokenWhenUserDisabledAfterIssue(t *testing.T) {
 	uc := NewLoginUsecase(users, &fakeAuthService{}, tokens, &fakeCaptchaVerifier{}, guard, nil)
 
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, usercontract.ErrUserDisabled) {
+	if !errs.Is(err, usercontract.ErrUserDisabled) {
 		t.Fatalf("期望 ErrUserDisabled，实际 %v", err)
 	}
 	if len(tokens.revoked) != 1 || tokens.revoked[0] != "tok" {
@@ -504,14 +504,14 @@ func TestLoginRevokesTokenWhenUserDeletedAfterIssue(t *testing.T) {
 			Nickname: "超级管理员",
 			Status:   userenums.UserStatusEnabled,
 		}},
-		getErr: errors.Sentinel(usercontract.ErrUserNotFound),
+		getErr: errs.Sentinel(usercontract.ErrUserNotFound),
 	}
 	tokens := &fakeTokenService{value: "tok"}
 	guard := &fakeLoginGuard{}
 	uc := NewLoginUsecase(users, &fakeAuthService{}, tokens, &fakeCaptchaVerifier{}, guard, nil)
 
 	_, err := uc.Execute(context.Background(), &view.LoginInput{Username: "admin", Password: "secret"}, "10.0.0.1", "test-agent")
-	if !errors.Is(err, usercontract.ErrInvalidCredential) {
+	if !errs.Is(err, usercontract.ErrInvalidCredential) {
 		t.Fatalf("期望 ErrInvalidCredential，实际 %v", err)
 	}
 	if len(tokens.revoked) != 1 || tokens.revoked[0] != "tok" {

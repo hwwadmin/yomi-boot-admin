@@ -8,8 +8,8 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeGroupAdmin 只实现权限组权限绑定，其余方法由嵌入接口兜底
@@ -56,7 +56,7 @@ func TestBindGroupPermissionsRejectsInvalidGroupID(t *testing.T) {
 	uc := NewBindGroupPermissionsUsecase(admin, tx)
 
 	err := uc.Execute(context.Background(), &view.BindGroupPermissionsInput{})
-	if !errors.Is(err, rbaccontract.ErrInvalidInput) {
+	if !errs.Is(err, rbaccontract.ErrInvalidInput) {
 		t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 	}
 	if tx.runs != 0 || admin.calls != 0 {

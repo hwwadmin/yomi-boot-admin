@@ -6,9 +6,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/hwwadmin/yomi-boot/component/common/redisratelimit"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/logger"
+	"github.com/hwwadmin/yomi-boot-infra/ratelimit"
+	"github.com/hwwadmin/yomi-boot/errs"
+	"github.com/hwwadmin/yomi-boot/logger"
 )
 
 const (
@@ -68,7 +68,7 @@ func (g *Guard) BeforeAttempt(ctx context.Context, account, clientIP string) (De
 	ip := ipID(clientIP)
 	rule := redisratelimit.Rule{Limit: g.policy.IPAttempts, Window: g.policy.IPWindow}
 	if err := g.limiter.Allow(ctx, attemptKeyPrefix+ip, rule); err != nil {
-		if errors.Is(err, redisratelimit.ErrRateLimited) {
+		if errs.Is(err, redisratelimit.ErrRateLimited) {
 			return Decision{Outcome: OutcomeRateLimited, RetryAfter: g.policy.IPWindow}, nil
 		}
 		return Decision{}, err
@@ -110,7 +110,7 @@ func (g *Guard) ReserveAttempt(ctx context.Context, account, clientIP string) (D
 
 	values, ok := result.([]any)
 	if !ok || len(values) != 2 {
-		return Decision{}, errors.Newf("loginguard: 预占脚本返回类型异常 %T", result)
+		return Decision{}, errs.Newf("loginguard: 预占脚本返回类型异常 %T", result)
 	}
 	kind, err := scriptInt64(values[0])
 	if err != nil {
@@ -128,7 +128,7 @@ func (g *Guard) ReserveAttempt(ctx context.Context, account, clientIP string) (D
 	case reserveExhausted:
 		return Decision{Outcome: OutcomeRateLimited, RetryAfter: time.Duration(ttlMs) * time.Millisecond}, nil
 	default:
-		return Decision{}, errors.Newf("loginguard: 预占脚本返回未知状态 %d", kind)
+		return Decision{}, errs.Newf("loginguard: 预占脚本返回未知状态 %d", kind)
 	}
 }
 
@@ -229,7 +229,7 @@ func (g *Guard) recordFailure(ctx context.Context, account, clientIP string) (di
 		return dimensionLocks{}, err
 	}
 	if len(locks) == 0 {
-		return dimensionLocks{}, errors.New("loginguard: 失败记账脚本未返回结果")
+		return dimensionLocks{}, errs.New("loginguard: 失败记账脚本未返回结果")
 	}
 	if len(locks) >= 3 {
 		return dimensionLocks{ip: locks[0], pair: locks[1], account: locks[2]}, nil
@@ -273,7 +273,7 @@ func (g *Guard) evalLocks(ctx context.Context, script string, keys []string, arg
 	}
 	values, ok := result.([]any)
 	if !ok {
-		return nil, errors.Newf("loginguard: 脚本返回类型异常 %T", result)
+		return nil, errs.Newf("loginguard: 脚本返回类型异常 %T", result)
 	}
 
 	locks := make([]time.Duration, 0, len(values))
@@ -295,7 +295,7 @@ func scriptInt64(value any) (int64, error) {
 	case int:
 		return int64(v), nil
 	default:
-		return 0, errors.Newf("loginguard: 脚本返回类型异常 %T", value)
+		return 0, errs.Newf("loginguard: 脚本返回类型异常 %T", value)
 	}
 }
 

@@ -7,12 +7,11 @@ import (
 	"yomi-admin-backend/domains/user/service_contract"
 
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
-
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // DeleteUserUsecase 删除用户编排
@@ -33,7 +32,7 @@ func NewDeleteUserUsecase(users service_contract.UserService, rbac rbaccontract.
 func (uc *DeleteUserUsecase) Execute(ctx context.Context, in *view.DeleteUserInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if id == in.OperatorID {
 		return support.ErrCannotOperateSelf
@@ -53,7 +52,7 @@ func (uc *DeleteUserUsecase) Execute(ctx context.Context, in *view.DeleteUserInp
 			return uc.rbac.DeleteUserRoles(txCtx, id)
 		})
 	})
-	if err != nil && !errors.Is(err, service_contract.ErrUserNotFound) {
+	if err != nil && !errs.Is(err, service_contract.ErrUserNotFound) {
 		return err
 	}
 

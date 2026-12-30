@@ -7,8 +7,8 @@ import (
 	"time"
 	"yomi-admin-backend/apps/server/internal/support/superadmin"
 
-	"github.com/hwwadmin/yomi-boot/component/common/distlock"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/distlock"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeLock 是可配置结果的锁测试桩
@@ -71,7 +71,7 @@ func TestLockerFailsClosedWhenBusy(t *testing.T) {
 		called = true
 		return nil
 	})
-	if !errors.Is(err, superadmin.ErrSuperAdminBusy) {
+	if !errs.Is(err, superadmin.ErrSuperAdminBusy) {
 		t.Fatalf("期望 ErrSuperAdminBusy，实际 %v", err)
 	}
 	if called || lock.unlocks != 0 {
@@ -88,7 +88,7 @@ func TestLockerFailsClosedWhenRedisError(t *testing.T) {
 		called = true
 		return nil
 	})
-	if !errors.Is(err, superadmin.ErrSuperAdminLockUnavailable) {
+	if !errs.Is(err, superadmin.ErrSuperAdminLockUnavailable) {
 		t.Fatalf("期望 ErrSuperAdminLockUnavailable，实际 %v", err)
 	}
 	if called || lock.unlocks != 0 {

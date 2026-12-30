@@ -9,8 +9,8 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeBindRolesAdmin 只实现角色解析与用户角色绑定，其余方法由嵌入接口兜底
@@ -97,7 +97,7 @@ func TestBindUserRolesRejectsInvalidUserID(t *testing.T) {
 	uc := NewBindUserRolesUsecase(admin, guard, tx)
 
 	err := uc.Execute(context.Background(), &view.BindUserRolesInput{})
-	if !errors.Is(err, rbaccontract.ErrInvalidInput) {
+	if !errs.Is(err, rbaccontract.ErrInvalidInput) {
 		t.Fatalf("期望 ErrInvalidInput，实际 %v", err)
 	}
 	if guard.locks != 0 || tx.runs != 0 || admin.binds != 0 || admin.resolves != 0 {
@@ -108,7 +108,7 @@ func TestBindUserRolesRejectsInvalidUserID(t *testing.T) {
 
 // TestBindUserRolesStopsWhenRoleResolutionFails 校验角色校验失败时不再进入超管策略与实际绑定
 func TestBindUserRolesStopsWhenRoleResolutionFails(t *testing.T) {
-	admin := &fakeBindRolesAdmin{resolveErr: errors.Sentinel(rbaccontract.ErrRoleNotFound)}
+	admin := &fakeBindRolesAdmin{resolveErr: errs.Sentinel(rbaccontract.ErrRoleNotFound)}
 	guard := &fakeSuperAdminPolicy{}
 	tx := &fakeTxExecutor{}
 	uc := NewBindUserRolesUsecase(admin, guard, tx)
@@ -118,7 +118,7 @@ func TestBindUserRolesStopsWhenRoleResolutionFails(t *testing.T) {
 		RoleIDs:    dto.NewJSONInt64Slice([]int64{99}),
 		OperatorID: 9,
 	})
-	if !errors.Is(err, rbaccontract.ErrRoleNotFound) {
+	if !errs.Is(err, rbaccontract.ErrRoleNotFound) {
 		t.Fatalf("期望 ErrRoleNotFound，实际 %v", err)
 	}
 	if guard.checks != 0 || admin.binds != 0 {

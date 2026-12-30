@@ -6,7 +6,7 @@ import (
 
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // GetRoleUsecase 角色详情编排
@@ -22,7 +22,7 @@ func NewGetRoleUsecase(rbac rbaccontract.RbacAdminService) *GetRoleUsecase {
 // Execute 查询角色详情
 func (uc *GetRoleUsecase) Execute(ctx context.Context, id int64) (*view.RoleDetailOutput, error) {
 	if id <= 0 {
-		return nil, errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return nil, errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 
 	detail, err := uc.rbac.GetRole(ctx, id)

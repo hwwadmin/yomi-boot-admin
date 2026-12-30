@@ -11,7 +11,7 @@ import (
 	"yomi-admin-backend/domains/httprecord/pkg/shared/input"
 	"yomi-admin-backend/domains/httprecord/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeRecordRepo 是内存访问记录仓储
@@ -121,7 +121,7 @@ func TestRecordServiceSaveRejectsEmptyPath(t *testing.T) {
 
 	svc := NewRecordService(&fakeRecordRepo{}, fixedIDGenerator{id: 102})
 	err := svc.Save(context.Background(), &input.SaveRecordInput{Method: "GET"})
-	if !errors.Is(err, service_contract.ErrInvalidInput) {
+	if !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("err = %v, want ErrInvalidInput", err)
 	}
 }
@@ -147,7 +147,7 @@ func TestRecordServicePageValidation(t *testing.T) {
 		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := svc.Page(context.Background(), tt.in); !errors.Is(err, service_contract.ErrInvalidInput) {
+			if _, err := svc.Page(context.Background(), tt.in); !errs.Is(err, service_contract.ErrInvalidInput) {
 				t.Fatalf("err = %v, want ErrInvalidInput", err)
 			}
 		})
@@ -178,10 +178,10 @@ func TestRecordServiceGetNotFound(t *testing.T) {
 	t.Parallel()
 
 	svc := NewRecordService(&fakeRecordRepo{}, fixedIDGenerator{id: 105})
-	if _, err := svc.Get(context.Background(), 1); !errors.Is(err, service_contract.ErrRecordNotFound) {
+	if _, err := svc.Get(context.Background(), 1); !errs.Is(err, service_contract.ErrRecordNotFound) {
 		t.Fatalf("err = %v, want ErrRecordNotFound", err)
 	}
-	if _, err := svc.Get(context.Background(), 0); !errors.Is(err, service_contract.ErrRecordNotFound) {
+	if _, err := svc.Get(context.Background(), 0); !errs.Is(err, service_contract.ErrRecordNotFound) {
 		t.Fatalf("err = %v, want ErrRecordNotFound", err)
 	}
 }

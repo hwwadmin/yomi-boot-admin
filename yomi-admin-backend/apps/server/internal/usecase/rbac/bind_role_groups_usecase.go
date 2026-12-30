@@ -7,8 +7,8 @@ import (
 	rbacinput "yomi-admin-backend/domains/rbac/pkg/shared/input"
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // BindRoleGroupsUsecase 角色权限组绑定编排
@@ -26,7 +26,7 @@ func NewBindRoleGroupsUsecase(rbac rbaccontract.RbacAdminService, tx dbtx.Execut
 func (uc *BindRoleGroupsUsecase) Execute(ctx context.Context, in *view.BindRoleGroupsInput) error {
 	roleID := in.RoleID.Int64()
 	if roleID <= 0 {
-		return errors.Sentinel(rbaccontract.ErrInvalidInput)
+		return errs.Sentinel(rbaccontract.ErrInvalidInput)
 	}
 	return uc.tx.Run(ctx, func(txCtx context.Context) error {
 		return uc.rbac.BindRoleGroups(txCtx, &rbacinput.BindRoleGroupsInput{

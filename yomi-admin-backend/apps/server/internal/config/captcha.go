@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hwwadmin/yomi-boot/component/common/captcha"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot-infra/captcha"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // defaultCaptchaKeyPrefix 是登录验证码默认 Redis 键前缀
@@ -90,18 +90,18 @@ func (c CaptchaConfig) Validate() error {
 	if c.RefreshIntervalSeconds != nil {
 		seconds := *c.RefreshIntervalSeconds
 		if seconds < 0 || seconds > maxCaptchaRefreshIntervalSeconds {
-			return errors.Newf("%s.captcha: refresh_interval_seconds 必须在 0..%d 之间", SectionKey, maxCaptchaRefreshIntervalSeconds)
+			return errs.Newf("%s.captcha: refresh_interval_seconds 必须在 0..%d 之间", SectionKey, maxCaptchaRefreshIntervalSeconds)
 		}
 	}
 	for _, name := range c.Lines {
 		switch strings.ToLower(strings.TrimSpace(name)) {
 		case "hollow", "slime", "sine":
 		default:
-			return errors.Newf("%s.captcha: lines 仅支持 hollow / slime / sine，实际为 %q", SectionKey, name)
+			return errs.Newf("%s.captcha: lines 仅支持 hollow / slime / sine，实际为 %q", SectionKey, name)
 		}
 	}
 	if err := c.ToConfig().Validate(); err != nil {
-		return errors.Wrap(err, "%s.captcha", SectionKey)
+		return errs.Wrap(err, "%s.captcha", SectionKey)
 	}
 	return nil
 }

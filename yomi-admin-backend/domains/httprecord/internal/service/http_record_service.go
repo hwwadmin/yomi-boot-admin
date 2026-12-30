@@ -13,9 +13,8 @@ import (
 	"yomi-admin-backend/domains/httprecord/pkg/shared/output"
 	"yomi-admin-backend/domains/httprecord/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/utils/utf8util"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // 各字段写入上限（字节），超出按 UTF-8 边界截断，避免超长请求撑爆列宽
@@ -51,13 +50,13 @@ func NewRecordService(records repo_contract.RecordRepo, idGenerator snowflake.Ge
 // Save 持久化一条访问记录
 func (s *RecordService) Save(ctx context.Context, in *input.SaveRecordInput) error {
 	if in == nil {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	method := cutString(strings.ToUpper(strings.TrimSpace(in.Method)), maxMethodBytes)
 	path := cutString(strings.TrimSpace(in.Path), maxPathBytes)
 	if method == "" || path == "" {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	requestAt := in.RequestAt
@@ -67,7 +66,7 @@ func (s *RecordService) Save(ctx context.Context, in *input.SaveRecordInput) err
 
 	id, err := s.idGenerator.NextID()
 	if err != nil {
-		return errors.Wrap(err, "生成访问记录 ID 失败")
+		return errs.Wrap(err, "生成访问记录 ID 失败")
 	}
 
 	headers, err := marshalHeaders(in.RequestHeaders)
@@ -104,24 +103,24 @@ func (s *RecordService) Save(ctx context.Context, in *input.SaveRecordInput) err
 // Page 分页查询访问记录
 func (s *RecordService) Page(ctx context.Context, in *input.PageRecordsInput) (*output.PageRecordsOutput, error) {
 	if in == nil {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	method := strings.ToUpper(strings.TrimSpace(in.Method))
 	if method != "" && !enums.IsValidMethod(method) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	statusClass := enums.StatusClass(strings.ToLower(strings.TrimSpace(in.StatusClass)))
 	if statusClass != "" && !enums.IsValidStatusClass(statusClass) {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	// 列表查询必须带时间范围：访问记录只增不减，没有窗口的翻页与统计会随表增长退化。
 	if in.StartTime <= 0 || in.EndTime <= 0 {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if in.StartTime > in.EndTime {
-		return nil, errors.Sentinel(service_contract.ErrInvalidInput)
+		return nil, errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 
 	items, total, err := s.records.Page(ctx, &repo_contract.RecordFilter{
@@ -143,7 +142,7 @@ func (s *RecordService) Page(ctx context.Context, in *input.PageRecordsInput) (*
 // Get 按主键查询访问记录详情
 func (s *RecordService) Get(ctx context.Context, id int64) (*entity.Record, error) {
 	if id <= 0 {
-		return nil, errors.Sentinel(service_contract.ErrRecordNotFound)
+		return nil, errs.Sentinel(service_contract.ErrRecordNotFound)
 	}
 
 	record, found, err := s.records.FindByID(ctx, id)
@@ -151,7 +150,7 @@ func (s *RecordService) Get(ctx context.Context, id int64) (*entity.Record, erro
 		return nil, err
 	}
 	if !found {
-		return nil, errors.Sentinel(service_contract.ErrRecordNotFound)
+		return nil, errs.Sentinel(service_contract.ErrRecordNotFound)
 	}
 	return record, nil
 }
@@ -163,7 +162,7 @@ func marshalHeaders(headers map[string]string) (string, error) {
 	}
 	payload, err := json.Marshal(headers)
 	if err != nil {
-		return "", errors.Wrap(err, "序列化请求头失败")
+		return "", errs.Wrap(err, "序列化请求头失败")
 	}
 	return cutString(string(payload), maxRequestHeadersBytes), nil
 }
@@ -173,6 +172,5 @@ func cutString(value string, maxBytes int) string {
 	if value == "" || len(value) <= maxBytes {
 		return value
 	}
-	cut, _ := utf8util.Cut([]byte(value), maxBytes)
-	return string(cut)
+	return strings.ToValidUTF8(value[:maxBytes], "")
 }

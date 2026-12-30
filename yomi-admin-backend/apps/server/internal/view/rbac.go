@@ -6,7 +6,7 @@ import (
 	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 	rbacoutput "yomi-admin-backend/domains/rbac/pkg/shared/output"
 
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // PageRolesInput 角色分页入参

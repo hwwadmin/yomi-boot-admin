@@ -3,6 +3,7 @@ package handler
 
 import (
 	"context"
+	"net/http"
 	"yomi-admin-backend/apps/server/internal/support/httpx"
 	"yomi-admin-backend/apps/server/internal/view"
 
@@ -10,10 +11,8 @@ import (
 
 	sysparamenums "yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
-
-	"github.com/gin-gonic/gin"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
 )
 
 // SysParamHandler 系统参数管理路由
@@ -49,94 +48,94 @@ func NewSysParamHandler(deps SysParamHandlerDeps) *SysParamHandler {
 }
 
 // Routes 注册系统参数管理路由
-func (h *SysParamHandler) Routes(router *gin.RouterGroup) {
-	router.GET("/api/system/param", h.page)
-	router.GET("/api/system/param/detail", h.get)
-	router.POST("/api/system/param/create", h.create)
-	router.POST("/api/system/param/update", h.update)
-	router.POST("/api/system/param/delete", h.delete)
-	router.POST("/api/system/param/set-status", h.setStatus)
+func (h *SysParamHandler) Routes(register func(string, http.HandlerFunc)) {
+	register("GET /api/system/param", h.page)
+	register("GET /api/system/param/detail", h.get)
+	register("POST /api/system/param/create", h.create)
+	register("POST /api/system/param/update", h.update)
+	register("POST /api/system/param/delete", h.delete)
+	register("POST /api/system/param/set-status", h.setStatus)
 }
 
-func (h *SysParamHandler) page(c *gin.Context) {
+func (h *SysParamHandler) page(w http.ResponseWriter, r *http.Request) {
 	in := &view.PageParamsInput{
-		PageInput: dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
-		Keyword:   c.Query("keyword"),
-		Status:    sysparamenums.NormalizeStatus(c.Query("status")),
-		ValueType: sysparamenums.NormalizeParamValueType(c.Query("valueType")),
+		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
+		Keyword:   r.URL.Query().Get("keyword"),
+		Status:    sysparamenums.NormalizeStatus(r.URL.Query().Get("status")),
+		ValueType: sysparamenums.NormalizeParamValueType(r.URL.Query().Get("valueType")),
 	}
-	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.ParamItem], error) {
+	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.ParamItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }
 
-func (h *SysParamHandler) get(c *gin.Context) {
-	id, ok := httpx.QueryID(c, "id")
+func (h *SysParamHandler) get(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.QueryID(w, r, "id")
 	if !ok {
 		return
 	}
-	httpx.Handle(c, func(ctx context.Context) (*view.ParamItem, error) {
+	httpx.Handle(w, r, func(ctx context.Context) (*view.ParamItem, error) {
 		return h.getUC.Execute(ctx, id)
 	})
 }
 
-func (h *SysParamHandler) create(c *gin.Context) {
+func (h *SysParamHandler) create(w http.ResponseWriter, r *http.Request) {
 	var in view.CreateParamInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	in.IdempotencyKey = httpx.IdempotencyKey(c)
-	httpx.Handle(c, func(ctx context.Context) (*view.ParamItem, error) {
+	in.IdempotencyKey = httpx.IdempotencyKey(r)
+	httpx.Handle(w, r, func(ctx context.Context) (*view.ParamItem, error) {
 		return h.createUC.Execute(ctx, &in)
 	})
 }
 
-func (h *SysParamHandler) update(c *gin.Context) {
+func (h *SysParamHandler) update(w http.ResponseWriter, r *http.Request) {
 	var in view.UpdateParamInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.updateUC.Execute(ctx, &in)
 	})
 }
 
-func (h *SysParamHandler) delete(c *gin.Context) {
+func (h *SysParamHandler) delete(w http.ResponseWriter, r *http.Request) {
 	var in view.DeleteParamInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.deleteUC.Execute(ctx, &in)
 	})
 }
 
-func (h *SysParamHandler) setStatus(c *gin.Context) {
+func (h *SysParamHandler) setStatus(w http.ResponseWriter, r *http.Request) {
 	var in view.SetParamStatusInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.setStatusUC.Execute(ctx, &in)
 	})
 }

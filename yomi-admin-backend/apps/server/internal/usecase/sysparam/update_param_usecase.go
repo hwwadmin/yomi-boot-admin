@@ -7,7 +7,7 @@ import (
 	sysparaminput "yomi-admin-backend/domains/sysparam/pkg/shared/input"
 	sysparamcontract "yomi-admin-backend/domains/sysparam/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // UpdateParamUsecase 更新参数编排
@@ -24,7 +24,7 @@ func NewUpdateParamUsecase(sysparam sysparamcontract.SysParamAdminService) *Upda
 func (uc *UpdateParamUsecase) Execute(ctx context.Context, in *view.UpdateParamInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(sysparamcontract.ErrInvalidInput)
+		return errs.Sentinel(sysparamcontract.ErrInvalidInput)
 	}
 	return uc.sysparam.UpdateParam(ctx, &sysparaminput.UpdateParamInput{
 		ID:         id,

@@ -168,9 +168,6 @@ http_record:
   record_request_body: true
   record_response_body: true
   mask_sensitive: true
-  memory:
+  backend:
     queue_size: 2048
     workers: 4
-  consumer: # memory 随 http_record.enabled 启停，远端消费需显式设置 enabled: true
-    group_id: yomi-admin-httprecord # 留空时按 app.name + "-httprecord" 派生
-    max_retry: 3 # kafka：同一记录最大重试次数，超限直接丢弃；0 表示不重试

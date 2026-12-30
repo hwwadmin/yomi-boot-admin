@@ -9,8 +9,8 @@ import (
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // resetPasswordGuard 判断操作者能否重置他人密码
@@ -56,7 +56,7 @@ func (uc *ResetUserPasswordUsecase) Execute(ctx context.Context, in *view.ResetU
 func (uc *ResetUserPasswordUsecase) resetPassword(ctx context.Context, in *view.ResetUserPasswordInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	if id == in.OperatorID {
 		return support.ErrCannotOperateSelf

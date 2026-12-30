@@ -15,9 +15,9 @@ import (
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeUserService 只实现编排会调用到的用户契约方法
@@ -31,7 +31,7 @@ type fakeUserService struct {
 func (f *fakeUserService) Update(_ context.Context, in *userinput.UpdateUserInput) error {
 	// 与领域实现一致：状态合法性由领域拒绝，编排层不做重复校验
 	if !enums.IsValidUserStatus(in.Status) {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	f.updated = in
 	return nil
@@ -123,7 +123,7 @@ func TestUpdateUserRejectsInvalidStatus(t *testing.T) {
 		uc := NewUpdateUserUsecase(users, guard, fakeExecutor{}, tokens)
 
 		err := uc.Execute(context.Background(), &view.UpdateUserInput{ID: dto.JSONInt64(8), Status: status, OperatorID: 1})
-		if !errors.Is(err, service_contract.ErrInvalidInput) {
+		if !errs.Is(err, service_contract.ErrInvalidInput) {
 			t.Fatalf("状态 %q 期望 ErrInvalidInput，实际 %v", status, err)
 		}
 		if guard.locks != 0 || guard.called != 0 || users.updated != nil || len(tokens.revoked) != 0 {
@@ -144,7 +144,7 @@ func TestUpdateUserCannotDisableSelf(t *testing.T) {
 		Status:     enums.UserStatusDisabled,
 		OperatorID: 7,
 	})
-	if !errors.Is(err, support.ErrCannotOperateSelf) {
+	if !errs.Is(err, support.ErrCannotOperateSelf) {
 		t.Fatalf("禁用自己期望 ErrCannotOperateSelf，实际 %v", err)
 	}
 	if users.updated != nil || guard.called != 0 || guard.locks != 0 || len(tokens.revoked) != 0 {
@@ -205,7 +205,7 @@ func TestDeleteUserCannotDeleteSelf(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewDeleteUserUsecase(users, rbacAdmin, guard, fakeExecutor{}, tokens)
 
-	if err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(7), OperatorID: 7}); !errors.Is(err, support.ErrCannotOperateSelf) {
+	if err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(7), OperatorID: 7}); !errs.Is(err, support.ErrCannotOperateSelf) {
 		t.Fatalf("删除自己期望 ErrCannotOperateSelf，实际 %v", err)
 	}
 	if users.deleted != nil || guard.called != 0 || guard.locks != 0 || len(tokens.revoked) != 0 {
@@ -272,7 +272,7 @@ func TestUpdateUserTokenRevokeFailsAfterRetries(t *testing.T) {
 		Status:     enums.UserStatusDisabled,
 		OperatorID: 1,
 	})
-	if !errors.Is(err, support.ErrTokenRevokeFailed) {
+	if !errs.Is(err, support.ErrTokenRevokeFailed) {
 		t.Fatalf("期望 ErrTokenRevokeFailed，实际 %v", err)
 	}
 	if tokens.attempts != support.TokenRevokeAttempts {
@@ -284,7 +284,7 @@ func TestUpdateUserTokenRevokeFailsAfterRetries(t *testing.T) {
 }
 
 func TestDeleteUserRevokesTokenWhenAlreadyDeleted(t *testing.T) {
-	users := &fakeUserService{deleteErr: errors.Sentinel(service_contract.ErrUserNotFound)}
+	users := &fakeUserService{deleteErr: errs.Sentinel(service_contract.ErrUserNotFound)}
 	rbacAdmin := &fakeRbacAdmin{}
 	guard := &fakeGuard{}
 	tokens := &fakeTokenService{}
@@ -310,7 +310,7 @@ func TestDeleteUserTokenRevokeFailsAfterRetries(t *testing.T) {
 	uc := NewDeleteUserUsecase(users, rbacAdmin, guard, fakeExecutor{}, tokens)
 
 	err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 1})
-	if !errors.Is(err, support.ErrTokenRevokeFailed) {
+	if !errs.Is(err, support.ErrTokenRevokeFailed) {
 		t.Fatalf("期望 ErrTokenRevokeFailed，实际 %v", err)
 	}
 	if tokens.attempts != support.TokenRevokeAttempts {
@@ -330,7 +330,7 @@ func TestUpdateUserDeniedBySuperAdminGuard(t *testing.T) {
 		Status:     enums.UserStatusDisabled,
 		OperatorID: 9,
 	})
-	if !errors.Is(err, superadmin.ErrManageSuperDenied) {
+	if !errs.Is(err, superadmin.ErrManageSuperDenied) {
 		t.Fatalf("期望 ErrManageSuperDenied，实际 %v", err)
 	}
 	if guard.operatorID != 9 || guard.targetID != 8 {
@@ -350,7 +350,7 @@ func TestDeleteUserDeniedBySuperAdminGuard(t *testing.T) {
 	uc := NewDeleteUserUsecase(users, rbacAdmin, guard, fakeExecutor{}, tokens)
 
 	err := uc.Execute(context.Background(), &view.DeleteUserInput{ID: dto.JSONInt64(8), OperatorID: 9})
-	if !errors.Is(err, superadmin.ErrManageSuperDenied) {
+	if !errs.Is(err, superadmin.ErrManageSuperDenied) {
 		t.Fatalf("期望 ErrManageSuperDenied，实际 %v", err)
 	}
 	if guard.operatorID != 9 || guard.targetID != 8 {

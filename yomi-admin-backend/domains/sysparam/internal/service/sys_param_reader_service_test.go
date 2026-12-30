@@ -8,7 +8,7 @@ import (
 	"yomi-admin-backend/domains/sysparam/pkg/shared/entity"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 const (
@@ -99,7 +99,7 @@ func TestReaderFallbackSemantics(t *testing.T) {
 
 func TestReaderDegradesOnDBError(t *testing.T) {
 	// 数据库查询报错：全部回退 fallback，不返回错误
-	reader := NewSysParamReaderService(&fakeRepo{rows: readerTestParams(), getErr: errors.New("db down")})
+	reader := NewSysParamReaderService(&fakeRepo{rows: readerTestParams(), getErr: errs.New("db down")})
 	ctx := context.Background()
 
 	if v := reader.GetBool(ctx, keyBool, true); v != true {
@@ -181,7 +181,7 @@ func TestReaderGetMany(t *testing.T) {
 }
 
 func TestReaderGetManyDegradesOnDBError(t *testing.T) {
-	reader := NewSysParamReaderService(&fakeRepo{rows: readerTestParams(), getErr: errors.New("db down")})
+	reader := NewSysParamReaderService(&fakeRepo{rows: readerTestParams(), getErr: errs.New("db down")})
 
 	if got := reader.GetMany(context.Background(), []string{keyBool, keyInt}); len(got) != 0 {
 		t.Fatalf("数据库故障应返回空映射，实际 %+v", got)

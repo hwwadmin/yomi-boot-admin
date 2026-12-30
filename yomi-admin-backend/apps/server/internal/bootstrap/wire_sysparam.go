@@ -4,7 +4,7 @@ import (
 	apphandler "yomi-admin-backend/apps/server/internal/handler"
 	sysparamusecase "yomi-admin-backend/apps/server/internal/usecase/sysparam"
 
-	"github.com/hwwadmin/yomi-boot/component/core/router"
+	"github.com/hwwadmin/yomi-boot/web/router"
 )
 
 // newSysParamRegistrar 组装系统参数模块

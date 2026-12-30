@@ -8,22 +8,21 @@ import (
 	"yomi-admin-backend/domains/rbac/internal/service"
 	"yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/common/distlock"
-	"github.com/hwwadmin/yomi-boot/component/common/redis"
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/enums"
-	"github.com/hwwadmin/yomi-boot/component/core/task"
-
+	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot-infra/database/tx"
+	"github.com/hwwadmin/yomi-boot-infra/distlock"
+	"github.com/hwwadmin/yomi-boot-infra/redis/contract"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
+	"github.com/hwwadmin/yomi-boot/task"
 	"gorm.io/gorm"
 )
 
 // Deps 装配依赖
 type Deps struct {
 	DB          *gorm.DB
-	DBType      enums.DbType
+	DBType      dialect.DbType
 	IDGenerator snowflake.Generator
-	Redis       redis.RedisService
+	Redis       cache.Commands
 	Locks       distlock.DistLockFactory
 	Tx          tx.Executor
 	Cache       CacheOptions

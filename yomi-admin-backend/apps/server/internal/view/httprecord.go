@@ -3,8 +3,8 @@ package view
 import (
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
 
-	"github.com/hwwadmin/yomi-boot/component/core/accesslog"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/httprecord/accesslog"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // PageRecordsInput 访问记录分页入参
@@ -50,7 +50,7 @@ type RecordDetail struct {
 	CreateTime            int64  `json:"createTime"`
 }
 
-// SaveRecordInput 访问记录消费入参：由 httprecord 插件记录映射而来
+// SaveRecordInput 访问记录消费入参：由 httprecord 记录映射而来
 type SaveRecordInput struct {
 	ServiceType    string
 	ServiceVersion string
@@ -115,7 +115,7 @@ func ToRecordDetail(record *entity.Record) *RecordDetail {
 	}
 }
 
-// NewSaveRecordInput 将插件访问记录转换为落库用例入参
+// NewSaveRecordInput 将访问记录转换为落库用例入参
 func NewSaveRecordInput(record *accesslog.Record) *SaveRecordInput {
 	return &SaveRecordInput{
 		ServiceType:           record.ServiceType,

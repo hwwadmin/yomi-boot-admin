@@ -8,11 +8,11 @@ import (
 	domaininput "yomi-admin-backend/domains/httprecord/pkg/shared/input"
 	domaincontract "yomi-admin-backend/domains/httprecord/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // ErrInvalidRecord 表示记录内容本身不合法；消费适配器应丢弃消息而不是重投。
-var ErrInvalidRecord = errors.NewNoStack("HTTP_RECORD_INVALID")
+var ErrInvalidRecord = errs.NewNoStack("HTTP_RECORD_INVALID")
 
 // SaveRecordUsecase 访问记录落库编排
 type SaveRecordUsecase struct {
@@ -49,8 +49,8 @@ func (uc *SaveRecordUsecase) Execute(ctx context.Context, in *view.SaveRecordInp
 		BizCode:               in.BizCode,
 		BizMsg:                in.BizMsg,
 	})
-	if err != nil && errors.Is(err, domaincontract.ErrInvalidInput) {
-		return errors.Join(ErrInvalidRecord, err)
+	if err != nil && errs.Is(err, domaincontract.ErrInvalidInput) {
+		return errs.Join(ErrInvalidRecord, err)
 	}
 	return err
 }

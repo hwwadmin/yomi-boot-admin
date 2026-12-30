@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"net/http"
 	"sort"
 	"strings"
 	"testing"
@@ -8,41 +9,38 @@ import (
 	"yomi-admin-backend/apps/server/internal/handler"
 
 	"github.com/getkin/kin-openapi/openapi3"
-	"github.com/gin-gonic/gin"
-	"github.com/hwwadmin/yomi-boot/component/core/router"
+	"github.com/hwwadmin/yomi-boot/web/router"
 )
 
-// apidocSelfRoutes 是 API 文档自身路由，不写入文档
-var apidocSelfRoutes = map[string]struct{}{
-	"GET /api/system/api-doc":                      {},
-	"GET /api/system/api-doc/schema":               {},
-	"GET /api/system/api-doc/swagger-ui.css":       {},
-	"GET /api/system/api-doc/swagger-ui-bundle.js": {},
-}
-
-// 复用生产装配。只注册路由，不执行请求，无需数据库或 Redis。
-// 两项对账均包含文档路由，只有权限目录需要健康检查探针。
-func registeredRoutes(prefix string, health router.Registrar) map[string]struct{} {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	group := engine.Group(prefix)
-	for _, registrar := range wire(container{}, health) {
-		if registrar != nil {
-			registrar.Routes(group)
+// 使用生产装配的注册入口，避免在测试里维护第二份业务路由清单。
+func registeredRoutes(t *testing.T, prefix string, health router.Registrar) map[string]struct{} {
+	t.Helper()
+	regs := wire(container{}, health)
+	if health != nil {
+		// 权限目录还覆盖探针和文档自身的路由。
+		regs = append(regs, handler.NewApiDocHandler(prefix))
+	}
+	mux := http.NewServeMux()
+	routes := make(map[string]struct{})
+	register := func(pattern string, h http.HandlerFunc) {
+		mux.HandleFunc(pattern, h)
+		method, path, ok := strings.Cut(pattern, " ")
+		if !ok {
+			t.Fatalf("missing method: %s", pattern)
+		}
+		routes[method+" "+prefix+path] = struct{}{}
+	}
+	for _, reg := range regs {
+		if reg != nil {
+			reg.Routes(register)
 		}
 	}
-	handler.NewApiDocHandler().Routes(group)
-
-	registered := make(map[string]struct{})
-	for _, route := range engine.Routes() {
-		registered[route.Method+" "+route.Path] = struct{}{}
-	}
-	return registered
+	return routes
 }
 
 // TestAPIDocCoverage 校验 openapi.yaml 与已注册路由双向一致。
 func TestAPIDocCoverage(t *testing.T) {
-	registered := registeredRoutes("", nil)
+	registered := registeredRoutes(t, "", nil)
 	loader := openapi3.NewLoader()
 	doc, err := loader.LoadFromData(api.Spec)
 	if err != nil {
@@ -61,9 +59,6 @@ func TestAPIDocCoverage(t *testing.T) {
 
 	var missing []string
 	for key := range registered {
-		if _, ok := apidocSelfRoutes[key]; ok {
-			continue
-		}
 		if _, ok := documented[key]; !ok {
 			missing = append(missing, key)
 		}

@@ -12,11 +12,8 @@ import (
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	usercontract "yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/response"
-
-	"github.com/gin-gonic/gin"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeActiveUserService 只实现按 ID 查询
@@ -45,23 +42,19 @@ func (f *fakeTokenRevoker) Revoke(_ context.Context, tokenValue string) error {
 	return nil
 }
 
-func newActiveUserEngine(t *testing.T, users usercontract.UserService, tokens token.TokenService, withSession bool) *gin.Engine {
+func newActiveUserEngine(t *testing.T, users usercontract.UserService, tokens token.TokenService, withSession bool) http.Handler {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-
-	engine := gin.New()
-	engine.Use(response.Middleware(response.DefaultEncoder{}))
-	if withSession {
-		engine.Use(func(c *gin.Context) {
-			ctx := token.WithSession(c.Request.Context(), &token.TokenSession{UserID: 7})
-			ctx = token.WithTokenValue(ctx, "tok")
-			c.Request = c.Request.WithContext(ctx)
-			c.Next()
-		})
+	endpoint := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	})
+	next := ActiveUser(users, tokens)(endpoint)
+	if !withSession {
+		return next
 	}
-	engine.Use(ActiveUser(users, tokens))
-	engine.GET("/secure", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
-	return engine
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := token.WithSession(r.Context(), &token.TokenSession{UserID: 7})
+		next.ServeHTTP(w, r.WithContext(token.WithTokenValue(ctx, "tok")))
+	})
 }
 
 func TestActiveUserAllowsEnabledUser(t *testing.T) {
@@ -82,7 +75,7 @@ func TestActiveUserAllowsEnabledUser(t *testing.T) {
 func TestActiveUserRejectsDisabledOrMissingUser(t *testing.T) {
 	cases := map[string]*fakeActiveUserService{
 		"禁用用户":  {user: &userentity.User{ID: 7, Status: userenums.UserStatusDisabled}},
-		"已删除用户": {err: errors.Sentinel(usercontract.ErrUserNotFound)},
+		"已删除用户": {err: errs.Sentinel(usercontract.ErrUserNotFound)},
 	}
 	for name, users := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -102,7 +95,7 @@ func TestActiveUserRejectsDisabledOrMissingUser(t *testing.T) {
 }
 
 func TestActiveUserFailsClosedOnStatusCheckError(t *testing.T) {
-	users := &fakeActiveUserService{err: errors.New("db down")}
+	users := &fakeActiveUserService{err: errs.New("db down")}
 	tokens := &fakeTokenRevoker{}
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/secure", nil)
@@ -134,7 +127,7 @@ func TestActiveUserSkipsCanceledRequest(t *testing.T) {
 }
 
 func TestActiveUserSkipsAnonymousRequest(t *testing.T) {
-	users := &fakeActiveUserService{err: errors.New("should not be called")}
+	users := &fakeActiveUserService{err: errs.New("should not be called")}
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/secure", nil)
 	newActiveUserEngine(t, users, &fakeTokenRevoker{}, false).ServeHTTP(recorder, req)
@@ -146,7 +139,7 @@ func TestActiveUserSkipsAnonymousRequest(t *testing.T) {
 
 func TestActiveUserRevokeFailureStillRejects(t *testing.T) {
 	users := &fakeActiveUserService{user: &userentity.User{ID: 7, Status: userenums.UserStatusDisabled}}
-	tokens := &fakeTokenRevoker{err: errors.New("redis down")}
+	tokens := &fakeTokenRevoker{err: errs.New("redis down")}
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/secure", nil)
 	newActiveUserEngine(t, users, tokens, true).ServeHTTP(recorder, req)

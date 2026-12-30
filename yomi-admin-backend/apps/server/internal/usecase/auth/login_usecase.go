@@ -9,14 +9,15 @@ import (
 	"yomi-admin-backend/domains/user/service_contract"
 
 	loginguard "yomi-admin-backend/apps/server/internal/support/loginguard"
+
 	rbaccontract "yomi-admin-backend/domains/rbac/service_contract"
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/bc/passwd"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/logger"
+	"github.com/hwwadmin/yomi-boot-infra/crypto/passwd"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
+	"github.com/hwwadmin/yomi-boot/logger"
 )
 
 const (
@@ -70,7 +71,7 @@ func NewLoginUsecase(
 // 空值仍由领域层按凭证错误处理，这里只拦长度。
 func validateLoginInput(in *view.LoginInput) error {
 	if len(in.Username) > maxLoginUsernameBytes || len(in.Password) > passwd.MaxPasswordBytes {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	return nil
 }
@@ -101,11 +102,11 @@ func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP
 	}
 	decision, err := uc.guard.BeforeAttempt(ctx, in.Username, clientIP)
 	if err != nil {
-		return nil, errors.WrapBiz(err, ErrLoginGuardUnavailable.Code, ErrLoginGuardUnavailable.Message)
+		return nil, errs.WrapBiz(err, ErrLoginGuardUnavailable.Code, ErrLoginGuardUnavailable.Message)
 	}
 	switch decision.Outcome {
 	case loginguard.OutcomeRateLimited:
-		return nil, errors.Sentinel(ErrLoginRateLimited)
+		return nil, errs.Sentinel(ErrLoginRateLimited)
 	case loginguard.OutcomeLocked:
 		return nil, loginLockedError(decision.RetryAfter)
 	}
@@ -118,11 +119,11 @@ func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP
 	// 并发请求无法同时越过阈值，验证码通过后的验密次数被严格限制。
 	reservation, err := uc.guard.ReserveAttempt(ctx, in.Username, clientIP)
 	if err != nil {
-		return nil, errors.WrapBiz(err, ErrLoginGuardUnavailable.Code, ErrLoginGuardUnavailable.Message)
+		return nil, errs.WrapBiz(err, ErrLoginGuardUnavailable.Code, ErrLoginGuardUnavailable.Message)
 	}
 	switch reservation.Outcome {
 	case loginguard.OutcomeRateLimited:
-		return nil, errors.Sentinel(ErrLoginRateLimited)
+		return nil, errs.Sentinel(ErrLoginRateLimited)
 	case loginguard.OutcomeLocked:
 		return nil, loginLockedError(reservation.RetryAfter)
 	}
@@ -133,7 +134,7 @@ func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP
 	})
 	if err != nil {
 		switch {
-		case errors.Is(err, service_contract.ErrInvalidCredential):
+		case errs.Is(err, service_contract.ErrInvalidCredential):
 			// 预占转为正式失败计数
 			failure, guardErr := uc.guard.RecordFailure(ctx, in.Username, clientIP)
 			if guardErr != nil {
@@ -141,7 +142,7 @@ func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP
 			} else if failure.Outcome == loginguard.OutcomeLocked {
 				return nil, loginLockedError(failure.RetryAfter)
 			}
-		case errors.Is(err, service_contract.ErrUserDisabled):
+		case errs.Is(err, service_contract.ErrUserDisabled):
 			// 密码正确但账号被禁用，不计失败；释放预占并清空该账号的历史失败计数
 			if guardErr := uc.guard.RecordSuccess(ctx, in.Username, clientIP); guardErr != nil {
 				logger.Warn(ctx, "清空账号登录失败计数失败", "error", guardErr)
@@ -171,12 +172,12 @@ func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP
 	tokenValue, err := uc.token.Issue(ctx, session)
 	if err != nil {
 		uc.releaseReservation(ctx, in.Username, clientIP)
-		return nil, errors.Wrap(err, "签发令牌失败")
+		return nil, errs.Wrap(err, "签发令牌失败")
 	}
 
 	if checkErr := uc.checkIssuedUser(ctx, out.User.ID); checkErr != nil {
 		uc.revokeIssuedToken(ctx, tokenValue)
-		if errors.Is(checkErr, service_contract.ErrUserDisabled) {
+		if errs.Is(checkErr, service_contract.ErrUserDisabled) {
 			if guardErr := uc.guard.RecordSuccess(ctx, in.Username, clientIP); guardErr != nil {
 				logger.Warn(ctx, "清空账号登录失败计数失败", "error", guardErr)
 			}
@@ -199,13 +200,13 @@ func (uc *LoginUsecase) login(ctx context.Context, in *view.LoginInput, clientIP
 func (uc *LoginUsecase) checkIssuedUser(ctx context.Context, userID int64) error {
 	user, err := uc.users.GetByID(ctx, userID)
 	if err != nil {
-		if errors.Is(err, service_contract.ErrUserNotFound) {
-			return errors.Sentinel(service_contract.ErrInvalidCredential)
+		if errs.Is(err, service_contract.ErrUserNotFound) {
+			return errs.Sentinel(service_contract.ErrInvalidCredential)
 		}
-		return errors.Wrap(err, "复核登录用户状态失败")
+		return errs.Wrap(err, "复核登录用户状态失败")
 	}
 	if user == nil || user.Status != userenums.UserStatusEnabled {
-		return errors.Sentinel(service_contract.ErrUserDisabled)
+		return errs.Sentinel(service_contract.ErrUserDisabled)
 	}
 	return nil
 }

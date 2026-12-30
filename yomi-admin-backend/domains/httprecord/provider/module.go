@@ -6,8 +6,7 @@ import (
 	"yomi-admin-backend/domains/httprecord/internal/service"
 	"yomi-admin-backend/domains/httprecord/service_contract"
 
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
 	"gorm.io/gorm"
 )
 

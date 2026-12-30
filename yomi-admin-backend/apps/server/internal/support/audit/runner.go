@@ -3,8 +3,8 @@ package audit
 import (
 	"context"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // OperatorFromContext 从令牌会话读取操作者快照；取不到时返回零值
@@ -35,7 +35,7 @@ func Run[T any](
 
 	defer func() {
 		if rec := recover(); rec != nil {
-			panicErr := errors.New("panic")
+			panicErr := errs.New("panic")
 			recorder.Finish(ctx, ref, finish(out, panicErr), OutcomeFromError(panicErr))
 			panic(rec)
 		}

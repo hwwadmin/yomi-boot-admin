@@ -10,8 +10,8 @@ import (
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeResetPasswordUser 只实现编排会调用到的重置密码契约方法
@@ -63,7 +63,7 @@ func TestResetUserPasswordCannotResetSelf(t *testing.T) {
 		NewPassword: "newpass1",
 		OperatorID:  7,
 	}, "")
-	if !errors.Is(err, support.ErrCannotOperateSelf) {
+	if !errs.Is(err, support.ErrCannotOperateSelf) {
 		t.Fatalf("重置自己期望 ErrCannotOperateSelf，实际 %v", err)
 	}
 	if guard.resetCalled != 0 || users.got != nil || len(tokens.revoked) != 0 {
@@ -83,7 +83,7 @@ func TestResetUserPasswordDeniedBySuperAdminGuard(t *testing.T) {
 		NewPassword: "newpass1",
 		OperatorID:  9,
 	}, "")
-	if !errors.Is(err, superadmin.ErrResetPasswordDenied) {
+	if !errs.Is(err, superadmin.ErrResetPasswordDenied) {
 		t.Fatalf("期望 ErrResetPasswordDenied，实际 %v", err)
 	}
 	if users.got != nil || len(tokens.revoked) != 0 {
@@ -98,7 +98,7 @@ func TestResetUserPasswordRejectsInvalidInput(t *testing.T) {
 	tokens := &fakeTokenService{}
 	uc := NewResetUserPasswordUsecase(users, guard, tokens, nil)
 
-	if err := uc.Execute(context.Background(), &view.ResetUserPasswordInput{ID: dto.JSONInt64(0), NewPassword: "newpass1", OperatorID: 1}, ""); !errors.Is(err, service_contract.ErrInvalidInput) {
+	if err := uc.Execute(context.Background(), &view.ResetUserPasswordInput{ID: dto.JSONInt64(0), NewPassword: "newpass1", OperatorID: 1}, ""); !errs.Is(err, service_contract.ErrInvalidInput) {
 		t.Fatalf("非法 ID 期望 ErrInvalidInput，实际 %v", err)
 	}
 	if guard.resetCalled != 0 {
@@ -118,7 +118,7 @@ func TestResetUserPasswordRevokedFailsAfterRetries(t *testing.T) {
 		NewPassword: "newpass1",
 		OperatorID:  1,
 	}, "")
-	if !errors.Is(err, support.ErrTokenRevokeFailed) {
+	if !errs.Is(err, support.ErrTokenRevokeFailed) {
 		t.Fatalf("期望 ErrTokenRevokeFailed，实际 %v", err)
 	}
 	if tokens.attempts != support.TokenRevokeAttempts {

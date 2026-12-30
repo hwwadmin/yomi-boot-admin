@@ -7,12 +7,11 @@ import (
 	"yomi-admin-backend/domains/user/service_contract"
 
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
-
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/common/token"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // UpdateUserUsecase 更新用户编排
@@ -32,7 +31,7 @@ func NewUpdateUserUsecase(users service_contract.UserService, guard superAdminGu
 func (uc *UpdateUserUsecase) Execute(ctx context.Context, in *view.UpdateUserInput) error {
 	id := in.ID.Int64()
 	if id <= 0 {
-		return errors.Sentinel(service_contract.ErrInvalidInput)
+		return errs.Sentinel(service_contract.ErrInvalidInput)
 	}
 	// 状态合法性由领域校验；这里只判断本次是否移除启用态，决定要不要进超管锁。
 	// 非法状态会走不加锁路径，最终由领域以 ErrInvalidInput 拒绝。

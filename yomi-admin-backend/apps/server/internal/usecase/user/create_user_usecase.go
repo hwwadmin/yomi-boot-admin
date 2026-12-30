@@ -8,8 +8,8 @@ import (
 
 	userinput "yomi-admin-backend/domains/user/pkg/shared/input"
 
-	dbtx "github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	frameworkidem "github.com/hwwadmin/yomi-boot/component/common/idempotency"
+	dbtx "github.com/hwwadmin/yomi-boot-infra/database/tx"
+	frameworkidem "github.com/hwwadmin/yomi-boot-infra/idempotency"
 )
 
 // operationCreateUser 是创建用户的幂等操作类型

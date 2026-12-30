@@ -9,48 +9,30 @@ import (
 
 	superadminredislock "yomi-admin-backend/apps/server/internal/support/superadmin/redislock"
 
-	"github.com/hwwadmin/yomi-boot/boot/server"
-	"github.com/hwwadmin/yomi-boot/component/core/config"
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
-	"github.com/hwwadmin/yomi-boot/component/core/router"
-	"github.com/hwwadmin/yomi-boot/plugin"
-	routerplugin "github.com/hwwadmin/yomi-boot/plugin/builtin/router"
-	"github.com/hwwadmin/yomi-boot/plugin/contract/base"
-
-	"github.com/gin-gonic/gin"
+	"github.com/hwwadmin/yomi-boot/appctx"
+	"github.com/hwwadmin/yomi-boot/web"
+	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
+	"github.com/hwwadmin/yomi-boot/web/router"
 )
 
-func routesDefinition() plugin.Definition {
-	return plugin.Definition{
-		ID:       "admin.routes",
-		Sections: []string{svcconfig.SectionKey, routerplugin.SectionKey},
-		Decide: func(cfg *config.Config) (plugin.Spec, error) {
-			biz := config.MustSection[svcconfig.BootConfig](cfg, svcconfig.SectionKey)
-			http := config.MustSection[routerplugin.BootConfig](cfg, routerplugin.SectionKey).ToConfig()
-			needs := []plugin.Port{modules.Port(), base.App.Port()}
-			if biz.Audit.EnabledOrDefault() {
-				needs = append(needs, recorder.Port())
-			}
-			return plugin.Value(server.Routes, needs, func(ctx context.Context, s plugin.Scope) (server.Routing, error) {
-				c := plugin.MustGet(s, modules)
-				if biz.Audit.EnabledOrDefault() {
-					c.auditRecorder = plugin.MustGet(s, recorder)
-				}
-				health := corehandler.NewHealthHandler("/api/v1/health", "/api/v1/health/ops", plugin.MustGet(s, base.App))
-				registrars := wire(c, health)
-				if biz.Docs.EnabledOrDefault() {
-					registrars = append(registrars, newDocsRegistrar(ctx, http))
-				}
-				skip, anonymous := splitPublicRoutes(biz.Auth.PublicRoutes())
-				return server.Routing{
-					Registrars:     registrars,
-					AnonymousPaths: anonymous,
-					Middlewares: []gin.HandlerFunc{
-						middleware.ActiveUser(c.users.Users, c.token),
-						middleware.RBAC(c.rbac.Auth, skip),
-					},
-				}, nil
-			}, nil), nil
+const (
+	healthPath = "/api/v1/health"
+	opsPath    = "/api/v1/health/ops"
+)
+
+func routes(ctx context.Context, c container, biz *svcconfig.BootConfig, info appctx.AppCtx, http router.Config) web.Routing {
+	health := corehandler.NewHealthHandler(healthPath, opsPath, info)
+	registrars := wire(c, health)
+	if biz.Docs.EnabledOrDefault() {
+		registrars = append(registrars, newDocsRegistrar(ctx, http))
+	}
+	skip, anonymous := splitPublicRoutes(biz.Auth.PublicRoutes())
+	return web.Routing{
+		Registrars:     registrars,
+		AnonymousPaths: anonymous,
+		Middlewares: []router.Middleware{
+			middleware.ActiveUser(c.users.Users, c.token),
+			middleware.RBAC(c.rbac.Auth, skip),
 		},
 	}
 }

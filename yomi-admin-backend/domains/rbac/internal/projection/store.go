@@ -15,13 +15,13 @@ import (
 	"yomi-admin-backend/domains/rbac/internal/repo_contract"
 	"yomi-admin-backend/domains/rbac/internal/snapshot"
 
-	"github.com/hwwadmin/yomi-boot/component/common/db/tx"
-	"github.com/hwwadmin/yomi-boot/component/common/distlock"
-	"github.com/hwwadmin/yomi-boot/component/common/redis"
-	"github.com/hwwadmin/yomi-boot/component/common/snowflake"
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	"github.com/hwwadmin/yomi-boot/component/core/logger"
-	"github.com/hwwadmin/yomi-boot/component/core/task"
+	"github.com/hwwadmin/yomi-boot-infra/database/tx"
+	"github.com/hwwadmin/yomi-boot-infra/distlock"
+	"github.com/hwwadmin/yomi-boot-infra/redis/contract"
+	"github.com/hwwadmin/yomi-boot-infra/snowflake"
+	"github.com/hwwadmin/yomi-boot/errs"
+	"github.com/hwwadmin/yomi-boot/logger"
+	"github.com/hwwadmin/yomi-boot/task"
 )
 
 const (
@@ -38,10 +38,10 @@ const (
 )
 
 // ErrBusy 表示投影正在被本实例或其它实例重建，调用方应降级到 SQL 直查
-var ErrBusy = errors.New("rbac projection: 投影重建进行中")
+var ErrBusy = errs.New("rbac projection: 投影重建进行中")
 
 // ErrTooLarge 表示序列化后的投影超过配置的体积上限
-var ErrTooLarge = errors.New("rbac projection: 投影体积超过上限")
+var ErrTooLarge = errs.New("rbac projection: 投影体积超过上限")
 
 // Config 是投影运行参数
 type Config struct {
@@ -63,7 +63,7 @@ type Loader interface {
 // Store 负责投影的读取、重建与刷新
 type Store struct {
 	cfg    Config
-	redis  redis.RedisService
+	redis  cache.Commands
 	locks  distlock.DistLockFactory
 	loader Loader
 	tx     tx.Executor
@@ -81,7 +81,7 @@ type Store struct {
 }
 
 // NewStore 创建投影存储
-func NewStore(cfg Config, rds redis.RedisService, locks distlock.DistLockFactory,
+func NewStore(cfg Config, rds cache.Commands, locks distlock.DistLockFactory,
 	loader Loader, executor tx.Executor, ids snowflake.Generator,
 ) (*Store, error) {
 	normalized, err := cfg.withDefaults()
@@ -89,7 +89,7 @@ func NewStore(cfg Config, rds redis.RedisService, locks distlock.DistLockFactory
 		return nil, err
 	}
 	if rds == nil || locks == nil || loader == nil || executor == nil || ids == nil {
-		return nil, errors.New("rbac projection: 依赖不能为空")
+		return nil, errs.New("rbac projection: 依赖不能为空")
 	}
 	return &Store{
 		cfg:    normalized,
@@ -151,7 +151,7 @@ func (s *Store) Refresh(ctx context.Context) (*snapshot.Snapshot, error) {
 	lock := s.locks.GetLock(s.cfg.LockKey, distlock.WithTTL(lockTTL))
 	acquired, err := lock.TryLockWithTimeout(ctx, s.cfg.LockWait)
 	if err != nil {
-		return nil, errors.Wrap(err, "获取 RBAC 投影刷新锁失败")
+		return nil, errs.Wrap(err, "获取 RBAC 投影刷新锁失败")
 	}
 	if !acquired {
 		return nil, ErrBusy
@@ -167,13 +167,13 @@ func (s *Store) RegisterBackground(tasks task.Loops) error {
 		if err := tasks.Loop("rbac-refresh", func(w task.Work) error {
 			if s.cfg.BootstrapWarmup {
 				runOnce(w, func(ctx context.Context) {
-					if err := s.WarmUp(ctx); err != nil && !errors.Is(err, ErrBusy) {
+					if err := s.WarmUp(ctx); err != nil && !errs.Is(err, ErrBusy) {
 						logger.Warn(ctx, "[RBAC] 启动期预热授权投影失败", "error", err)
 					}
 				})
 			}
 			return periodic(w, s.cfg.RefreshInterval, func(ctx context.Context) {
-				if _, err := s.Refresh(ctx); err != nil && !errors.Is(err, ErrBusy) {
+				if _, err := s.Refresh(ctx); err != nil && !errs.Is(err, ErrBusy) {
 					logger.Warn(ctx, "[RBAC] 定时刷新授权投影失败", "error", err)
 				}
 			})
@@ -194,7 +194,7 @@ func (s *Store) RegisterBackground(tasks task.Loops) error {
 
 // 每轮从读取到写回、解锁都计入在途工作，停机时拒绝下一轮。
 func runOnce(w task.Work, fn func(context.Context)) {
-	done, ok := w.AwaitAdmission()
+	done, ok := w.Admit()
 	if !ok {
 		return
 	}
@@ -299,12 +299,12 @@ func (s *Store) buildAndStore(ctx context.Context) (*snapshot.Snapshot, error) {
 		return nil, err
 	}
 	if graph == nil {
-		return nil, errors.New("rbac projection: 未读取到鉴权数据")
+		return nil, errs.New("rbac projection: 未读取到鉴权数据")
 	}
 
 	id, err := s.ids.NextID()
 	if err != nil {
-		return nil, errors.Wrap(err, "生成 RBAC 投影版本号失败")
+		return nil, errs.Wrap(err, "生成 RBAC 投影版本号失败")
 	}
 	snap := snapshot.Build(strconv.FormatInt(int64(id), 10), s.now().UnixMilli(), graph)
 
@@ -313,7 +313,7 @@ func (s *Store) buildAndStore(ctx context.Context) (*snapshot.Snapshot, error) {
 		return nil, err
 	}
 	if len(payload) > s.cfg.MaxBytes {
-		return nil, errors.Wrap(ErrTooLarge, "投影 %d 字节，上限 %d 字节", len(payload), s.cfg.MaxBytes)
+		return nil, errs.Wrap(ErrTooLarge, "投影 %d 字节，上限 %d 字节", len(payload), s.cfg.MaxBytes)
 	}
 	if err := s.redis.OpsStr4Set(ctx, s.cfg.Key, string(payload), 0); err != nil {
 		return nil, err
@@ -370,19 +370,19 @@ func (c Config) withDefaults() (Config, error) {
 	c.Key = strings.TrimSpace(c.Key)
 	c.LockKey = strings.TrimSpace(c.LockKey)
 	if c.Key == "" {
-		return Config{}, errors.New("rbac projection: 投影键不能为空")
+		return Config{}, errs.New("rbac projection: 投影键不能为空")
 	}
 	if c.LockKey == "" {
-		return Config{}, errors.New("rbac projection: 刷新锁键不能为空")
+		return Config{}, errs.New("rbac projection: 刷新锁键不能为空")
 	}
 	if c.MaxBytes <= 0 {
-		return Config{}, errors.New("rbac projection: 投影体积上限必须大于 0")
+		return Config{}, errs.New("rbac projection: 投影体积上限必须大于 0")
 	}
 	if c.LockWait <= 0 {
 		c.LockWait = 2 * time.Second
 	}
 	if c.MemorySync < 0 {
-		return Config{}, errors.New("rbac projection: 内存同步周期不能为负数")
+		return Config{}, errs.New("rbac projection: 内存同步周期不能为负数")
 	}
 	if c.RefreshInterval < 0 {
 		c.RefreshInterval = 0

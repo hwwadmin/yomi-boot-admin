@@ -4,8 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-
+	"github.com/hwwadmin/yomi-boot/errs"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -43,16 +42,16 @@ func (o OrderClause) validate() error {
 // ValidateSQLIdentifier 校验列名是否为安全的 SQL 标识符。
 func ValidateSQLIdentifier(name string) error {
 	if name == "" {
-		return errors.New("SQL 标识符不能为空")
+		return errs.New("SQL 标识符不能为空")
 	}
 	if len(name) > maxSQLIdentifierLen {
-		return errors.Newf("SQL 标识符过长: %s", name)
+		return errs.Newf("SQL 标识符过长: %s", name)
 	}
 	if !sqlIdentifierPattern.MatchString(name) {
-		return errors.Newf("非法 SQL 标识符: %s", name)
+		return errs.Newf("非法 SQL 标识符: %s", name)
 	}
 	if _, reserved := sqlReservedWords[strings.ToLower(name)]; reserved {
-		return errors.Newf("SQL 保留字不可作为标识符: %s", name)
+		return errs.Newf("SQL 保留字不可作为标识符: %s", name)
 	}
 	return nil
 }
@@ -60,7 +59,7 @@ func ValidateSQLIdentifier(name string) error {
 func applyOrders(query *gorm.DB, orders ...OrderClause) (*gorm.DB, error) {
 	for _, order := range orders {
 		if err := order.validate(); err != nil {
-			return nil, errors.Wrap(err, "非法排序字段")
+			return nil, errs.Wrap(err, "非法排序字段")
 		}
 		query = query.Order(clause.OrderByColumn{
 			Column: clause.Column{Name: order.Column},

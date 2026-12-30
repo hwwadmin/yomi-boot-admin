@@ -11,7 +11,7 @@ import (
 
 	userenums "yomi-admin-backend/domains/user/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 )
 
 // auditLogItem 是审计日志列表项
@@ -44,10 +44,8 @@ type auditLogFilter struct {
 // auditQueryTimeout 是等待异步审计落库的最长时间
 const auditQueryTimeout = 2 * time.Second
 
-// findAuditLogs 按条件查询审计日志。
-//
-// 审计写入是异步投递：业务动作返回时记录可能还在队列里，所以这里轮询到结果条数
-// 连续两次一致（最多等 auditQueryTimeout）再返回，避免"动作完成立刻查"的时序抖动。
+// findAuditLogs 等待异步审计落库。STARTED 和 FINISHED 分开写入，
+// 连续读到一条 STARTED 不能说明整次操作的记录都已写完。
 func findAuditLogs(t *testing.T, token string, filter auditLogFilter) []auditLogItem {
 	t.Helper()
 
@@ -66,6 +64,10 @@ func findAuditLogs(t *testing.T, token string, filter auditLogFilter) []auditLog
 	}
 	endpoint := API("/system/audit-log?" + query.Encode())
 
+	want := 2
+	if filter.Phase != "" || filter.Result != "" {
+		want = 1
+	}
 	deadline := time.Now().Add(auditQueryTimeout)
 	var last []auditLogItem
 	for {
@@ -74,7 +76,7 @@ func findAuditLogs(t *testing.T, token string, filter auditLogFilter) []auditLog
 			t.Fatalf("审计日志接口不可达: %s", body)
 		}
 		items := parsePage[auditLogItem](t, body).Items
-		if len(items) > 0 && len(items) == len(last) {
+		if len(items) >= want && len(items) == len(last) {
 			return items
 		}
 		last = items

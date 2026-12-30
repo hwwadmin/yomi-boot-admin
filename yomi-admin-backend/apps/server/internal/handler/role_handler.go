@@ -3,6 +3,7 @@ package handler
 
 import (
 	"context"
+	"net/http"
 	"yomi-admin-backend/apps/server/internal/support/httpx"
 	"yomi-admin-backend/apps/server/internal/view"
 
@@ -10,10 +11,8 @@ import (
 
 	rbacenums "yomi-admin-backend/domains/rbac/pkg/shared/enums"
 
-	corehandler "github.com/hwwadmin/yomi-boot/component/core/handler"
-	"github.com/hwwadmin/yomi-boot/component/core/shared/dto"
-
-	"github.com/gin-gonic/gin"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
+	corehandler "github.com/hwwadmin/yomi-boot/web/handler"
 )
 
 // RoleHandler 角色管理路由
@@ -52,109 +51,109 @@ func NewRoleHandler(deps RoleHandlerDeps) *RoleHandler {
 }
 
 // Routes 注册角色管理路由
-func (h *RoleHandler) Routes(router *gin.RouterGroup) {
-	router.GET("/api/system/role", h.page)
-	router.GET("/api/system/role/detail", h.get)
-	router.POST("/api/system/role/create", h.create)
-	router.POST("/api/system/role/update", h.update)
-	router.POST("/api/system/role/delete", h.delete)
-	router.POST("/api/system/role/set-status", h.setStatus)
-	router.POST("/api/system/role/bind-group", h.bindGroups)
+func (h *RoleHandler) Routes(register func(string, http.HandlerFunc)) {
+	register("GET /api/system/role", h.page)
+	register("GET /api/system/role/detail", h.get)
+	register("POST /api/system/role/create", h.create)
+	register("POST /api/system/role/update", h.update)
+	register("POST /api/system/role/delete", h.delete)
+	register("POST /api/system/role/set-status", h.setStatus)
+	register("POST /api/system/role/bind-group", h.bindGroups)
 }
 
-func (h *RoleHandler) page(c *gin.Context) {
+func (h *RoleHandler) page(w http.ResponseWriter, r *http.Request) {
 	in := &view.PageRolesInput{
-		PageInput: dto.PageInput{Page: httpx.QueryInt(c, "page", 1), PageSize: httpx.QueryInt(c, "pageSize", 10)},
-		Keyword:   c.Query("keyword"),
-		Status:    rbacenums.Status(c.Query("status")),
+		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
+		Keyword:   r.URL.Query().Get("keyword"),
+		Status:    rbacenums.Status(r.URL.Query().Get("status")),
 	}
-	httpx.Handle(c, func(ctx context.Context) (dto.PageOutput[view.RoleItem], error) {
+	httpx.Handle(w, r, func(ctx context.Context) (dto.PageOutput[view.RoleItem], error) {
 		return h.pageUC.Execute(ctx, in)
 	})
 }
 
-func (h *RoleHandler) get(c *gin.Context) {
-	id, ok := httpx.QueryID(c, "id")
+func (h *RoleHandler) get(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.QueryID(w, r, "id")
 	if !ok {
 		return
 	}
-	httpx.Handle(c, func(ctx context.Context) (*view.RoleDetailOutput, error) {
+	httpx.Handle(w, r, func(ctx context.Context) (*view.RoleDetailOutput, error) {
 		return h.getUC.Execute(ctx, id)
 	})
 }
 
-func (h *RoleHandler) create(c *gin.Context) {
+func (h *RoleHandler) create(w http.ResponseWriter, r *http.Request) {
 	var in view.CreateRoleInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	in.IdempotencyKey = httpx.IdempotencyKey(c)
-	httpx.Handle(c, func(ctx context.Context) (*view.RoleItem, error) {
+	in.IdempotencyKey = httpx.IdempotencyKey(r)
+	httpx.Handle(w, r, func(ctx context.Context) (*view.RoleItem, error) {
 		return h.createUC.Execute(ctx, &in)
 	})
 }
 
-func (h *RoleHandler) update(c *gin.Context) {
+func (h *RoleHandler) update(w http.ResponseWriter, r *http.Request) {
 	var in view.UpdateRoleInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.updateUC.Execute(ctx, &in)
 	})
 }
 
-func (h *RoleHandler) delete(c *gin.Context) {
+func (h *RoleHandler) delete(w http.ResponseWriter, r *http.Request) {
 	var in view.DeleteRoleInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.deleteUC.Execute(ctx, &in)
 	})
 }
 
-func (h *RoleHandler) setStatus(c *gin.Context) {
+func (h *RoleHandler) setStatus(w http.ResponseWriter, r *http.Request) {
 	var in view.SetRoleStatusInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.setStatusUC.Execute(ctx, &in)
 	})
 }
 
-func (h *RoleHandler) bindGroups(c *gin.Context) {
+func (h *RoleHandler) bindGroups(w http.ResponseWriter, r *http.Request) {
 	var in view.BindRoleGroupsInput
-	if !corehandler.BindJSON(c, &in) {
+	if !corehandler.BindJSON(w, r, &in) {
 		return
 	}
-	opID, ok := httpx.OperatorID(c)
+	opID, ok := httpx.OperatorID(w, r)
 	if !ok {
 		return
 	}
 	in.OperatorID = opID
-	httpx.HandleVoid(c, func(ctx context.Context) error {
+	httpx.HandleVoid(w, r, func(ctx context.Context) error {
 		return h.bindGroupsUC.Execute(ctx, &in)
 	})
 }

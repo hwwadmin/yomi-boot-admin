@@ -7,7 +7,7 @@ import (
 	"yomi-admin-backend/domains/sysparam/pkg/shared/entity"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // fakeRepo 内存版参数仓储：按存储顺序维护，支持注入查询故障
@@ -89,11 +89,11 @@ func (f *fakeRepo) FindEnabledByKeys(_ context.Context, keys []string) ([]*entit
 func (f *fakeRepo) CreateParam(_ context.Context, param *entity.Param, _ int64) error {
 	if f.dupOnNew {
 		f.dupOnNew = false
-		return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+		return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 	}
 	for _, row := range f.rows {
 		if row.Key == param.Key {
-			return errors.Sentinel(repo_contract.ErrDuplicatedKey)
+			return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 		}
 	}
 	f.rows = append(f.rows, param)
@@ -108,7 +108,7 @@ func (f *fakeRepo) UpdateParam(_ context.Context, param *entity.Param, _ int64) 
 			return nil
 		}
 	}
-	return errors.New("参数不存在: " + param.Key)
+	return errs.New("参数不存在: " + param.Key)
 }
 
 func (f *fakeRepo) UpdateParamStatus(_ context.Context, id int64, status enums.Status, _ int64) error {
@@ -118,7 +118,7 @@ func (f *fakeRepo) UpdateParamStatus(_ context.Context, id int64, status enums.S
 			return nil
 		}
 	}
-	return errors.New("参数不存在")
+	return errs.New("参数不存在")
 }
 
 func (f *fakeRepo) DeleteParam(_ context.Context, id int64) error {
@@ -128,7 +128,7 @@ func (f *fakeRepo) DeleteParam(_ context.Context, id int64) error {
 			return nil
 		}
 	}
-	return errors.New("参数不存在")
+	return errs.New("参数不存在")
 }
 
 // newTestIDs 递增生成实体 ID

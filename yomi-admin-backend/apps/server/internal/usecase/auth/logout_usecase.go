@@ -4,7 +4,7 @@ package auth
 import (
 	"context"
 
-	"github.com/hwwadmin/yomi-boot/component/common/token"
+	token "github.com/hwwadmin/yomi-boot-infra/token/contract"
 )
 
 // LogoutUsecase 登出编排：撤销当前 Token

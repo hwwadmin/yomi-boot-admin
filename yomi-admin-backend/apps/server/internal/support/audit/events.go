@@ -5,8 +5,7 @@ import (
 	"context"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
 
-	"github.com/hwwadmin/yomi-boot/component/core/errors"
-	sharederr "github.com/hwwadmin/yomi-boot/component/core/shared/error"
+	"github.com/hwwadmin/yomi-boot/errs"
 )
 
 // 审计事件编码，落库后是前端契约；新增事件在此追加编码。
@@ -68,9 +67,9 @@ func OutcomeFromError(err error) Outcome {
 		return Outcome{Result: enums.ResultSuccess, BizCode: "OK"}
 	}
 
-	var biz *errors.BizError
-	if errors.As(err, &biz) && biz != nil && biz.Code != "" {
+	var biz *errs.BizError
+	if errs.As(err, &biz) && biz != nil && biz.Code != "" {
 		return Outcome{Result: enums.ResultFailure, BizCode: biz.Code}
 	}
-	return Outcome{Result: enums.ResultFailure, BizCode: sharederr.ErrInternal.Error()}
+	return Outcome{Result: enums.ResultFailure, BizCode: errs.ErrInternal.Error()}
 }

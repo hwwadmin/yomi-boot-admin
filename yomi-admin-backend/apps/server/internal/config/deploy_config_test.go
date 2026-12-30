@@ -6,10 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hwwadmin/yomi-boot/boot/server"
-	coreconfig "github.com/hwwadmin/yomi-boot/component/core/config"
-	"github.com/hwwadmin/yomi-boot/plugin/builtin"
-	routerplugin "github.com/hwwadmin/yomi-boot/plugin/builtin/router"
+	"github.com/hwwadmin/yomi-boot-infra/standard"
+	coreconfig "github.com/hwwadmin/yomi-boot/config"
 )
 
 // 按框架实际的 YAML 标量展开和切片解码规则验证代理列表。
@@ -19,15 +17,12 @@ func TestDeployConfigTrustedProxies(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			check := func(want []string) {
 				t.Helper()
-				reg := coreconfig.NewRegistry().Register(ConfigSection())
-				for _, section := range builtin.DefaultConfigs(server.Layers) {
-					reg.Register(section())
-				}
-				cfg, err := coreconfig.LoadConfig(filepath.Join("..", "..", "config", name), reg)
-				if err != nil {
+				var infra standard.Config
+				var biz BootConfig
+				if err := coreconfig.Load(filepath.Join("..", "..", "config", name), append(infra.Sections(), coreconfig.Bind(SectionKey, &biz))...); err != nil {
 					t.Fatal(err)
 				}
-				got := coreconfig.MustSection[routerplugin.BootConfig](cfg, routerplugin.SectionKey).TrustedProxies
+				got := infra.Web.HTTP.TrustedProxies
 				if !slices.Equal(got, want) {
 					t.Fatalf("trusted_proxies = %q, want %q", got, want)
 				}

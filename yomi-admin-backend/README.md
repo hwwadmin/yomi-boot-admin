@@ -1,6 +1,8 @@
 # yomi-admin-backend
 
-Yomi 管理后台后端：Go 1.26 + [yomi-boot v1.0.3](https://github.com/hwwadmin/yomi-boot/tree/v1.0.3)。前端在 `../yomi-admin-web`。
+Yomi 管理后台后端使用 Go 1.26 和 `net/http`。前端在 `../yomi-admin-web`。
+
+后端 7 个 Go 模块统一使用 `yomi-boot v1.0.4-rc.1`，按需引入 `yomi-boot-infra` 的 `v1.0.0-rc.1` 子模块。只需检出 `yomi-boot-admin`，Go 会下载框架依赖。业务域和 `persist` 仍使用本仓库内的源码。
 
 ## 环境要求
 
@@ -29,15 +31,22 @@ cd apps/server
 YOMI_CONFIG=dev go run ./cmd
 ```
 
-服务默认监听 `8080`。Gin 启动时默认隐藏调试警告和路由列表。需要查看路由时，设置 `GIN_MODE=debug` 后重新启动。业务日志和访问日志仍由 `log` 配置控制。
+服务默认监听 `8080`。业务日志和访问日志由 `log` 配置控制。
+
+[启动入口](apps/server/internal/bootstrap/server.go) 先加载 `standard.Config` 和 `biz`，校验 DB、Redis、Token 以及登录防护和验证码刷新需要的限流配置。`standard.Open` 打开基础设施，`provideModules` 直接接收数据库、事务、ID、缓存、锁、限流和会话接口。传入的 `*token.Service` 必须在编译期满足 `userusecase.SessionTokens`，包括 `ListByUserID`。
+
+路由从 `biz.auth.public_paths` 一次生成令牌免验证路径和按方法区分的 RBAC 跳过清单。Admin 使用 `http_record.provider: memory`。关闭采集和消费时不创建记录队列。HTTP 停止接入、完成在途请求后，审计和访问记录队列排空，最后关闭共享连接。
+
+GORM 复用框架的 SQL 连接池。仓储用 `orm.Exec(ctx, db)` 参与同一连接池的业务事务，独立审计保留根句柄。
 
 ## 从 yomi-boot v1.0.2 升级
 
 7 个 Go 模块使用同一版本。启动入口见 [cmd/main.go](apps/server/cmd/main.go)，业务装配见 [bootstrap.New](apps/server/internal/bootstrap/server.go)。使用外部配置文件时，请同步以下设置。
 
-- 删除 `http.shutdown_timeout_seconds`。应用通过 `app.Options.ShutdownTimeout` 设置停机总预算，默认 10 秒。停机时先等待在途请求，再排空审计和访问记录队列，最后释放数据库等资源。内存队列满或强制退出时仍可能丢失记录。
+- 删除 `http.shutdown_timeout_seconds`。Admin 将 `app.Options.ShutdownTimeout` 设为 10 秒。自收到停机信号起，前 5 秒用于等待在途请求并依次排空 HTTP 入口、访问记录和审计队列。第 7.5 秒前停止后台任务，第 10 秒前按登记逆序释放资源。内存队列满或强制退出时仍可能丢失记录。
+- 如果无法确认任务退出或资源释放结果，`Run` 返回包含 `app.ErrBusy` 的错误。保留尚未释放的全部资源，交给进程退出时回收。`Snapshot().Blockers` 记录触发保护的资源和阶段。
 - `YOMI_ADMIN_HTTP_TRUSTED_PROXIES` 使用英文逗号分隔多个地址，例如 `127.0.0.1,::1`。原来传 JSON 数组的部署需要改成这个格式。直接在 YAML 里配置时也可使用原生列表。
-- `http_record.provider=memory` 时，消费跟随 `http_record.enabled`。若改用 Kafka 或 Redis Stream 并在本进程消费，须显式设置 `http_record.consumer.enabled=true`。
+- `http_record.provider=memory` 时，消费跟随 `http_record.enabled`。当前启动入口只接入内存队列。使用 Kafka 或 Redis Stream 需要在启动代码中显式构造发布和订阅端。
 - 开启登录保护或将 `biz.captcha.refresh_interval_seconds` 设为正数时，须启用 `ratelimit.enabled`。启动前可在后端根目录运行 `go test ./apps/server/internal/bootstrap ./apps/server/internal/config` 校验仓库中的两套配置。
 
 ## 使用
@@ -70,6 +79,16 @@ make architecture  # 模块与依赖方向、启动计划、业务路由、OpenA
 make check  # fmt + vet + lint，含 architecture
 make test   # 单元测试
 ```
+
+### 验证停机时的最后一次登录
+
+[停机测试](apps/server/test/shutdown_test.go)在独立端口启动第二个实例，登录失败后立即停机，再从仍在运行的实例查询该请求的访问记录和两条审计记录。仅在隔离的测试环境运行，关闭登录验证码并开启访问记录和审计。
+
+- `YOMI_TEST_BASE_URL` 指向已启动的测试服务。
+- `YOMI_TEST_SHUTDOWN_CONFIG` 填第二个实例的配置文件绝对路径。两个实例共用测试数据库和 Redis，端口和 Snowflake worker ID 各自独立。
+- `YOMI_TEST_SHUTDOWN_URL` 指向第二个实例的服务地址。
+
+设置后执行 `go test -count=1 ./apps/server/test -run '^TestLoginImmediatelyBeforeShutdown$' -v`。未指定停机测试配置时会跳过此用例。
 
 ## 更多
 
