@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS `t_user` (
     `delete_by`     BIGINT       DEFAULT NULL COMMENT '删除人ID',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_username` (`username`),
-    KEY `idx_delete_time` (`delete_time`)
+    KEY `idx_user_active_list` (`delete_time`, `id`, `username`, `nickname`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户';
 
 -- ============================================================
@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS `t_rbac_user_role_rel` (
     `delete_by`   BIGINT   DEFAULT NULL COMMENT '删除人ID',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_user_role` (`user_id`, `role_id`),
-    KEY `idx_role_id` (`role_id`)
+    KEY `idx_role_active_users` (`role_id`, `delete_time`, `user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户-角色关系';
 
 CREATE TABLE IF NOT EXISTS `t_rbac_role_group_rel` (
@@ -174,7 +174,7 @@ CREATE TABLE IF NOT EXISTS `t_http_record` (
     UNIQUE KEY `uk_traceparent_request` (`trace_parent`, `request_at`),
     KEY `idx_request_at` (`request_at`),
     KEY `idx_user_id` (`user_id`),
-    KEY `idx_delete_time` (`delete_time`)
+    KEY `idx_http_active_time` (`delete_time`, `request_at`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='HTTP 访问记录';
 
 -- ============================================================
@@ -224,6 +224,7 @@ CREATE TABLE IF NOT EXISTS `t_audit_log` (
     `delete_by`     BIGINT       DEFAULT NULL COMMENT '删除人ID',
     PRIMARY KEY (`id`),
     KEY `idx_audit_id` (`audit_id`),
+    KEY `idx_audit_active_time` (`delete_time`, `create_time`, `id`),
     KEY `idx_create_time` (`create_time`),
     KEY `idx_phase_create_time` (`phase`, `create_time`),
     KEY `idx_operator_id_create_time` (`operator_id`, `create_time`),

@@ -58,6 +58,23 @@ func TestHttpRecordPageAndDetail(t *testing.T) {
 		t.Fatalf("访问记录内容不符合预期: %+v", record)
 	}
 
+	if record.TraceParent == "" {
+		t.Fatal("样本缺少 traceparent")
+	}
+	for _, tc := range []struct {
+		trace string
+		total int
+	}{{record.TraceParent, 1}, {record.TraceParent[:len(record.TraceParent)-1], 0}} {
+		body, ok := Get(API("/system/http-record?traceParent="+url.QueryEscape(tc.trace)+rangeQuery), adminToken)
+		if !ok {
+			t.Fatal("访问记录精确查询不可达")
+		}
+		exact := parsePage[httpRecordItem](t, body)
+		if int(exact.Total) != tc.total || len(exact.Items) != tc.total || (tc.total == 1 && exact.Items[0].ID != record.ID) {
+			t.Fatalf("按 traceparent 精确匹配错误: %+v", exact)
+		}
+	}
+
 	body, ok := Get(API("/system/http-record/detail?id="+record.ID), adminToken)
 	if !ok {
 		t.Fatalf("访问记录详情接口不可达: %s", body)

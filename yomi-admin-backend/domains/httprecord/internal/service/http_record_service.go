@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"strings"
 	"time"
+
 	"yomi-admin-backend/domains/httprecord/internal/repo_contract"
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
 	"yomi-admin-backend/domains/httprecord/pkg/shared/enums"
@@ -125,6 +126,7 @@ func (s *RecordService) Page(ctx context.Context, in *input.PageRecordsInput) (*
 
 	items, total, err := s.records.Page(ctx, &repo_contract.RecordFilter{
 		Keyword:     in.Keyword,
+		TraceParent: in.TraceParent,
 		Method:      method,
 		StatusClass: string(statusClass),
 		UserID:      in.UserID,

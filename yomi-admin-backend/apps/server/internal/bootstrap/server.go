@@ -8,7 +8,6 @@ import (
 	"yomi-admin-backend/apps/server/internal/support"
 	"yomi-admin-backend/apps/server/internal/support/audit"
 	"yomi-admin-backend/apps/server/internal/support/loginguard"
-	"yomi-admin-backend/persist/orm"
 
 	svcconfig "yomi-admin-backend/apps/server/internal/config"
 
@@ -146,11 +145,6 @@ func provideModules(
 	limiter redisratelimit.LimitService,
 	token userusecase.SessionTokens,
 ) (container, error) {
-	store, err := orm.Open(db.Root, db.Dialect)
-	if err != nil {
-		return container{}, err
-	}
-
 	idemRepo := frameworkidem.NewRepository(db.Root)
 	captchaStore, err := captcha.NewRedisStore(redis, captcha.RedisStoreConfig{
 		KeyPrefix: cfg.Captcha.KeyPrefixOrDefault(),
@@ -164,7 +158,7 @@ func provideModules(
 	}
 
 	rbacModule, err := rbacprovider.Provide(rbacprovider.Deps{
-		DB: store, DBType: db.Dialect, IDGenerator: generator,
+		DB: db.Root, IDGenerator: generator,
 		Redis: redis, Locks: lockFactory, Tx: executor, Cache: toRbacCacheOptions(cfg.Rbac.Cache),
 	})
 	if err != nil {
@@ -172,17 +166,17 @@ func provideModules(
 	}
 	return container{
 		users: userprovider.Provide(userprovider.Deps{
-			DB: store, DBType: db.Dialect, IDGenerator: generator,
+			DB: db.Root, IDGenerator: generator,
 		}),
 		rbac: rbacModule,
 		records: httprecordprovider.Provide(httprecordprovider.Deps{
-			DB: store, IDGenerator: generator,
+			DB: db.Root, IDGenerator: generator,
 		}),
 		audit: auditlogprovider.Provide(auditlogprovider.Deps{
-			DB: store, IDGenerator: generator,
+			DB: db.Root, IDGenerator: generator,
 		}),
 		sysparam: sysparamprovider.Provide(sysparamprovider.Deps{
-			DB: store, DBType: db.Dialect, IDGenerator: generator,
+			DB: db.Root, IDGenerator: generator,
 		}),
 		tx:              executor,
 		token:           token,

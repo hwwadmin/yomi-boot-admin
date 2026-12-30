@@ -5,7 +5,7 @@
 --   seed_20_rbac.sql  RBAC 域（角色 / 权限目录 / 权限组及关系）
 -- 不在此指定库名：先自行建库（ENCODING UTF8，库名与 dev.yml 的 database 一致），
 -- 执行时选中它，例如：psql -U postgres -d yomi_admin -f script/sql/schema_pgsql.sql
--- update_time 的 MySQL ON UPDATE 语义由应用层（GORM autoUpdateTime）维护，PG 侧不设触发器。
+-- 各域仓储在 UPDATE 时显式写入 update_time，PG 侧不设触发器。
 -- PostgreSQL 的索引/约束名在同一 schema 内必须唯一，除 t_sys_biz 外统一加表名前缀；
 -- t_sys_biz 沿用 yomi-boot 的 sql/pgsql/t_sys_biz.sql 命名，避免与框架脚本重复建索引。
 
@@ -172,6 +172,7 @@ CREATE TABLE IF NOT EXISTS t_rbac_user_role_rel (
 );
 
 CREATE INDEX IF NOT EXISTS idx_t_rbac_user_role_rel_role_id ON t_rbac_user_role_rel (role_id);
+CREATE INDEX IF NOT EXISTS idx_t_rbac_user_role_rel_active_users ON t_rbac_user_role_rel (role_id, user_id) WHERE delete_time IS NULL;
 
 COMMENT ON TABLE t_rbac_user_role_rel IS '用户-角色关系';
 COMMENT ON COLUMN t_rbac_user_role_rel.id IS '主键（雪花ID）';
@@ -276,6 +277,7 @@ CREATE TABLE IF NOT EXISTS t_http_record (
 );
 
 CREATE INDEX IF NOT EXISTS idx_t_http_record_request_at ON t_http_record (request_at);
+CREATE INDEX IF NOT EXISTS idx_t_http_record_active_time ON t_http_record (request_at, id) WHERE delete_time IS NULL;
 CREATE INDEX IF NOT EXISTS idx_t_http_record_user_id ON t_http_record (user_id);
 CREATE INDEX IF NOT EXISTS idx_t_http_record_delete_time ON t_http_record (delete_time);
 
@@ -375,6 +377,7 @@ CREATE TABLE IF NOT EXISTS t_audit_log (
 
 CREATE INDEX IF NOT EXISTS idx_t_audit_log_audit_id ON t_audit_log (audit_id);
 CREATE INDEX IF NOT EXISTS idx_t_audit_log_create_time ON t_audit_log (create_time);
+CREATE INDEX IF NOT EXISTS idx_t_audit_log_active_time ON t_audit_log (create_time, id) WHERE delete_time IS NULL;
 CREATE INDEX IF NOT EXISTS idx_t_audit_log_phase_create_time ON t_audit_log (phase, create_time);
 CREATE INDEX IF NOT EXISTS idx_t_audit_log_operator_id_create_time ON t_audit_log (operator_id, create_time);
 CREATE INDEX IF NOT EXISTS idx_t_audit_log_event_code_create_time ON t_audit_log (event_code, create_time);

@@ -11,6 +11,7 @@ import (
 type PageRecordsInput struct {
 	dto.PageInput
 	Keyword     string `json:"keyword"`
+	TraceParent string `json:"traceParent"`
 	Method      string `json:"method"`
 	StatusClass string `json:"statusClass"`
 	UserID      int64  `json:"userId"`

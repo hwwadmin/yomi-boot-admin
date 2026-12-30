@@ -2,19 +2,17 @@
 package provider
 
 import (
+	"database/sql"
 	"yomi-admin-backend/domains/user/internal/repo"
 	"yomi-admin-backend/domains/user/internal/service"
 	"yomi-admin-backend/domains/user/service_contract"
 
-	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
 	"github.com/hwwadmin/yomi-boot-infra/snowflake"
-	"gorm.io/gorm"
 )
 
 // Deps 装配依赖
 type Deps struct {
-	DB          *gorm.DB
-	DBType      dialect.DbType
+	DB          *sql.DB
 	IDGenerator snowflake.Generator
 }
 
@@ -25,6 +23,6 @@ type Module struct {
 
 // Provide 装配 user 域
 func Provide(deps Deps) Module {
-	userRepo := repo.NewUserRepo(deps.DB, deps.DBType)
+	userRepo := repo.NewUserRepo(deps.DB)
 	return Module{Users: service.NewUserService(userRepo, deps.IDGenerator)}
 }

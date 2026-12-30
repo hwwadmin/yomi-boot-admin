@@ -2,19 +2,17 @@
 package provider
 
 import (
+	"database/sql"
 	"yomi-admin-backend/domains/sysparam/internal/repo"
 	"yomi-admin-backend/domains/sysparam/internal/service"
 	"yomi-admin-backend/domains/sysparam/service_contract"
 
-	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
 	"github.com/hwwadmin/yomi-boot-infra/snowflake"
-	"gorm.io/gorm"
 )
 
 // Deps 装配依赖
 type Deps struct {
-	DB          *gorm.DB
-	DBType      dialect.DbType
+	DB          *sql.DB
 	IDGenerator snowflake.Generator
 }
 
@@ -26,7 +24,7 @@ type Module struct {
 
 // Provide 装配 sysparam 域
 func Provide(deps Deps) Module {
-	paramRepo := repo.NewSysParamRepo(deps.DB, deps.DBType)
+	paramRepo := repo.NewSysParamRepo(deps.DB)
 	return Module{
 		Admin:  service.NewSysParamAdminService(paramRepo, deps.IDGenerator),
 		Reader: service.NewSysParamReaderService(paramRepo),

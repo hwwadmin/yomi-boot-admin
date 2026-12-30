@@ -1,4 +1,6 @@
 {
+  "exactMatch": "精确匹配 Traceparent",
+  "exactPlaceholder": "请输入完整 Traceparent",
   "searchPlaceholder": "路径 / Traceparent / 客户端 IP",
   "allMethods": "全部方法",
   "allStatus": "全部状态",

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+
 	"yomi-admin-backend/domains/user/internal/repo_contract"
 	"yomi-admin-backend/domains/user/pkg/shared/entity"
 	"yomi-admin-backend/domains/user/pkg/shared/enums"
@@ -70,14 +71,18 @@ func (r *fakeUserRepo) ExistsByUsername(_ context.Context, username string) (boo
 	return ok, nil
 }
 
-func (r *fakeUserRepo) Page(_ context.Context, keyword string, status enums.UserStatus, userIDs []int64, page, pageSize int) ([]*entity.User, int64, error) {
+func (r *fakeUserRepo) Page(_ context.Context, in input.PageUsersInput) ([]*entity.User, int64, error) {
+	keyword, status, userIDs, page, pageSize := in.Keyword, in.Status, in.UserIDs, in.Page, in.PageSize
 	allowed := make(map[int64]struct{}, len(userIDs))
 	for _, id := range userIDs {
 		allowed[id] = struct{}{}
 	}
 	items := make([]*entity.User, 0, len(r.users))
 	for _, user := range r.users {
-		if keyword != "" && !strings.Contains(user.Username, keyword) {
+		if in.Username != "" && user.Username != in.Username {
+			continue
+		}
+		if keyword != "" && !strings.Contains(user.Username, keyword) && !strings.Contains(user.Nickname, keyword) {
 			continue
 		}
 		if status != "" && user.Status != status {

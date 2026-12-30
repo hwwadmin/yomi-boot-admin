@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
 	"yomi-admin-backend/domains/httprecord/internal/repo_contract"
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
 	"yomi-admin-backend/domains/httprecord/pkg/shared/input"
@@ -160,6 +161,7 @@ func TestRecordServicePageNormalizesFilter(t *testing.T) {
 	records := &fakeRecordRepo{}
 	svc := NewRecordService(records, fixedIDGenerator{id: 104})
 	if _, err := svc.Page(context.Background(), &input.PageRecordsInput{
+		TraceParent: "trace",
 		Method:      "get",
 		StatusClass: "4XX",
 		StartTime:   1,
@@ -169,7 +171,7 @@ func TestRecordServicePageNormalizesFilter(t *testing.T) {
 	}
 
 	filter := records.lastFilter
-	if filter.Method != "GET" || filter.StatusClass != "4xx" {
+	if filter.Method != "GET" || filter.StatusClass != "4xx" || filter.TraceParent != "trace" {
 		t.Fatalf("filter = %+v", filter)
 	}
 }

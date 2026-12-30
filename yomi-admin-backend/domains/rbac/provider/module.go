@@ -2,25 +2,23 @@
 package provider
 
 import (
+	"database/sql"
 	"time"
 	"yomi-admin-backend/domains/rbac/internal/projection"
 	"yomi-admin-backend/domains/rbac/internal/repo"
 	"yomi-admin-backend/domains/rbac/internal/service"
 	"yomi-admin-backend/domains/rbac/service_contract"
 
-	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
 	"github.com/hwwadmin/yomi-boot-infra/database/tx"
 	"github.com/hwwadmin/yomi-boot-infra/distlock"
 	"github.com/hwwadmin/yomi-boot-infra/redis/contract"
 	"github.com/hwwadmin/yomi-boot-infra/snowflake"
 	"github.com/hwwadmin/yomi-boot/task"
-	"gorm.io/gorm"
 )
 
 // Deps 装配依赖
 type Deps struct {
-	DB          *gorm.DB
-	DBType      dialect.DbType
+	DB          *sql.DB
 	IDGenerator snowflake.Generator
 	Redis       cache.Commands
 	Locks       distlock.DistLockFactory
@@ -51,7 +49,7 @@ type Module struct {
 
 // Provide 装配 rbac 域
 func Provide(deps Deps) (Module, error) {
-	rbacRepo := repo.NewRbacRepo(deps.DB, deps.DBType)
+	rbacRepo := repo.NewRbacRepo(deps.DB)
 
 	var authProjection *projection.Store
 	if deps.Cache.Enabled {

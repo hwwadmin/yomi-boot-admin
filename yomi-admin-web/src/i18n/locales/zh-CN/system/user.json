@@ -1,4 +1,6 @@
 {
+  "exactMatch": "精确匹配用户名",
+  "exactPlaceholder": "请输入完整用户名",
   "searchPlaceholder": "请输入用户名 / 昵称",
   "add": "新增用户",
   "columns": {

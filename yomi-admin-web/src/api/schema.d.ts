@@ -1630,6 +1630,8 @@ export interface operations {
                 pageSize?: components["parameters"]["PageSize"];
                 /** @description 模糊匹配关键字 */
                 keyword?: components["parameters"]["Keyword"];
+                /** @description 登录名精确匹配，与 keyword 及其他条件同时生效 */
+                username?: string;
                 /** @description 按账号状态过滤，缺省查全部 */
                 status?: components["schemas"]["Status"];
                 /** @description 按已绑角色 ID 过滤，缺省查全部 */
@@ -2248,6 +2250,8 @@ export interface operations {
                 pageSize?: components["parameters"]["PageSize"];
                 /** @description 模糊匹配关键字 */
                 keyword?: components["parameters"]["Keyword"];
+                /** @description 完整 traceparent精确匹配，与 keyword 及其他条件同时生效 */
+                traceParent?: string;
                 /** @description 请求方法精确匹配，如 GET / POST */
                 method?: string;
                 /** @description HTTP 状态码分类，如 2xx / 4xx / 5xx */

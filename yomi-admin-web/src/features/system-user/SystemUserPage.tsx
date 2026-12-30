@@ -6,6 +6,7 @@ import { CreateButton } from '@/components/admin/create-button'
 import { FilterSearchInput } from '@/components/admin/filter-search-input'
 import { ListPage } from '@/components/admin/list-page'
 import { StatusFilterSelect } from '@/components/admin/status-filter-select'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Select } from '@/components/ui/select'
 import { listAllRoles } from '@/features/rbac'
 import { getUserPage } from '@/features/system-user/api'
@@ -28,6 +29,7 @@ type UserListParams = {
   page: number
   pageSize: number
   keyword: string
+  exact: string
   roleId: string
   status: Status | ''
 }
@@ -36,6 +38,7 @@ const DEFAULT_PARAMS: UserListParams = {
   page: 1,
   pageSize: 10,
   keyword: '',
+  exact: '',
   roleId: '',
   status: '',
 }
@@ -74,7 +77,9 @@ export function SystemUserPage() {
         {
           page: listParams.page,
           pageSize: listParams.pageSize,
-          keyword: listParams.keyword || undefined,
+          ...(listParams.exact === '1'
+            ? { username: listParams.keyword || undefined }
+            : { keyword: listParams.keyword || undefined }),
           roleId: listParams.roleId || undefined,
           status: listParams.status || undefined,
         },
@@ -110,7 +115,7 @@ export function SystemUserPage() {
 
   function resetFilters() {
     keywordFilter.setValue('')
-    updateParams({ keyword: '', roleId: '', status: '' }, { resetPage: true })
+    updateParams({ keyword: '', exact: '', roleId: '', status: '' }, { resetPage: true })
   }
 
   function handleRoleChange(value: string) {
@@ -168,8 +173,23 @@ export function SystemUserPage() {
             ariaLabel={t('system.user.filters.keyword')}
             className="w-72"
             filter={keywordFilter}
-            placeholder={t('system.user.searchPlaceholder')}
+            placeholder={
+              params.exact === '1'
+                ? t('system.user.exactPlaceholder')
+                : t('system.user.searchPlaceholder')
+            }
           />
+          <Checkbox
+            checked={params.exact === '1'}
+            onCheckedChange={(checked) =>
+              updateParams(
+                { exact: checked ? '1' : '', keyword: keywordFilter.value.trim() },
+                { resetPage: true },
+              )
+            }
+          >
+            {t('system.user.exactMatch')}
+          </Checkbox>
           <Select
             aria-label={t('system.user.filters.role')}
             value={params.roleId}

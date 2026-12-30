@@ -2,17 +2,17 @@
 package provider
 
 import (
+	"database/sql"
 	"yomi-admin-backend/domains/auditlog/internal/repo"
 	"yomi-admin-backend/domains/auditlog/internal/service"
 	"yomi-admin-backend/domains/auditlog/service_contract"
 
 	"github.com/hwwadmin/yomi-boot-infra/snowflake"
-	"gorm.io/gorm"
 )
 
 // Deps 装配依赖
 type Deps struct {
-	DB          *gorm.DB
+	DB          *sql.DB
 	IDGenerator snowflake.Generator
 }
 

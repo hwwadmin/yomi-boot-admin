@@ -4,6 +4,7 @@ package handler
 import (
 	"context"
 	"net/http"
+
 	"yomi-admin-backend/apps/server/internal/support/httpx"
 	"yomi-admin-backend/apps/server/internal/view"
 
@@ -67,6 +68,7 @@ func (h *UserHandler) page(w http.ResponseWriter, r *http.Request) {
 	in := &view.PageUsersInput{
 		PageInput: dto.PageInput{Page: httpx.QueryInt(r, "page", 1), PageSize: httpx.QueryInt(r, "pageSize", 10)},
 		Keyword:   r.URL.Query().Get("keyword"),
+		Username:  r.URL.Query().Get("username"),
 		RoleID:    dto.JSONInt64(httpx.QueryInt64(r, "roleId", 0)),
 		Status:    userenums.UserStatus(r.URL.Query().Get("status")),
 	}

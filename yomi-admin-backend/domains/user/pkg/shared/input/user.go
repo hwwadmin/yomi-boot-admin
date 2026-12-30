@@ -12,6 +12,7 @@ type AuthenticateInput struct {
 // PageUsersInput 用户分页查询入参
 type PageUsersInput struct {
 	Keyword  string
+	Username string
 	Status   enums.UserStatus
 	UserIDs  []int64
 	Page     int

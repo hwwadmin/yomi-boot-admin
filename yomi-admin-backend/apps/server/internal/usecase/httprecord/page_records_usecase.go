@@ -3,6 +3,7 @@ package httprecord
 
 import (
 	"context"
+
 	"yomi-admin-backend/apps/server/internal/view"
 
 	domaininput "yomi-admin-backend/domains/httprecord/pkg/shared/input"
@@ -27,6 +28,7 @@ func (uc *PageRecordsUsecase) Execute(ctx context.Context, in *view.PageRecordsI
 
 	out, err := uc.records.Page(ctx, &domaininput.PageRecordsInput{
 		Keyword:     in.Keyword,
+		TraceParent: in.TraceParent,
 		Method:      in.Method,
 		StatusClass: in.StatusClass,
 		UserID:      in.UserID,

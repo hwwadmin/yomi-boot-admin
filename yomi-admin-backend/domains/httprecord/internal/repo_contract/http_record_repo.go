@@ -3,12 +3,14 @@ package repo_contract
 
 import (
 	"context"
+
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
 )
 
 // RecordFilter 访问记录分页过滤条件
 type RecordFilter struct {
 	Keyword     string
+	TraceParent string
 	Method      string
 	StatusClass string
 	UserID      int64

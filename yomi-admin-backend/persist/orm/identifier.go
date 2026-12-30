@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/hwwadmin/yomi-boot/errs"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 const maxSQLIdentifierLen = 64
@@ -54,17 +52,4 @@ func ValidateSQLIdentifier(name string) error {
 		return errs.Newf("SQL 保留字不可作为标识符: %s", name)
 	}
 	return nil
-}
-
-func applyOrders(query *gorm.DB, orders ...OrderClause) (*gorm.DB, error) {
-	for _, order := range orders {
-		if err := order.validate(); err != nil {
-			return nil, errs.Wrap(err, "非法排序字段")
-		}
-		query = query.Order(clause.OrderByColumn{
-			Column: clause.Column{Name: order.Column},
-			Desc:   order.Desc,
-		})
-	}
-	return query, nil
 }

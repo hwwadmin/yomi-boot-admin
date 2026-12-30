@@ -84,10 +84,28 @@ func TestBootstrapBoundaries(t *testing.T) {
 	}
 }
 
+// 仓储和装配层原本允许引入 ORM，改为直接接收标准库连接池。
+func TestSQLDependencies(t *testing.T) {
+	for _, dir := range []string{"domains/notice/internal/repo", "persist/orm", "domains/notice/provider", "apps/server/internal/bootstrap"} {
+		from := classify(dir)
+		if reason := violation(from, "database/sql"); reason != "" {
+			t.Errorf("%s 应允许 database/sql: %s", dir, reason)
+		}
+		for _, pkg := range []string{"gorm.io/gorm", "gorm.io/driver/mysql", "gorm.io/driver/postgres"} {
+			if violation(from, pkg) == "" {
+				t.Errorf("%s 不应允许 %s", dir, pkg)
+			}
+		}
+	}
+}
+
 func TestSourceInspection(t *testing.T) {
 	for _, tc := range []struct{ dir, pkg string }{
 		{"apps/server/internal/usecase/notice", "gorm.io/gorm/clause"},
 		{"apps/server/internal/handler", "database/sql"},
+		{"apps/server/internal/usecase/notice", "database/sql"},
+		{"domains/notice/internal/service", "database/sql"},
+		{"domains/notice/internal/repo_contract", "database/sql"},
 		{"domains/notice/internal/service", "github.com/gin-gonic/gin"},
 		{"domains/notice/internal/service", "net/http"},
 		{"apps/server/internal/usecase/notice", boot + "web/router"},

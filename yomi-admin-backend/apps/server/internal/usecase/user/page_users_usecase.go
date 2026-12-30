@@ -3,6 +3,7 @@ package user
 
 import (
 	"context"
+
 	"yomi-admin-backend/apps/server/internal/view"
 	"yomi-admin-backend/domains/user/service_contract"
 
@@ -41,6 +42,7 @@ func (uc *PageUsersUsecase) Execute(ctx context.Context, in *view.PageUsersInput
 
 	out, err := uc.users.Page(ctx, &userinput.PageUsersInput{
 		Keyword:  in.Keyword,
+		Username: in.Username,
 		Status:   in.Status,
 		UserIDs:  filterUserIDs,
 		Page:     in.Page,

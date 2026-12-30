@@ -101,6 +101,20 @@ func TestProfileAndUserCRUD(t *testing.T) {
 		t.Fatal("createdAt 不应为空")
 	}
 
+	for _, tc := range []struct {
+		name  string
+		total int
+	}{{username, 1}, {username[:len(username)-1], 0}} {
+		body, ok := Get(API("/system/user?username="+url.QueryEscape(tc.name)), token)
+		if !ok {
+			t.Fatal("用户精确查询不可达")
+		}
+		exact := parsePage[userItem](t, body)
+		if int(exact.Total) != tc.total || len(exact.Items) != tc.total || (tc.total == 1 && exact.Items[0].ID != userID) {
+			t.Fatalf("按登录名精确匹配错误: %+v", exact)
+		}
+	}
+
 	// 更新用户
 	updateReq := map[string]any{
 		"id":       userID,

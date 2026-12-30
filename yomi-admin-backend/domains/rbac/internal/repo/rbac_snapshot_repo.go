@@ -1,10 +1,8 @@
-// Package repo RBAC 域仓储实现
 package repo
 
 import (
 	"context"
 	"yomi-admin-backend/domains/rbac/internal/repo_contract"
-	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/persist/orm"
 
 	"github.com/hwwadmin/yomi-boot/errs"
@@ -12,65 +10,45 @@ import (
 
 var _ repo_contract.AuthGraphReader = (*RbacRepo)(nil)
 
-// LoadAuthGraph 全量读取鉴权投影所需的六表。
-// 调用方须在事务内调用：六次读取共享同一事务快照，避免投影出现"角色已绑组、组内尚无权限"的中间态。
+// LoadAuthGraph 调用方在同一事务内读取六张表，避免读到只写入了一部分的关系。
 func (r *RbacRepo) LoadAuthGraph(ctx context.Context) (*repo_contract.AuthGraph, error) {
-	graph := &repo_contract.AuthGraph{
-		UserRoles:        make(map[int64][]int64),
-		RoleGroups:       make(map[int64][]int64),
-		GroupPermissions: make(map[int64][]int64),
+	var graph repo_contract.AuthGraph
+	var err error
+	graph.Roles, err = r.ListAllRoles(ctx)
+	if err != nil {
+		return nil, err
 	}
-
-	var roleRows []*roleModel
-	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&roleRows).Error; err != nil {
-		return nil, errs.Wrap(err, "读取角色失败")
-	}
-	graph.Roles = make([]*entity.Role, 0, len(roleRows))
-	for _, row := range roleRows {
-		graph.Roles = append(graph.Roles, toRoleEntity(row))
-	}
-
-	var permissionRows []*permissionModel
-	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&permissionRows).Error; err != nil {
+	graph.Permissions, err = orm.Many(ctx, r.db, scanPermission, selectPermission+" ORDER BY id")
+	if err != nil {
 		return nil, errs.Wrap(err, "读取权限失败")
 	}
-	graph.Permissions = make([]*entity.Permission, 0, len(permissionRows))
-	for _, row := range permissionRows {
-		graph.Permissions = append(graph.Permissions, toPermissionEntity(row))
-	}
-
-	var groupRows []*permissionGroupModel
-	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&groupRows).Error; err != nil {
+	graph.PermissionGroups, err = orm.Many(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" ORDER BY id")
+	if err != nil {
 		return nil, errs.Wrap(err, "读取权限组失败")
 	}
-	graph.PermissionGroups = make([]*entity.PermissionGroup, 0, len(groupRows))
-	for _, row := range groupRows {
-		graph.PermissionGroups = append(graph.PermissionGroups, toPermissionGroupEntity(row))
-	}
-
-	var userRoleRows []*userRoleRelModel
-	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&userRoleRows).Error; err != nil {
+	graph.UserRoles, err = r.loadBindings(ctx, "SELECT user_id, role_id FROM t_rbac_user_role_rel WHERE delete_time IS NULL ORDER BY id")
+	if err != nil {
 		return nil, errs.Wrap(err, "读取用户角色关系失败")
 	}
-	for _, row := range userRoleRows {
-		graph.UserRoles[row.UserID] = append(graph.UserRoles[row.UserID], row.RoleID)
-	}
-
-	var roleGroupRows []*roleGroupRelModel
-	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&roleGroupRows).Error; err != nil {
+	graph.RoleGroups, err = r.loadBindings(ctx, "SELECT role_id, group_id FROM t_rbac_role_group_rel WHERE delete_time IS NULL ORDER BY id")
+	if err != nil {
 		return nil, errs.Wrap(err, "读取角色权限组关系失败")
 	}
-	for _, row := range roleGroupRows {
-		graph.RoleGroups[row.RoleID] = append(graph.RoleGroups[row.RoleID], row.GroupID)
-	}
-
-	var groupPermissionRows []*groupPermissionRelModel
-	if err := orm.Exec(ctx, r.DB).Order("id ASC").Find(&groupPermissionRows).Error; err != nil {
+	graph.GroupPermissions, err = r.loadBindings(ctx, "SELECT group_id, permission_id FROM t_rbac_group_permission_rel WHERE delete_time IS NULL ORDER BY id")
+	if err != nil {
 		return nil, errs.Wrap(err, "读取权限组权限关系失败")
 	}
-	for _, row := range groupPermissionRows {
-		graph.GroupPermissions[row.GroupID] = append(graph.GroupPermissions[row.GroupID], row.PermissionID)
-	}
+	return &graph, nil
+}
 
-	return graph, nil
+func (r *RbacRepo) loadBindings(ctx context.Context, query string) (map[int64][]int64, error) {
+	rows, err := orm.Many(ctx, r.db, scanBinding, query)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[int64][]int64)
+	for _, row := range rows {
+		result[row.owner] = append(result[row.owner], row.target)
+	}
+	return result, nil
 }

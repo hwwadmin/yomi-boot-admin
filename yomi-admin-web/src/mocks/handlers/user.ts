@@ -24,9 +24,11 @@ export const userHandlers = [
     if (!user) return unauthorized()
     const query = new URL(request.url).searchParams
     const keyword = (query.get('keyword') ?? '').trim().toLowerCase()
+    const username = (query.get('username') ?? '').trim().toLowerCase()
     const roleId = (query.get('roleId') ?? '').trim()
     const status = (query.get('status') ?? '').trim()
     const filtered = users.filter((item) => {
+      if (username && item.username.toLowerCase() !== username) return false
       if (
         keyword &&
         !item.username.toLowerCase().includes(keyword) &&

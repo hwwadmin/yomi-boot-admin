@@ -1,4 +1,6 @@
 {
+  "exactMatch": "Exact traceparent",
+  "exactPlaceholder": "Full traceparent",
   "searchPlaceholder": "Path / Traceparent / client IP",
   "allMethods": "All methods",
   "allStatus": "All statuses",

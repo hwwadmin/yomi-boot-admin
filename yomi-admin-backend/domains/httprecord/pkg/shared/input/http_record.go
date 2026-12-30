@@ -33,6 +33,7 @@ type SaveRecordInput struct {
 // PageRecordsInput 访问记录分页查询入参
 type PageRecordsInput struct {
 	Keyword     string
+	TraceParent string
 	Method      string
 	StatusClass string
 	UserID      int64

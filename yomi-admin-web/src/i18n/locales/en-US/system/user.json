@@ -1,4 +1,6 @@
 {
+  "exactMatch": "Exact username",
+  "exactPlaceholder": "Full username",
   "searchPlaceholder": "Enter username / nickname",
   "add": "Add user",
   "columns": {

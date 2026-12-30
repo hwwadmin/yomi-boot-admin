@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { FilterSearchInput } from '@/components/admin/filter-search-input'
 import { ListPage } from '@/components/admin/list-page'
 import { QueryErrorState } from '@/components/admin/query-error-state'
+import { Checkbox } from '@/components/ui/checkbox'
 import { DateTimeRangePicker } from '@/components/ui/date-range-picker'
 import { Dialog } from '@/components/ui/dialog'
 import { Select, type SelectOption } from '@/components/ui/select'
@@ -29,6 +30,7 @@ type HttpRecordListParams = {
   page: number
   pageSize: number
   keyword: string
+  exact: string
   method: string
   statusClass: string
   startTime: number
@@ -52,6 +54,7 @@ export function SystemHttpRecordPage() {
       page: 1,
       pageSize: 10,
       keyword: '',
+      exact: '',
       method: '',
       statusClass: '',
       startTime: initialRange[0].getTime(),
@@ -68,7 +71,9 @@ export function SystemHttpRecordPage() {
         {
           page: listParams.page,
           pageSize: listParams.pageSize,
-          keyword: listParams.keyword || undefined,
+          ...(listParams.exact === '1'
+            ? { traceParent: listParams.keyword || undefined }
+            : { keyword: listParams.keyword || undefined }),
           method: listParams.method || undefined,
           statusClass: listParams.statusClass || undefined,
           startTime: listParams.startTime,
@@ -102,6 +107,7 @@ export function SystemHttpRecordPage() {
     updateParams(
       {
         keyword: '',
+        exact: '',
         method: '',
         statusClass: '',
         startTime: defaults.startTime,
@@ -140,8 +146,23 @@ export function SystemHttpRecordPage() {
           <FilterSearchInput
             className="w-72"
             filter={keywordFilter}
-            placeholder={t('system.httpRecord.searchPlaceholder')}
+            placeholder={
+              params.exact === '1'
+                ? t('system.httpRecord.exactPlaceholder')
+                : t('system.httpRecord.searchPlaceholder')
+            }
           />
+          <Checkbox
+            checked={params.exact === '1'}
+            onCheckedChange={(checked) =>
+              updateParams(
+                { exact: checked ? '1' : '', keyword: keywordFilter.value.trim() },
+                { resetPage: true },
+              )
+            }
+          >
+            {t('system.httpRecord.exactMatch')}
+          </Checkbox>
           <Select
             aria-label={t('system.httpRecord.columns.method')}
             className="w-36"

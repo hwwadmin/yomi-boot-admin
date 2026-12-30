@@ -37,7 +37,9 @@ YOMI_CONFIG=dev go run ./cmd
 
 路由从 `biz.auth.public_paths` 一次生成令牌免验证路径和按方法区分的 RBAC 跳过清单。Admin 使用 `http_record.provider: memory`。关闭采集和消费时不创建记录队列。HTTP 停止接入、完成在途请求后，审计和访问记录队列排空，最后关闭共享连接。
 
-GORM 复用框架的 SQL 连接池。仓储用 `orm.Exec(ctx, db)` 参与同一连接池的业务事务，独立审计保留根句柄。
+各域的 provider 接收框架创建的 `*sql.DB`。仓储在本域 `internal/repo` 中写参数化 SQL，按列扫描结果。共享包 [persist/orm](persist/orm) 通过 `tx.Exec(ctx, pool)` 选择同一连接池绑定的事务，通过 `sqlkit.Bind` 处理 MySQL 和 PostgreSQL 的占位符。审计写入直接使用根连接池，业务回滚后仍保留记录。
+
+仓储测试通过 Testcontainers 启动 MySQL 和 PostgreSQL，每个用例使用独立测试库并执行对应的 `script/sql/schema_*.sql`。运行 `make test` 前请启动 Docker。
 
 ## 从 yomi-boot v1.0.2 升级
 

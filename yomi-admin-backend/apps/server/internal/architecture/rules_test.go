@@ -129,7 +129,9 @@ func violation(from layer, pkg string) string {
 		if !slices.Contains([]string{"bootstrap", "usecase", "support", "provider", "repo", "projection", "persist"}, from.name) {
 			return "事务由 usecase 编排，领域服务通过上下文向仓储传递事务"
 		}
-	case under(pkg, "gorm.io"), under(pkg, "database/sql"), under(pkg, infra+"database"),
+	case under(pkg, "gorm.io"):
+		return "持久化使用标准库 database/sql，禁止引入 GORM 及其适配器"
+	case under(pkg, "database/sql"), under(pkg, infra+"database"),
 		under(pkg, "github.com/go-sql-driver/mysql"), under(pkg, "github.com/jackc/pgx"):
 		if !slices.Contains([]string{"repo", "persist", "provider", "bootstrap"}, from.name) {
 			return "数据库访问放入 repo 或 persist，服务只依赖 repo_contract"

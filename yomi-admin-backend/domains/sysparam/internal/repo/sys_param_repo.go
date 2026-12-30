@@ -1,183 +1,125 @@
-// Package repo 系统参数仓储实现
+// Package repo 系统参数仓储实现。
 package repo
 
 import (
 	"context"
+	"database/sql"
 	"strings"
+	"time"
 	"yomi-admin-backend/domains/sysparam/internal/repo_contract"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/entity"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/enums"
 	"yomi-admin-backend/persist/orm"
 
-	yomidb "github.com/hwwadmin/yomi-boot-infra/database"
-	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
+	"github.com/hwwadmin/yomi-boot-infra/database/sqlkit"
 	"github.com/hwwadmin/yomi-boot-infra/types/ptrutil"
 	"github.com/hwwadmin/yomi-boot/errs"
-	"gorm.io/gorm"
 )
 
-// SysParamRepo 系统参数仓储实现
-type SysParamRepo struct {
-	orm.BaseRepository
-	dbType dialect.DbType
-}
+type SysParamRepo struct{ db *sql.DB }
 
 var _ repo_contract.SysParamRepo = (*SysParamRepo)(nil)
 
-// NewSysParamRepo 创建系统参数仓储
-func NewSysParamRepo(d *gorm.DB, dbType dialect.DbType) *SysParamRepo {
-	return &SysParamRepo{
-		BaseRepository: orm.BaseRepository{DB: d},
-		dbType:         dbType,
+func NewSysParamRepo(db *sql.DB) *SysParamRepo { return &SysParamRepo{db: db} }
+
+const (
+	paramColumns = "id, param_key, param_value, value_type, name, remark, status, create_time, update_time"
+	paramsFrom   = "FROM t_sys_param WHERE delete_time IS NULL"
+	selectParam  = "SELECT " + paramColumns + " " + paramsFrom
+)
+
+func scanParam(row orm.Scanner) (*entity.Param, error) {
+	var p entity.Param
+	var created, updated time.Time
+	if err := row.Scan(&p.ID, &p.Key, &p.Value, &p.ValueType, &p.Name, &p.Remark, &p.Status, &created, &updated); err != nil {
+		return nil, err
 	}
+	p.CreateTime, p.UpdateTime = created.UnixMilli(), updated.UnixMilli()
+	return &p, nil
 }
 
-// Page 分页查询参数；按主键倒序，雪花 ID 单调递增，因此新参数排在最前
 func (r *SysParamRepo) Page(ctx context.Context, filter *repo_contract.ParamFilter) ([]*entity.Param, int64, error) {
 	if filter == nil {
 		return nil, 0, errs.New("参数分页过滤条件不能为空")
 	}
-
-	query := orm.Exec(ctx, r.DB).Model(&sysParamModel{})
-	query = applyParamFilter(query, filter)
-
-	var rows []*sysParamModel
-	total, err := r.CountPage(ctx, query, filter.Page, filter.PageSize, &rows, orm.OrderDesc("id"))
-	if err != nil {
-		return nil, 0, errs.Wrap(err, "分页查询系统参数失败")
+	var f orm.Filter
+	if keyword := strings.TrimSpace(filter.Keyword); keyword != "" {
+		like := orm.LikeFull(keyword)
+		f.And("param_key LIKE ? OR name LIKE ? OR remark LIKE ?", like, like, like)
 	}
-
-	items := make([]*entity.Param, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, toParamEntity(row))
+	if filter.Status != "" {
+		f.And("status = ?", filter.Status)
 	}
-	return items, total, nil
+	if filter.ValueType != "" {
+		f.And("value_type = ?", filter.ValueType)
+	}
+	items, total, err := orm.Page(ctx, r.db, scanParam, paramColumns, paramsFrom, f, filter.Page, filter.PageSize, orm.OrderDesc("id"))
+	return items, total, errs.Wrap(err, "分页查询系统参数失败")
 }
 
-// FindByID 按主键查询参数
 func (r *SysParamRepo) FindByID(ctx context.Context, id int64) (*entity.Param, bool, error) {
-	var row sysParamModel
-	found, err := r.FirstByID(ctx, id, &row)
-	if err != nil {
-		return nil, false, errs.Wrap(err, "按主键查询系统参数失败")
-	}
-	if !found {
-		return nil, false, nil
-	}
-	return toParamEntity(&row), true, nil
+	p, found, err := orm.One(ctx, r.db, scanParam, selectParam+" AND id = ?", id)
+	return p, found, errs.Wrap(err, "按主键查询系统参数失败")
 }
 
-// FindByKey 按键查询参数（含禁用项）
 func (r *SysParamRepo) FindByKey(ctx context.Context, key string) (*entity.Param, bool, error) {
-	var row sysParamModel
-	found, err := r.FirstByField(ctx, "param_key", key, &row)
-	if err != nil {
-		return nil, false, errs.Wrap(err, "按键查询系统参数失败")
-	}
-	if !found {
-		return nil, false, nil
-	}
-	return toParamEntity(&row), true, nil
+	p, found, err := orm.One(ctx, r.db, scanParam, selectParam+" AND param_key = ?", key)
+	return p, found, errs.Wrap(err, "按键查询系统参数失败")
 }
 
-// GetEnabledByKey 按键查询单条启用参数，是业务单键读路径的唯一查询
 func (r *SysParamRepo) GetEnabledByKey(ctx context.Context, key string) (*entity.Param, bool, error) {
-	var row sysParamModel
-	err := orm.Exec(ctx, r.DB).
-		Where("param_key = ? AND status = ?", key, enums.StatusEnabled).
-		First(&row).Error
-	if errs.Is(err, gorm.ErrRecordNotFound) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, errs.Wrap(err, "查询系统参数失败")
-	}
-	return toParamEntity(&row), true, nil
+	p, found, err := orm.One(ctx, r.db, scanParam, selectParam+" AND param_key = ? AND status = ?", key, enums.StatusEnabled)
+	return p, found, errs.Wrap(err, "查询系统参数失败")
 }
 
-// FindEnabledByKeys 批量按键查询启用参数，供业务批量读路径使用；键列表为空时不查库直接返回
 func (r *SysParamRepo) FindEnabledByKeys(ctx context.Context, keys []string) ([]*entity.Param, error) {
 	if len(keys) == 0 {
 		return nil, nil
 	}
-
-	var rows []*sysParamModel
-	if err := orm.Exec(ctx, r.DB).
-		Where("param_key IN ? AND status = ?", keys, enums.StatusEnabled).
-		Find(&rows).Error; err != nil {
-		return nil, errs.Wrap(err, "批量查询系统参数失败")
+	args := make([]any, 1, len(keys)+1)
+	args[0] = enums.StatusEnabled
+	for _, key := range keys {
+		args = append(args, key)
 	}
-
-	items := make([]*entity.Param, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, toParamEntity(row))
-	}
-	return items, nil
+	query := selectParam + " AND status = ? AND param_key IN " + sqlkit.Placeholders(len(keys))
+	items, err := orm.Many(ctx, r.db, scanParam, query, args...)
+	return items, errs.Wrap(err, "批量查询系统参数失败")
 }
 
-// CreateParam 创建参数；param_key 唯一冲突时返回 ErrDuplicatedKey。
-// 写入成功后把数据库生成的时间回填到实体，保证返回给调用方的实体与库内一致。
 func (r *SysParamRepo) CreateParam(ctx context.Context, param *entity.Param, operatorID int64) error {
-	row := toParamModel(param, operatorID)
-	if row == nil {
+	if param == nil {
 		return errs.New("参数实体不能为空")
 	}
-	if err := r.Create(ctx, row); err != nil {
-		if yomidb.IsDuplicateKey(err, r.dbType) {
+	const query = `INSERT INTO t_sys_param
+        (id, param_key, param_value, value_type, name, remark, status, create_time, update_time, create_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	now := orm.Now(r.db)
+	err := orm.Exec(ctx, r.db, query, param.ID, param.Key, param.Value, param.ValueType, param.Name, param.Remark, param.Status,
+		now, now, ptrutil.PtrFromInt64(operatorID))
+	if err != nil {
+		if orm.IsDuplicateKey(r.db, err) {
 			return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 		}
 		return errs.Wrap(err, "创建系统参数失败")
 	}
-	param.CreateTime = row.CreateTime.UnixMilli()
-	param.UpdateTime = row.UpdateTime.UnixMilli()
+	param.CreateTime, param.UpdateTime = now.UnixMilli(), now.UnixMilli()
 	return nil
 }
 
-// UpdateParam 更新参数值、名称与备注（键与值类型不可变）
+// UpdateParam 更新值、名称与备注，保留原键和值类型。
 func (r *SysParamRepo) UpdateParam(ctx context.Context, param *entity.Param, operatorID int64) error {
-	updates := map[string]any{
-		"param_value": param.Value,
-		"name":        param.Name,
-		"remark":      param.Remark,
-		"update_by":   ptrutil.PtrFromInt64(operatorID),
-	}
-	if err := r.UpdateByID(ctx, param.ID, &sysParamModel{}, updates); err != nil {
-		return errs.Wrap(err, "更新系统参数失败")
-	}
-	return nil
+	const query = `UPDATE t_sys_param SET param_value = ?, name = ?, remark = ?, update_by = ?, update_time = ?
+        WHERE id = ? AND delete_time IS NULL`
+	err := orm.Exec(ctx, r.db, query, param.Value, param.Name, param.Remark, ptrutil.PtrFromInt64(operatorID), orm.Now(r.db), param.ID)
+	return errs.Wrap(err, "更新系统参数失败")
 }
 
-// UpdateParamStatus 设置参数启停
 func (r *SysParamRepo) UpdateParamStatus(ctx context.Context, id int64, status enums.Status, operatorID int64) error {
-	updates := map[string]any{
-		"status":    status,
-		"update_by": ptrutil.PtrFromInt64(operatorID),
-	}
-	if err := r.UpdateByID(ctx, id, &sysParamModel{}, updates); err != nil {
-		return errs.Wrap(err, "更新系统参数状态失败")
-	}
-	return nil
+	const query = "UPDATE t_sys_param SET status = ?, update_by = ?, update_time = ? WHERE id = ? AND delete_time IS NULL"
+	err := orm.Exec(ctx, r.db, query, status, ptrutil.PtrFromInt64(operatorID), orm.Now(r.db), id)
+	return errs.Wrap(err, "更新系统参数状态失败")
 }
 
-// DeleteParam 物理删除参数
 func (r *SysParamRepo) DeleteParam(ctx context.Context, id int64) error {
-	if err := r.DeleteByID(ctx, id, &sysParamModel{}); err != nil {
-		return errs.Wrap(err, "删除系统参数失败")
-	}
-	return nil
-}
-
-// applyParamFilter 按过滤条件拼装查询
-func applyParamFilter(query *gorm.DB, filter *repo_contract.ParamFilter) *gorm.DB {
-	if keyword := strings.TrimSpace(filter.Keyword); keyword != "" {
-		like := orm.LikeFull(keyword)
-		query = query.Where("param_key LIKE ? OR name LIKE ? OR remark LIKE ?", like, like, like)
-	}
-	if filter.Status != "" {
-		query = query.Where("status = ?", filter.Status)
-	}
-	if filter.ValueType != "" {
-		query = query.Where("value_type = ?", filter.ValueType)
-	}
-	return query
+	return errs.Wrap(orm.Exec(ctx, r.db, "DELETE FROM t_sys_param WHERE id = ?", id), "删除系统参数失败")
 }

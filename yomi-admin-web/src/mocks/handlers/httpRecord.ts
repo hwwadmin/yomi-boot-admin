@@ -11,14 +11,17 @@ export const httpRecordHandlers = [
     if (!user) return unauthorized()
     const query = new URL(request.url).searchParams
     const keyword = (query.get('keyword') ?? '').trim().toLowerCase()
+    const traceParent = (query.get('traceParent') ?? '').trim().toLowerCase()
     const method = query.get('method') ?? ''
     const statusClass = query.get('statusClass') ?? ''
     const startTime = Number(query.get('startTime')) || 0
     const endTime = Number(query.get('endTime')) || 0
     const filtered = httpRecords.filter((record) => {
+      if (traceParent && record.traceParent.toLowerCase() !== traceParent) return false
       const matchKeyword =
         !keyword ||
         record.path.toLowerCase().includes(keyword) ||
+        record.route.toLowerCase().includes(keyword) ||
         record.traceParent.toLowerCase().includes(keyword) ||
         record.clientIp.toLowerCase().includes(keyword)
       const matchStatusClass =

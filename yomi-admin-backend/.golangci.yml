@@ -21,6 +21,14 @@ linters:
   settings:
     depguard:
       rules:
+        database-drivers:
+          list-mode: lax
+          files:
+            - "$all"
+          deny:
+            - pkg: gorm.io
+              desc: 使用 database/sql 和框架提供的连接池
+
         # cmd 只做启动：装配与路由全部由 bootstrap 负责
         cmd-entry:
           list-mode: lax
@@ -93,8 +101,8 @@ linters:
               desc: handler 禁止跳过 usecase 直接依赖契约
             - pkg: yomi-admin-backend/domains/auditlog/service_contract
               desc: handler 禁止跳过 usecase 直接依赖契约
-            - pkg: gorm.io
-              desc: handler 禁止依赖 ORM
+            - pkg: database/sql
+              desc: handler 禁止直接访问数据库
 
         # Consumer 极薄：只把插件回调绑定到 usecase
         server-consumer:
@@ -140,8 +148,8 @@ linters:
               desc: consumer 禁止依赖 gin
             - pkg: net/http
               desc: consumer 禁止依赖 HTTP 适配层
-            - pkg: gorm.io
-              desc: consumer 禁止依赖 ORM
+            - pkg: database/sql
+              desc: consumer 禁止直接访问数据库
 
         # UseCase 编排：可依赖公开契约，禁止碰领域内部与装配层
         server-usecase:
@@ -177,8 +185,8 @@ linters:
               desc: usecase 禁止依赖 gin
             - pkg: net/http
               desc: usecase 禁止依赖 HTTP 适配层
-            - pkg: gorm.io
-              desc: usecase 禁止依赖 ORM
+            - pkg: database/sql
+              desc: usecase 禁止直接访问数据库
 
         # 入口 support：usecase 可复用逻辑（浅层错误、跨域策略），禁止依赖编排实现与领域内部
         server-support:
@@ -217,8 +225,8 @@ linters:
               desc: support 禁止依赖 gin
             - pkg: net/http
               desc: support 禁止依赖 HTTP 适配层
-            - pkg: gorm.io
-              desc: support 禁止依赖 ORM
+            - pkg: database/sql
+              desc: support 禁止直接访问数据库
 
         # 入口 support 的 HTTP 适配工具：仅供 handler 复用，允许依赖 net/http
         server-support-httpx:
@@ -252,8 +260,8 @@ linters:
               desc: httpx 禁止依赖 domain internal
             - pkg: yomi-admin-backend/domains/auditlog/internal
               desc: httpx 禁止依赖 domain internal
-            - pkg: gorm.io
-              desc: httpx 禁止依赖 ORM
+            - pkg: database/sql
+              desc: httpx 禁止直接访问数据库
 
         # 视图模型：只放入参、出参与对象转换，禁止依赖入口、编排与领域内部
         server-view:
@@ -303,8 +311,8 @@ linters:
               desc: view 禁止依赖 gin
             - pkg: net/http
               desc: view 禁止依赖 HTTP 适配层
-            - pkg: gorm.io
-              desc: view 禁止依赖 ORM
+            - pkg: database/sql
+              desc: view 禁止直接访问数据库
 
         # 中间件：可依赖公开契约，禁止碰领域内部
         server-middleware:
@@ -334,10 +342,10 @@ linters:
               desc: middleware 禁止依赖 domain internal
             - pkg: yomi-admin-backend/domains/auditlog/internal
               desc: middleware 禁止依赖 domain internal
-            - pkg: gorm.io
-              desc: middleware 禁止依赖 ORM
+            - pkg: database/sql
+              desc: middleware 禁止直接访问数据库
 
-        # 对外契约：无传输、无 ORM、无内部实现
+        # 对外契约：无传输、无数据库依赖、无内部实现
         domain-contract:
           list-mode: lax
           files:
@@ -347,8 +355,8 @@ linters:
               desc: service_contract 禁止依赖 gin
             - pkg: net/http
               desc: service_contract 禁止依赖 HTTP 适配层
-            - pkg: gorm.io
-              desc: service_contract 禁止依赖 gorm
+            - pkg: database/sql
+              desc: service_contract 禁止直接访问数据库
             - pkg: yomi-admin-backend/apps
               desc: service_contract 禁止依赖 apps
             - pkg: yomi-admin-backend/domains/user/internal
@@ -381,8 +389,8 @@ linters:
               desc: domain service 禁止依赖 gin
             - pkg: net/http
               desc: domain service 禁止依赖 HTTP 适配层
-            - pkg: gorm.io
-              desc: domain service 禁止依赖 gorm
+            - pkg: database/sql
+              desc: domain service 禁止直接访问数据库
             - pkg: yomi-admin-backend/domains/user/internal/repo
               desc: service 只依赖 repo_contract，禁止直接依赖 repo 实现
             - pkg: yomi-admin-backend/domains/rbac/internal/repo
@@ -416,8 +424,8 @@ linters:
               desc: repo_contract 禁止依赖 gin
             - pkg: net/http
               desc: repo_contract 禁止依赖 HTTP 适配层
-            - pkg: gorm.io
-              desc: repo_contract 禁止依赖 gorm
+            - pkg: database/sql
+              desc: repo_contract 禁止直接访问数据库
             - pkg: yomi-admin-backend/domains/user/internal/repo
               desc: repo_contract 禁止依赖 repo 实现
             - pkg: yomi-admin-backend/domains/rbac/internal/repo
@@ -472,7 +480,7 @@ linters:
             - pkg: yomi-admin-backend/domains/auditlog/provider
               desc: domain repo 禁止依赖 provider
 
-        # 本域公开类型：无传输、无 ORM、无内部实现
+        # 本域公开类型：无传输、无数据库依赖、无内部实现
         shared-types:
           list-mode: lax
           files:
@@ -514,8 +522,8 @@ linters:
               desc: pkg/shared 禁止依赖 gin
             - pkg: net/http
               desc: pkg/shared 禁止依赖 HTTP 适配层
-            - pkg: gorm.io
-              desc: pkg/shared 禁止依赖 gorm
+            - pkg: database/sql
+              desc: pkg/shared 禁止直接访问数据库
 
         # 领域装配入口：只允许公开面与基础设施
         domain-provider:
@@ -555,7 +563,6 @@ linters:
             # 不再单列 yomi-boot：depguard 仅匹配排序后最大的前缀项，单列会遮蔽其他 github.com 依赖
             - github.com
             - golang.org
-            - gorm.io
             - yomi-admin-backend
 
         tests:
@@ -567,7 +574,6 @@ linters:
             # 含 yomi-boot，理由同上：单列 github.com/hwwadmin/yomi-boot 会遮蔽其他 github.com 依赖
             - github.com
             - golang.org
-            - gorm.io
             - yomi-admin-backend
 
 formatters:

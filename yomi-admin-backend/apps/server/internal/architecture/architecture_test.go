@@ -162,6 +162,9 @@ func checkWorkspace(t *testing.T, root string, modules map[string]bool) {
 		}
 		requires := make(map[string]bool)
 		for _, dep := range mod.Require {
+			if under(dep.Path, "gorm.io") {
+				t.Errorf("%s/go.mod 包含 %s，请使用 database/sql 并清理依赖", dir, dep.Path)
+			}
 			if local, ok := strings.CutPrefix(dep.Path, modulePrefix); ok {
 				if !modules[local] || local == dir || (dir != "apps/server" && local != "persist") {
 					t.Errorf("%s/go.mod 禁止依赖 %s，跨域调用放到 usecase", dir, dep.Path)

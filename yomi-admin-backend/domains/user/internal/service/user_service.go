@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
 	"yomi-admin-backend/domains/user/internal/repo_contract"
 	"yomi-admin-backend/domains/user/pkg/shared/entity"
 	"yomi-admin-backend/domains/user/pkg/shared/enums"
@@ -125,7 +126,7 @@ func positiveUniqueIDs(ids []int64) []int64 {
 
 // Page 分页查询用户
 func (s *UserService) Page(ctx context.Context, in *input.PageUsersInput) (*output.PageUsersOutput, error) {
-	items, total, err := s.users.Page(ctx, in.Keyword, in.Status, in.UserIDs, in.Page, in.PageSize)
+	items, total, err := s.users.Page(ctx, *in)
 	if err != nil {
 		return nil, err
 	}

@@ -1,92 +1,82 @@
-// Package repo 操作审计日志仓储实现
+// Package repo 操作审计日志仓储实现。
 package repo
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"time"
+
 	"yomi-admin-backend/domains/auditlog/internal/repo_contract"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/entity"
 	"yomi-admin-backend/persist/orm"
 
+	"github.com/hwwadmin/yomi-boot-infra/database/sqlkit"
 	"github.com/hwwadmin/yomi-boot/errs"
-	"gorm.io/gorm"
 )
 
-// AuditLogRepo 操作审计日志仓储实现
-type AuditLogRepo struct {
-	orm.BaseRepository
-}
+type AuditLogRepo struct{ db *sql.DB }
 
 var _ repo_contract.AuditLogRepo = (*AuditLogRepo)(nil)
 
-// NewAuditLogRepo 创建审计日志仓储
-func NewAuditLogRepo(d *gorm.DB) *AuditLogRepo {
-	return &AuditLogRepo{BaseRepository: orm.BaseRepository{DB: d}}
+func NewAuditLogRepo(db *sql.DB) *AuditLogRepo { return &AuditLogRepo{db: db} }
+
+const logColumns = `id, audit_id, phase, event_code, operator_id, operator_name, client_ip,
+    target_type, target_id, result, biz_code, create_time`
+
+func scanLog(row orm.Scanner) (*entity.Log, error) {
+	var log entity.Log
+	var created time.Time
+	err := row.Scan(&log.ID, &log.AuditID, &log.Phase, &log.EventCode, &log.OperatorID, &log.OperatorName,
+		&log.ClientIP, &log.TargetType, &log.TargetID, &log.Result, &log.BizCode, &created)
+	if err != nil {
+		return nil, err
+	}
+	log.CreateTime = created.UnixMilli()
+	return &log, nil
 }
 
-// Create 写入一条审计记录。
-//
-// 审计写入必须绕开业务事务：直接使用原始 DB 句柄，不走 orm.Exec，也不走
-// BaseRepository.Create（内部同样是 orm.Exec）。即使调用方带着事务上下文，
-// 这条 insert 也不会加入业务事务。
+// Create 直接使用根连接池，业务事务回滚时仍保留审计记录。
 func (r *AuditLogRepo) Create(ctx context.Context, log *entity.Log) error {
-	row := toLogModel(log)
-	if row == nil {
+	if log == nil {
 		return errs.New("审计日志实体不能为空")
 	}
-	if err := r.DB.WithContext(ctx).Create(row).Error; err != nil {
-		return errs.Wrap(err, "写入审计日志失败")
-	}
-	return nil
+	const query = "INSERT INTO t_audit_log (" + logColumns + ", update_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+	_, err := r.db.ExecContext(ctx, sqlkit.Bind(r.db, query), log.ID, log.AuditID, log.Phase, log.EventCode,
+		log.OperatorID, log.OperatorName, log.ClientIP, log.TargetType, log.TargetID, log.Result, log.BizCode,
+		time.UnixMilli(log.CreateTime).UTC(), orm.Now(r.db))
+	return errs.Wrap(err, "写入审计日志失败")
 }
 
-// Page 分页查询审计日志；按事件时间与主键倒序
 func (r *AuditLogRepo) Page(ctx context.Context, filter *repo_contract.Filter) ([]*entity.Log, int64, error) {
 	if filter == nil {
 		return nil, 0, errs.New("审计日志分页过滤条件不能为空")
 	}
-
-	query := applyLogFilter(orm.Exec(ctx, r.DB).Model(&auditLogModel{}), filter)
-
-	var rows []*auditLogModel
-	total, err := r.CountPage(ctx, query, filter.Page, filter.PageSize, &rows,
-		orm.OrderDesc("create_time"), orm.OrderDesc("id"))
-	if err != nil {
-		return nil, 0, errs.Wrap(err, "分页查询审计日志失败")
-	}
-
-	items := make([]*entity.Log, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, toLogEntity(row))
-	}
-	return items, total, nil
-}
-
-// applyLogFilter 按过滤条件拼装查询
-func applyLogFilter(query *gorm.DB, filter *repo_contract.Filter) *gorm.DB {
-	// 关键字只匹配落库快照（操作者名、来源 IP）：目标用户名不落库，由查询侧按 ID 实时回填，无法参与 SQL 过滤
+	var f orm.Filter
+	// 只匹配落库快照，目标用户名由查询侧按 ID 回填。
 	if keyword := strings.TrimSpace(filter.Keyword); keyword != "" {
 		like := orm.LikeFull(keyword)
-		query = query.Where("operator_name LIKE ? OR client_ip LIKE ?", like, like)
+		f.AndLike("operator_name LIKE ? OR client_ip LIKE ?", like, like)
 	}
 	if filter.EventCode != "" {
-		query = query.Where("event_code = ?", filter.EventCode)
+		f.And("event_code = ?", filter.EventCode)
 	}
 	if filter.Phase != "" {
-		query = query.Where("phase = ?", filter.Phase)
+		f.And("phase = ?", filter.Phase)
 	}
 	if filter.Result != "" {
-		query = query.Where("result = ?", filter.Result)
+		f.And("result = ?", filter.Result)
 	}
 	if filter.AuditID > 0 {
-		query = query.Where("audit_id = ?", filter.AuditID)
+		f.And("audit_id = ?", filter.AuditID)
 	}
 	if filter.StartTime > 0 {
-		query = query.Where("create_time >= ?", time.UnixMilli(filter.StartTime).UTC())
+		f.And("create_time >= ?", time.UnixMilli(filter.StartTime).UTC())
 	}
 	if filter.EndTime > 0 {
-		query = query.Where("create_time <= ?", time.UnixMilli(filter.EndTime).UTC())
+		f.And("create_time <= ?", time.UnixMilli(filter.EndTime).UTC())
 	}
-	return query
+	items, total, err := orm.PageByID(ctx, r.db, scanLog, logColumns, "t_audit_log",
+		f, filter.Page, filter.PageSize, orm.OrderDesc("create_time"), orm.OrderDesc("id"))
+	return items, total, errs.Wrap(err, "分页查询审计日志失败")
 }

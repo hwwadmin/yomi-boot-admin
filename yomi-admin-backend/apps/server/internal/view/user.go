@@ -13,9 +13,10 @@ import (
 // PageUsersInput 用户分页入参
 type PageUsersInput struct {
 	dto.PageInput
-	Keyword string               `json:"keyword"`
-	RoleID  dto.JSONInt64        `json:"roleId"`
-	Status  userenums.UserStatus `json:"status"`
+	Keyword  string               `json:"keyword"`
+	Username string               `json:"username"`
+	RoleID   dto.JSONInt64        `json:"roleId"`
+	Status   userenums.UserStatus `json:"status"`
 }
 
 // RoleBrief 用户列表中的角色摘要
