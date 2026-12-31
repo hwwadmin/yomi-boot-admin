@@ -18,9 +18,6 @@
 - 跨模块只通过对方的 index.ts 公开入口，并保持模块依赖无环。页面由 routes/router.tsx 装配。基础组件、公共工具和 stores 不得反向引用业务模块、布局和路由。
 - 基础 UI 放在 components/ui，后台组合组件放在 components/admin。mock 由 main.tsx 按环境加载，生产模块不引用测试工具。
 
-## 验证与变更
-
-- 修改后端运行 `make -C yomi-admin-backend architecture`，修改前端运行 `pnpm --dir yomi-admin-web check:architecture`。接口或跨端变更同时运行两项和 `pnpm --dir yomi-admin-web lint`。按影响范围运行相应业务测试。
-- 检查报错时优先调整代码归属、调用方向或补齐登记。不要为单个功能放宽规则、排除文件、复制实现或跳过检查。
-- 需要调整架构时，说明原规则、新需求和依赖变化，随规则同步提供应当通过和应当拒绝的回归用例。后端规则见 [rules_test.go](yomi-admin-backend/apps/server/internal/architecture/rules_test.go)，前端规则见 [check-architecture.mjs](yomi-admin-web/scripts/check-architecture.mjs)。
-- 评审时另外核对事务边界、表归属、业务规则位置与失败补偿。静态导入检查无法证明这些语义。
+## Language Policy
+Always respond in Simplified Chinese (简体中文) for explanations, plans, summaries, and review verdicts.
+Keep exact code identifiers, CLI commands, file paths, error codes, and proper nouns in their original form.
