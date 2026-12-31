@@ -1,6 +1,8 @@
 # Development Conventions
 
-Keep the architecture a modular monolith. A single deployment unit may contain multiple independent Go modules. For new business logic, first determine data ownership, entry points, use cases, and public contracts, then implement it by following code at the same layer. For new domains, follow the [new business module workflow](yomi-admin-backend/新增业务模块流程.md).
+## Language Policy
+Always respond in Simplified Chinese for explanations, plans, summaries, and review verdicts.
+Keep exact code identifiers, CLI commands, file paths, error codes, and proper nouns in their original form.
 
 ## Backend
 
@@ -18,6 +20,3 @@ Keep the architecture a modular monolith. A single deployment unit may contain m
 - Cross-module imports go only through the other module's index.ts public entry, and module dependencies must remain acyclic. Pages are assembled by routes/router.tsx. Base components, shared utilities, and stores must not reference business modules, layouts, or routes in reverse.
 - Base UI goes in components/ui; admin composite components go in components/admin. mock is loaded by main.tsx according to the environment; production modules must not reference test tooling.
 
-## Language Policy
-Always respond in Simplified Chinese for explanations, plans, summaries, and review verdicts.
-Keep exact code identifiers, CLI commands, file paths, error codes, and proper nouns in their original form.
