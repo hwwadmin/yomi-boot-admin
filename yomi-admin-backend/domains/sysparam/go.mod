@@ -4,9 +4,9 @@ go 1.26.0
 
 require (
 	github.com/hwwadmin/yomi-boot v1.0.4-rc.2
-	github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.1
-	github.com/hwwadmin/yomi-boot-infra/snowflake v1.0.0-rc.1
-	github.com/hwwadmin/yomi-boot-infra/types v1.0.0-rc.1
+	github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2
+	github.com/hwwadmin/yomi-boot-infra/snowflake v1.0.0-rc.2
+	github.com/hwwadmin/yomi-boot-infra/types v1.0.0-rc.2
 	yomi-admin-backend/persist v0.0.0
 )
 

@@ -2,7 +2,7 @@
 
 Yomi 管理后台后端使用 Go 1.26 和 `net/http`。前端在 `../yomi-admin-web`。
 
-后端 7 个 Go 模块统一使用 `yomi-boot v1.0.4-rc.2`，按需引入 `yomi-boot-infra` 的 `v1.0.0-rc.1` 子模块。只需检出 `yomi-boot-admin`，Go 会下载框架依赖。业务域和 `persist` 仍使用本仓库内的源码。
+后端 7 个 Go 模块统一使用 `yomi-boot v1.0.4-rc.2`，按需引入 `yomi-boot-infra` 的 `v1.0.0-rc.2` 子模块。只需检出 `yomi-boot-admin`，Go 会下载框架依赖。业务域和 `persist` 仍使用本仓库内的源码。
 
 ## 环境要求
 
