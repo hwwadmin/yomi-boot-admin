@@ -4,8 +4,8 @@ import (
 	"context"
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
-	"yomi-admin-backend/persist/orm"
 
+	"github.com/hwwadmin/yomi-boot-infra/database/sqlkit"
 	"github.com/hwwadmin/yomi-boot/errs"
 )
 
@@ -78,35 +78,35 @@ ORDER BY p.code`
 )
 
 func (r *RbacRepo) UserHasEnabledSuperAdmin(ctx context.Context, userID int64) (bool, error) {
-	_, found, err := orm.One(ctx, r.db, orm.Scalar[int], sqlUserHasEnabledSuperAdmin, userID, enums.RoleCodeSuperAdmin, enums.StatusEnabled)
+	_, found, err := sqlkit.ScanOne(ctx, r.db, sqlkit.Scalar[int], sqlUserHasEnabledSuperAdmin, userID, enums.RoleCodeSuperAdmin, enums.StatusEnabled)
 	return found, errs.Wrap(err, "查询超管角色失败")
 }
 
 func (r *RbacRepo) ListUserIDsWithEnabledSuperAdmin(ctx context.Context) ([]int64, error) {
-	ids, err := orm.Many(ctx, r.db, orm.Scalar[int64], sqlListSuperAdminUserIDs, enums.RoleCodeSuperAdmin, enums.StatusEnabled)
+	ids, err := sqlkit.ScanMany(ctx, r.db, sqlkit.Scalar[int64], sqlListSuperAdminUserIDs, enums.RoleCodeSuperAdmin, enums.StatusEnabled)
 	return ids, errs.Wrap(err, "查询超管用户失败")
 }
 
 func (r *RbacRepo) ExistsRouteAccess(ctx context.Context, userID int64, method, route string) (bool, error) {
-	_, found, err := orm.One(ctx, r.db, orm.Scalar[int], sqlExistsRouteAccess,
+	_, found, err := sqlkit.ScanOne(ctx, r.db, sqlkit.Scalar[int], sqlExistsRouteAccess,
 		userID, enums.StatusEnabled, enums.StatusEnabled, enums.StatusEnabled, enums.PermissionTypeAPI, method, route)
 	return found, errs.Wrap(err, "查询接口权限失败")
 }
 
 func (r *RbacRepo) ListMenusByUserID(ctx context.Context, userID int64) ([]*entity.Permission, error) {
-	menus, err := orm.Many(ctx, r.db, scanPermission, sqlListMenusByUserID,
+	menus, err := sqlkit.ScanMany(ctx, r.db, scanPermission, sqlListMenusByUserID,
 		userID, enums.StatusEnabled, enums.StatusEnabled, enums.StatusEnabled, enums.PermissionTypeMenu)
 	return menus, errs.Wrap(err, "查询用户菜单失败")
 }
 
 func (r *RbacRepo) ListEnabledMenus(ctx context.Context) ([]*entity.Permission, error) {
 	const query = selectPermission + " AND permission_type = ? AND status = ? ORDER BY id ASC"
-	menus, err := orm.Many(ctx, r.db, scanPermission, query, enums.PermissionTypeMenu, enums.StatusEnabled)
+	menus, err := sqlkit.ScanMany(ctx, r.db, scanPermission, query, enums.PermissionTypeMenu, enums.StatusEnabled)
 	return menus, errs.Wrap(err, "查询启用菜单失败")
 }
 
 func (r *RbacRepo) ListPermissionCodesByUserID(ctx context.Context, userID int64) ([]string, error) {
-	codes, err := orm.Many(ctx, r.db, orm.Scalar[string], sqlListPermissionCodesByUserID,
+	codes, err := sqlkit.ScanMany(ctx, r.db, sqlkit.Scalar[string], sqlListPermissionCodesByUserID,
 		userID, enums.StatusEnabled, enums.StatusEnabled, enums.StatusEnabled)
 	return codes, errs.Wrap(err, "查询用户权限编码失败")
 }

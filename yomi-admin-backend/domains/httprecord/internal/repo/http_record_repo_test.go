@@ -6,7 +6,8 @@ import (
 	"time"
 	"yomi-admin-backend/domains/httprecord/internal/repo_contract"
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
-	"yomi-admin-backend/persist/orm/ormtest"
+
+	"github.com/hwwadmin/yomi-boot-infra/database/dbtest"
 )
 
 const (
@@ -14,8 +15,13 @@ const (
 	traceParent2 = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b8-01"
 )
 
+var testSchema = dbtest.SchemaFiles{
+	MySQL:    "../../../../script/sql/schema_mysql.sql",
+	Postgres: "../../../../script/sql/schema_pgsql.sql",
+}
+
 func TestRecordRepoCreateAndPage(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		repo := NewRecordRepo(db)
 		ctx := t.Context()
 		base := time.Now().UTC().Truncate(time.Millisecond)
@@ -155,7 +161,7 @@ func TestRecordRepoCreateAndPage(t *testing.T) {
 }
 
 func TestRecordRepoPageEmpty(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		items, total, err := NewRecordRepo(db).Page(t.Context(), &repo_contract.RecordFilter{Page: 1, PageSize: 10})
 		if err != nil {
 			t.Fatalf("Page() error = %v", err)

@@ -4,10 +4,11 @@ import (
 	"database/sql"
 	"time"
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
-	"yomi-admin-backend/persist/orm"
+
+	"github.com/hwwadmin/yomi-boot-infra/database/sqlkit"
 )
 
-func scanRole(row orm.Scanner) (*entity.Role, error) {
+func scanRole(row sqlkit.Scanner) (*entity.Role, error) {
 	var role entity.Role
 	var created, updated time.Time
 	if err := row.Scan(&role.ID, &role.Code, &role.Name, &role.Builtin, &role.Status, &role.Remark, &created, &updated); err != nil {
@@ -17,7 +18,7 @@ func scanRole(row orm.Scanner) (*entity.Role, error) {
 	return &role, nil
 }
 
-func scanPermissionGroup(row orm.Scanner) (*entity.PermissionGroup, error) {
+func scanPermissionGroup(row sqlkit.Scanner) (*entity.PermissionGroup, error) {
 	var group entity.PermissionGroup
 	var created, updated time.Time
 	if err := row.Scan(&group.ID, &group.Code, &group.Name, &group.Status, &group.Remark, &created, &updated); err != nil {
@@ -27,7 +28,7 @@ func scanPermissionGroup(row orm.Scanner) (*entity.PermissionGroup, error) {
 	return &group, nil
 }
 
-func scanPermission(row orm.Scanner) (*entity.Permission, error) {
+func scanPermission(row sqlkit.Scanner) (*entity.Permission, error) {
 	var p entity.Permission
 	var uiPath, method, path sql.NullString
 	var created, updated time.Time

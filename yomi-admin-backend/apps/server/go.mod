@@ -7,7 +7,7 @@ require (
 	github.com/hwwadmin/yomi-boot v1.0.4-rc.2
 	github.com/hwwadmin/yomi-boot-infra/captcha v1.0.0-rc.2
 	github.com/hwwadmin/yomi-boot-infra/crypto v1.0.0-rc.2
-	github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2
+	github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.3
 	github.com/hwwadmin/yomi-boot-infra/distlock v1.0.0-rc.2
 	github.com/hwwadmin/yomi-boot-infra/httprecord v1.0.0-rc.2
 	github.com/hwwadmin/yomi-boot-infra/idempotency v1.0.0-rc.2
@@ -55,7 +55,6 @@ require (
 	golang.org/x/sync v0.23.0 // indirect
 	golang.org/x/text v0.42.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-	yomi-admin-backend/persist v0.0.0 // indirect
 )
 
 replace (
@@ -64,5 +63,4 @@ replace (
 	yomi-admin-backend/domains/rbac => ../../domains/rbac
 	yomi-admin-backend/domains/sysparam => ../../domains/sysparam
 	yomi-admin-backend/domains/user => ../../domains/user
-	yomi-admin-backend/persist => ../../persist
 )

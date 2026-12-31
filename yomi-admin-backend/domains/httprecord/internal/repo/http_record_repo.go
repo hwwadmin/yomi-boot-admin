@@ -9,11 +9,11 @@ import (
 	"yomi-admin-backend/domains/httprecord/internal/repo_contract"
 	"yomi-admin-backend/domains/httprecord/pkg/shared/entity"
 	"yomi-admin-backend/domains/httprecord/pkg/shared/enums"
-	"yomi-admin-backend/persist/orm"
 
 	"github.com/hwwadmin/yomi-boot-infra/database/dialect"
 	"github.com/hwwadmin/yomi-boot-infra/database/sqlkit"
 	"github.com/hwwadmin/yomi-boot-infra/database/sqlmeta"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 	"github.com/hwwadmin/yomi-boot/errs"
 )
 
@@ -31,16 +31,16 @@ const (
 	recordsFrom = "FROM t_http_record WHERE delete_time IS NULL"
 )
 
-func scanRecordList(row orm.Scanner) (*entity.Record, error) {
+func scanRecordList(row sqlkit.Scanner) (*entity.Record, error) {
 	return readRecord(row, false)
 }
 
-func scanRecord(row orm.Scanner) (*entity.Record, error) {
+func scanRecord(row sqlkit.Scanner) (*entity.Record, error) {
 	return readRecord(row, true)
 }
 
 // 详情只在列表列集之后追加快照字段，列表不读取请求头和正文。
-func readRecord(row orm.Scanner, detail bool) (*entity.Record, error) {
+func readRecord(row sqlkit.Scanner, detail bool) (*entity.Record, error) {
 	var v entity.Record
 	var requested, created time.Time
 	dest := []any{
@@ -66,7 +66,7 @@ func (r *RecordRepo) Create(ctx context.Context, v *entity.Record) error {
 	if v == nil {
 		return errs.Sentinel(repo_contract.ErrInvalidRecord)
 	}
-	now := orm.Now(r.db)
+	now := sqlkit.NowUTC(r.db, time.Second, time.Millisecond)
 	args := []any{
 		v.ID, v.ServiceType, v.ServiceVersion, v.TraceParent, time.UnixMilli(v.RequestAt).UTC(), v.DurationMS,
 		v.Method, v.Path, v.Route, v.ClientIP, v.UserID, v.ClientType, v.StatusCode, v.BizCode, v.BizMsg,
@@ -79,12 +79,13 @@ func (r *RecordRepo) Create(ctx context.Context, v *entity.Record) error {
 	} else {
 		query += " ON DUPLICATE KEY UPDATE id = id"
 	}
-	return errs.Wrap(orm.Exec(ctx, r.db, query, args...), "写入访问记录失败")
+	_, err := sqlkit.Exec(ctx, r.db, query, args...)
+	return errs.Wrap(err, "写入访问记录失败")
 }
 
 func (r *RecordRepo) FindByID(ctx context.Context, id int64) (*entity.Record, bool, error) {
 	const query = "SELECT " + recordColumns + " " + recordsFrom + " AND id = ?"
-	item, found, err := orm.One(ctx, r.db, scanRecord, query, id)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanRecord, query, id)
 	return item, found, errs.Wrap(err, "按主键查询访问记录失败")
 }
 
@@ -92,7 +93,8 @@ func (r *RecordRepo) Page(ctx context.Context, filter *repo_contract.RecordFilte
 	if filter == nil {
 		return nil, 0, errs.Sentinel(repo_contract.ErrInvalidRecord)
 	}
-	var f orm.Filter
+	var f sqlkit.Filter
+	f.And("delete_time IS NULL")
 	f.AndLike("path LIKE ? OR route LIKE ? OR trace_parent LIKE ? OR client_ip LIKE ?", filter.Keyword)
 	if traceParent := strings.TrimSpace(filter.TraceParent); traceParent != "" {
 		f.And("trace_parent = ?", traceParent)
@@ -112,7 +114,9 @@ func (r *RecordRepo) Page(ctx context.Context, filter *repo_contract.RecordFilte
 	if filter.EndTime > 0 {
 		f.And("request_at <= ?", time.UnixMilli(filter.EndTime).UTC())
 	}
-	items, total, err := orm.PageByID(ctx, r.db, scanRecordList, recordListColumns, "t_http_record", f, filter.Page, filter.PageSize,
-		orm.OrderDesc("request_at"), orm.OrderDesc("id"))
+	paging := dto.PageInput{Page: filter.Page, PageSize: filter.PageSize}
+	paging.ValiPage()
+	items, total, err := sqlkit.PageByID(ctx, r.db, scanRecordList, recordListColumns, "t_http_record", f, paging.Page, paging.PageSize,
+		sqlkit.OrderDesc("request_at"), sqlkit.OrderDesc("id"))
 	return items, total, errs.Wrap(err, "分页查询访问记录失败")
 }

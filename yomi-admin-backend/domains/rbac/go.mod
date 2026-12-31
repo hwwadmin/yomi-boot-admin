@@ -4,14 +4,13 @@ go 1.26.0
 
 require (
 	github.com/hwwadmin/yomi-boot v1.0.4-rc.2
-	github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2
+	github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.3
 	github.com/hwwadmin/yomi-boot-infra/distlock v1.0.0-rc.2
 	github.com/hwwadmin/yomi-boot-infra/redis v1.0.0-rc.2
 	github.com/hwwadmin/yomi-boot-infra/redistest v1.0.0-rc.2
 	github.com/hwwadmin/yomi-boot-infra/snowflake v1.0.0-rc.2
 	github.com/hwwadmin/yomi-boot-infra/types v1.0.0-rc.2
 	github.com/redis/go-redis/v9 v9.20.0
-	yomi-admin-backend/persist v0.0.0
 )
 
 require (
@@ -84,5 +83,3 @@ require (
 	golang.org/x/text v0.42.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace yomi-admin-backend/persist => ../../persist

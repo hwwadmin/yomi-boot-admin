@@ -4,11 +4,14 @@ package repo
 import (
 	"context"
 	"database/sql"
+	"time"
 	"yomi-admin-backend/domains/rbac/internal/repo_contract"
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
-	"yomi-admin-backend/persist/orm"
 
+	db "github.com/hwwadmin/yomi-boot-infra/database"
+	"github.com/hwwadmin/yomi-boot-infra/database/sqlkit"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 	"github.com/hwwadmin/yomi-boot-infra/types/ptrutil"
 	"github.com/hwwadmin/yomi-boot/errs"
 )
@@ -19,8 +22,8 @@ var _ repo_contract.RbacRepo = (*RbacRepo)(nil)
 
 func NewRbacRepo(db *sql.DB) *RbacRepo { return &RbacRepo{db: db} }
 
-func catalogFilter(keyword string, status enums.Status) orm.Filter {
-	var f orm.Filter
+func catalogFilter(keyword string, status enums.Status) sqlkit.Filter {
+	var f sqlkit.Filter
 	f.AndLike("code LIKE ? OR name LIKE ?", keyword)
 	if status != "" {
 		f.And("status = ?", status)
@@ -30,7 +33,7 @@ func catalogFilter(keyword string, status enums.Status) orm.Filter {
 
 // 具体冲突字段由服务层回查，仓储不解析驱动返回的索引名。
 func (r *RbacRepo) writeUnique(err error, message string) error {
-	if err != nil && orm.IsDuplicateKey(r.db, err) {
+	if err != nil && db.IsDuplicateKeyFor(r.db, err) {
 		return errs.Sentinel(repo_contract.ErrDuplicatedKey)
 	}
 	return errs.Wrap(err, "%s", message)
@@ -43,28 +46,30 @@ const (
 )
 
 func (r *RbacRepo) FindRoleByID(ctx context.Context, id int64) (*entity.Role, bool, error) {
-	item, found, err := orm.One(ctx, r.db, scanRole, selectRole+" AND id = ?", id)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanRole, selectRole+" AND id = ?", id)
 	return item, found, errs.Wrap(err, "按主键查询角色失败")
 }
 
 func (r *RbacRepo) FindRoleByCode(ctx context.Context, code string) (*entity.Role, bool, error) {
-	item, found, err := orm.One(ctx, r.db, scanRole, selectRole+" AND code = ?", code)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanRole, selectRole+" AND code = ?", code)
 	return item, found, errs.Wrap(err, "按编码查询角色失败")
 }
 
 func (r *RbacRepo) FindRolesByIDs(ctx context.Context, ids []int64) ([]*entity.Role, error) {
-	items, err := orm.ByIDs(ctx, r.db, scanRole, selectRole+" AND id IN", "", ids)
+	items, err := sqlkit.ByIDs(ctx, r.db, scanRole, selectRole+" AND id IN", "", ids)
 	return items, errs.Wrap(err, "批量查询角色失败")
 }
 
 func (r *RbacRepo) ListAllRoles(ctx context.Context) ([]*entity.Role, error) {
-	roles, err := orm.Many(ctx, r.db, scanRole, selectRole+" ORDER BY id ASC")
+	roles, err := sqlkit.ScanMany(ctx, r.db, scanRole, selectRole+" ORDER BY id ASC")
 	return roles, errs.Wrap(err, "查询全部角色失败")
 }
 
 func (r *RbacRepo) PageRoles(ctx context.Context, keyword string, status enums.Status, page, pageSize int) ([]*entity.Role, int64, error) {
 	f := catalogFilter(keyword, status)
-	items, total, err := orm.Page(ctx, r.db, scanRole, roleColumns, roleFrom, f, page, pageSize, orm.OrderAsc("id"))
+	paging := dto.PageInput{Page: page, PageSize: pageSize}
+	paging.ValiPage()
+	items, total, err := sqlkit.Page(ctx, r.db, scanRole, roleColumns, roleFrom, f, paging.Page, paging.PageSize, sqlkit.OrderAsc("id"))
 	return items, total, errs.Wrap(err, "分页查询角色失败")
 }
 
@@ -72,27 +77,28 @@ func (r *RbacRepo) CreateRole(ctx context.Context, v *entity.Role, operatorID in
 	const query = `INSERT INTO t_rbac_role
         (id, code, name, builtin, status, remark, create_time, update_time, create_by, update_by)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	now, by := orm.Now(r.db), ptrutil.PtrFromInt64(operatorID)
-	err := orm.Exec(ctx, r.db, query, v.ID, v.Code, v.Name, v.Builtin, v.Status, v.Remark, now, now, by, by)
+	now, by := sqlkit.NowUTC(r.db, time.Second, time.Millisecond), ptrutil.PtrFromInt64(operatorID)
+	_, err := sqlkit.Exec(ctx, r.db, query, v.ID, v.Code, v.Name, v.Builtin, v.Status, v.Remark, now, now, by, by)
 	return r.writeUnique(err, "创建角色失败")
 }
 
 func (r *RbacRepo) UpdateRole(ctx context.Context, v *entity.Role, operatorID int64) error {
 	const query = `UPDATE t_rbac_role SET name = ?, remark = ?, update_by = ?, update_time = ?
         WHERE id = ? AND delete_time IS NULL`
-	err := orm.Exec(ctx, r.db, query, v.Name, v.Remark, ptrutil.PtrFromInt64(operatorID), orm.Now(r.db), v.ID)
+	_, err := sqlkit.Exec(ctx, r.db, query, v.Name, v.Remark, ptrutil.PtrFromInt64(operatorID), sqlkit.NowUTC(r.db, time.Second, time.Millisecond), v.ID)
 	return errs.Wrap(err, "更新角色失败")
 }
 
 func (r *RbacRepo) UpdateRoleStatus(ctx context.Context, id int64, status enums.Status, operatorID int64) error {
 	const query = `UPDATE t_rbac_role SET status = ?, update_by = ?, update_time = ?
         WHERE id = ? AND delete_time IS NULL`
-	err := orm.Exec(ctx, r.db, query, status, ptrutil.PtrFromInt64(operatorID), orm.Now(r.db), id)
+	_, err := sqlkit.Exec(ctx, r.db, query, status, ptrutil.PtrFromInt64(operatorID), sqlkit.NowUTC(r.db, time.Second, time.Millisecond), id)
 	return errs.Wrap(err, "更新角色状态失败")
 }
 
 func (r *RbacRepo) DeleteRole(ctx context.Context, id int64) error {
-	return errs.Wrap(orm.Exec(ctx, r.db, "DELETE FROM t_rbac_role WHERE id = ?", id), "删除角色失败")
+	_, err := sqlkit.Exec(ctx, r.db, "DELETE FROM t_rbac_role WHERE id = ?", id)
+	return errs.Wrap(err, "删除角色失败")
 }
 
 const (
@@ -102,23 +108,25 @@ const (
 )
 
 func (r *RbacRepo) FindPermissionGroupByID(ctx context.Context, id int64) (*entity.PermissionGroup, bool, error) {
-	item, found, err := orm.One(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" AND id = ?", id)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" AND id = ?", id)
 	return item, found, errs.Wrap(err, "按主键查询权限组失败")
 }
 
 func (r *RbacRepo) FindPermissionGroupByCode(ctx context.Context, code string) (*entity.PermissionGroup, bool, error) {
-	item, found, err := orm.One(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" AND code = ?", code)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" AND code = ?", code)
 	return item, found, errs.Wrap(err, "按编码查询权限组失败")
 }
 
 func (r *RbacRepo) FindPermissionGroupsByIDs(ctx context.Context, ids []int64) ([]*entity.PermissionGroup, error) {
-	items, err := orm.ByIDs(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" AND id IN", "", ids)
+	items, err := sqlkit.ByIDs(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" AND id IN", "", ids)
 	return items, errs.Wrap(err, "批量查询权限组失败")
 }
 
 func (r *RbacRepo) PagePermissionGroups(ctx context.Context, keyword string, status enums.Status, page, pageSize int) ([]*entity.PermissionGroup, int64, error) {
 	f := catalogFilter(keyword, status)
-	items, total, err := orm.Page(ctx, r.db, scanPermissionGroup, groupColumns, groupFrom, f, page, pageSize, orm.OrderAsc("id"))
+	paging := dto.PageInput{Page: page, PageSize: pageSize}
+	paging.ValiPage()
+	items, total, err := sqlkit.Page(ctx, r.db, scanPermissionGroup, groupColumns, groupFrom, f, paging.Page, paging.PageSize, sqlkit.OrderAsc("id"))
 	return items, total, errs.Wrap(err, "分页查询权限组失败")
 }
 
@@ -126,27 +134,28 @@ func (r *RbacRepo) CreatePermissionGroup(ctx context.Context, v *entity.Permissi
 	const query = `INSERT INTO t_rbac_permission_group
         (id, code, name, status, remark, create_time, update_time, create_by, update_by)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	now, by := orm.Now(r.db), ptrutil.PtrFromInt64(operatorID)
-	err := orm.Exec(ctx, r.db, query, v.ID, v.Code, v.Name, v.Status, v.Remark, now, now, by, by)
+	now, by := sqlkit.NowUTC(r.db, time.Second, time.Millisecond), ptrutil.PtrFromInt64(operatorID)
+	_, err := sqlkit.Exec(ctx, r.db, query, v.ID, v.Code, v.Name, v.Status, v.Remark, now, now, by, by)
 	return r.writeUnique(err, "创建权限组失败")
 }
 
 func (r *RbacRepo) UpdatePermissionGroup(ctx context.Context, v *entity.PermissionGroup, operatorID int64) error {
 	const query = `UPDATE t_rbac_permission_group SET name = ?, remark = ?, update_by = ?, update_time = ?
         WHERE id = ? AND delete_time IS NULL`
-	err := orm.Exec(ctx, r.db, query, v.Name, v.Remark, ptrutil.PtrFromInt64(operatorID), orm.Now(r.db), v.ID)
+	_, err := sqlkit.Exec(ctx, r.db, query, v.Name, v.Remark, ptrutil.PtrFromInt64(operatorID), sqlkit.NowUTC(r.db, time.Second, time.Millisecond), v.ID)
 	return errs.Wrap(err, "更新权限组失败")
 }
 
 func (r *RbacRepo) UpdatePermissionGroupStatus(ctx context.Context, id int64, status enums.Status, operatorID int64) error {
 	const query = `UPDATE t_rbac_permission_group SET status = ?, update_by = ?, update_time = ?
         WHERE id = ? AND delete_time IS NULL`
-	err := orm.Exec(ctx, r.db, query, status, ptrutil.PtrFromInt64(operatorID), orm.Now(r.db), id)
+	_, err := sqlkit.Exec(ctx, r.db, query, status, ptrutil.PtrFromInt64(operatorID), sqlkit.NowUTC(r.db, time.Second, time.Millisecond), id)
 	return errs.Wrap(err, "更新权限组状态失败")
 }
 
 func (r *RbacRepo) DeletePermissionGroup(ctx context.Context, id int64) error {
-	return errs.Wrap(orm.Exec(ctx, r.db, "DELETE FROM t_rbac_permission_group WHERE id = ?", id), "删除权限组失败")
+	_, err := sqlkit.Exec(ctx, r.db, "DELETE FROM t_rbac_permission_group WHERE id = ?", id)
+	return errs.Wrap(err, "删除权限组失败")
 }
 
 const (
@@ -156,27 +165,27 @@ const (
 )
 
 func (r *RbacRepo) FindPermissionByID(ctx context.Context, id int64) (*entity.Permission, bool, error) {
-	item, found, err := orm.One(ctx, r.db, scanPermission, selectPermission+" AND id = ?", id)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanPermission, selectPermission+" AND id = ?", id)
 	return item, found, errs.Wrap(err, "按主键查询权限失败")
 }
 
 func (r *RbacRepo) FindPermissionByCode(ctx context.Context, code string) (*entity.Permission, bool, error) {
-	item, found, err := orm.One(ctx, r.db, scanPermission, selectPermission+" AND code = ?", code)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanPermission, selectPermission+" AND code = ?", code)
 	return item, found, errs.Wrap(err, "按编码查询权限失败")
 }
 
 func (r *RbacRepo) FindPermissionByUIPath(ctx context.Context, uiPath string) (*entity.Permission, bool, error) {
-	item, found, err := orm.One(ctx, r.db, scanPermission, selectPermission+" AND ui_path = ?", uiPath)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanPermission, selectPermission+" AND ui_path = ?", uiPath)
 	return item, found, errs.Wrap(err, "按菜单路径查询权限失败")
 }
 
 func (r *RbacRepo) FindPermissionByHTTPRoute(ctx context.Context, method, path string) (*entity.Permission, bool, error) {
-	item, found, err := orm.One(ctx, r.db, scanPermission, selectPermission+" AND http_method = ? AND http_path = ?", method, path)
+	item, found, err := sqlkit.ScanOne(ctx, r.db, scanPermission, selectPermission+" AND http_method = ? AND http_path = ?", method, path)
 	return item, found, errs.Wrap(err, "按 HTTP 路由查询权限失败")
 }
 
 func (r *RbacRepo) FindPermissionsByIDs(ctx context.Context, ids []int64) ([]*entity.Permission, error) {
-	items, err := orm.ByIDs(ctx, r.db, scanPermission, selectPermission+" AND id IN", "", ids)
+	items, err := sqlkit.ByIDs(ctx, r.db, scanPermission, selectPermission+" AND id IN", "", ids)
 	return items, errs.Wrap(err, "批量查询权限失败")
 }
 
@@ -185,7 +194,9 @@ func (r *RbacRepo) PagePermissions(ctx context.Context, keyword string, permissi
 	if permissionType != "" {
 		f.And("permission_type = ?", permissionType)
 	}
-	items, total, err := orm.Page(ctx, r.db, scanPermission, permissionColumns, permissionFrom, f, page, pageSize, orm.OrderAsc("id"))
+	paging := dto.PageInput{Page: page, PageSize: pageSize}
+	paging.ValiPage()
+	items, total, err := sqlkit.Page(ctx, r.db, scanPermission, permissionColumns, permissionFrom, f, paging.Page, paging.PageSize, sqlkit.OrderAsc("id"))
 	return items, total, errs.Wrap(err, "分页查询权限失败")
 }
 
@@ -193,8 +204,8 @@ func (r *RbacRepo) CreatePermission(ctx context.Context, v *entity.Permission, o
 	const query = `INSERT INTO t_rbac_permission
         (id, code, name, permission_type, ui_path, http_method, http_path, status, remark, create_time, update_time, create_by, update_by)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	now, by := orm.Now(r.db), ptrutil.PtrFromInt64(operatorID)
-	err := orm.Exec(ctx, r.db, query, v.ID, v.Code, v.Name, v.Type,
+	now, by := sqlkit.NowUTC(r.db, time.Second, time.Millisecond), ptrutil.PtrFromInt64(operatorID)
+	_, err := sqlkit.Exec(ctx, r.db, query, v.ID, v.Code, v.Name, v.Type,
 		ptrutil.PtrFromString(v.UIPath), ptrutil.PtrFromString(v.HTTPMethod), ptrutil.PtrFromString(v.HTTPPath),
 		v.Status, v.Remark, now, now, by, by)
 	return r.writeUnique(err, "创建权限失败")
@@ -203,18 +214,19 @@ func (r *RbacRepo) CreatePermission(ctx context.Context, v *entity.Permission, o
 func (r *RbacRepo) UpdatePermission(ctx context.Context, v *entity.Permission, operatorID int64) error {
 	const query = `UPDATE t_rbac_permission SET name = ?, ui_path = ?, http_method = ?, http_path = ?, remark = ?, update_by = ?, update_time = ?
         WHERE id = ? AND delete_time IS NULL`
-	err := orm.Exec(ctx, r.db, query, v.Name, ptrutil.PtrFromString(v.UIPath), ptrutil.PtrFromString(v.HTTPMethod),
-		ptrutil.PtrFromString(v.HTTPPath), v.Remark, ptrutil.PtrFromInt64(operatorID), orm.Now(r.db), v.ID)
+	_, err := sqlkit.Exec(ctx, r.db, query, v.Name, ptrutil.PtrFromString(v.UIPath), ptrutil.PtrFromString(v.HTTPMethod),
+		ptrutil.PtrFromString(v.HTTPPath), v.Remark, ptrutil.PtrFromInt64(operatorID), sqlkit.NowUTC(r.db, time.Second, time.Millisecond), v.ID)
 	return r.writeUnique(err, "更新权限失败")
 }
 
 func (r *RbacRepo) UpdatePermissionStatus(ctx context.Context, id int64, status enums.Status, operatorID int64) error {
 	const query = `UPDATE t_rbac_permission SET status = ?, update_by = ?, update_time = ?
         WHERE id = ? AND delete_time IS NULL`
-	err := orm.Exec(ctx, r.db, query, status, ptrutil.PtrFromInt64(operatorID), orm.Now(r.db), id)
+	_, err := sqlkit.Exec(ctx, r.db, query, status, ptrutil.PtrFromInt64(operatorID), sqlkit.NowUTC(r.db, time.Second, time.Millisecond), id)
 	return errs.Wrap(err, "更新权限状态失败")
 }
 
 func (r *RbacRepo) DeletePermission(ctx context.Context, id int64) error {
-	return errs.Wrap(orm.Exec(ctx, r.db, "DELETE FROM t_rbac_permission WHERE id = ?", id), "删除权限失败")
+	_, err := sqlkit.Exec(ctx, r.db, "DELETE FROM t_rbac_permission WHERE id = ?", id)
+	return errs.Wrap(err, "删除权限失败")
 }

@@ -57,8 +57,8 @@ github.com/hwwadmin/yomi-boot v1.0.4-rc.2 h1:wlC812ngiIooTF0TkAkz0UYs8rr9VL7VJP/
 github.com/hwwadmin/yomi-boot v1.0.4-rc.2/go.mod h1:kCTGOm2oMgArqVW6oJ7ORqjGe/wlq3tCfr0tov6NtBU=
 github.com/hwwadmin/yomi-boot-infra/crypto v1.0.0-rc.2 h1:jzdA0BW7HtD5jPX3YVbUtbXdXGQF3dE4xYRtQUD8X/M=
 github.com/hwwadmin/yomi-boot-infra/crypto v1.0.0-rc.2/go.mod h1:pZvxZMsy1cNFgl/vHACzyV68xkfNwn7obn5bYlUHiQ4=
-github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2 h1:u9S5SaaezqlaCcYzFTRIXkgubEEpvj0vmOVvwet8gEY=
-github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2/go.mod h1:aA6W5sXqmTssEaImdeVS4g/Pf+PQ/W7nQWBu/1s1zcQ=
+github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.3 h1:CImz/8TgYW8p2kYWsVnbJSklCt2mP4wwNm7CwoB2fsE=
+github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.3/go.mod h1:aA6W5sXqmTssEaImdeVS4g/Pf+PQ/W7nQWBu/1s1zcQ=
 github.com/hwwadmin/yomi-boot-infra/snowflake v1.0.0-rc.2 h1:yeo40lvOzRLeqcq242+3mRbB+J5GeYLbmivOAdSMKzY=
 github.com/hwwadmin/yomi-boot-infra/snowflake v1.0.0-rc.2/go.mod h1:9k4Rem8U8BmGNYDgz3/IGY4o/dZx5JpZcK+jI0vVGek=
 github.com/hwwadmin/yomi-boot-infra/types v1.0.0-rc.2 h1:BmMXTSp7GU3MC6RRlHH8CTO6IJTK4Ap4dF9GcRk+DoM=

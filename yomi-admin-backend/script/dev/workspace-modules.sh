@@ -7,7 +7,7 @@ WORKSPACE_MODULES=()
 while IFS= read -r mod; do
   mod="${mod%$'\r'}"
   case "$mod" in
-    yomi-admin-backend/apps/server|yomi-admin-backend/persist|yomi-admin-backend/domains/*)
+    yomi-admin-backend/apps/server|yomi-admin-backend/domains/*)
       WORKSPACE_MODULES+=("${mod#yomi-admin-backend/}") ;;
     *) echo "未识别的工作区模块: $mod" >&2; exit 1 ;;
   esac

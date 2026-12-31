@@ -2,7 +2,7 @@
 
 Yomi 管理后台后端使用 Go 1.26 和 `net/http`。前端在 `../yomi-admin-web`。
 
-后端 7 个 Go 模块统一使用 `yomi-boot v1.0.4-rc.2`，按需引入 `yomi-boot-infra` 的 `v1.0.0-rc.2` 子模块。只需检出 `yomi-boot-admin`，Go 会下载框架依赖。业务域和 `persist` 仍使用本仓库内的源码。
+后端包含 `apps/server` 和 5 个业务域，共 6 个 Go 模块。各模块使用 `yomi-boot v1.0.4-rc.2` 和 `yomi-boot-infra/database v1.0.0-rc.3`，其他 Infra 子模块按需引入 `v1.0.0-rc.2`。只需检出 `yomi-boot-admin`，Go 会下载框架依赖。
 
 ## 环境要求
 
@@ -37,13 +37,13 @@ YOMI_CONFIG=dev go run ./cmd
 
 路由从 `biz.auth.public_paths` 一次生成令牌免验证路径和按方法区分的 RBAC 跳过清单。Admin 使用 `http_record.provider: memory`。关闭采集和消费时不创建记录队列。HTTP 停止接入、完成在途请求后，审计和访问记录队列排空，最后关闭共享连接。
 
-各域的 provider 接收框架创建的 `*sql.DB`。仓储在本域 `internal/repo` 中写参数化 SQL，按列扫描结果。共享包 [persist/orm](persist/orm) 通过 `tx.Exec(ctx, pool)` 选择同一连接池绑定的事务，通过 `sqlkit.Bind` 处理 MySQL 和 PostgreSQL 的占位符。审计写入直接使用根连接池，业务回滚后仍保留记录。
+各域的 provider 接收框架创建的 `*sql.DB`。仓储在本域 `internal/repo` 中写参数化 SQL，按列扫描结果。`yomi-boot-infra/database/sqlkit` 通过 `tx.Exec(ctx, pool)` 复用同一连接池绑定的事务，并处理 MySQL 和 PostgreSQL 的占位符。各域仓储指定软删除条件、排序字段、时间精度和分页参数。审计写入直接使用根连接池，业务回滚后仍保留记录。
 
-仓储测试通过 Testcontainers 启动 MySQL 和 PostgreSQL，每个用例使用独立测试库并执行对应的 `script/sql/schema_*.sql`。运行 `make test` 前请启动 Docker。
+仓储测试使用 `database/dbtest.Run`，通过 Testcontainers 启动 MySQL 和 PostgreSQL，每个用例使用独立测试库并执行对应的 `script/sql/schema_*.sql`。运行 `make test` 前请启动 Docker。
 
 ## 从 yomi-boot v1.0.2 升级
 
-7 个 Go 模块使用同一版本。启动入口见 [cmd/main.go](apps/server/cmd/main.go)，业务装配见 [bootstrap.New](apps/server/internal/bootstrap/server.go)。使用外部配置文件时，请同步以下设置。
+各模块使用同一版本的 `yomi-boot`。启动入口见 [cmd/main.go](apps/server/cmd/main.go)，业务装配见 [bootstrap.New](apps/server/internal/bootstrap/server.go)。使用外部配置文件时，请同步以下设置。
 
 - 删除 `http.shutdown_timeout_seconds`。Admin 将 `app.Options.ShutdownTimeout` 设为 10 秒。自收到停机信号起，前 5 秒用于等待在途请求并依次排空 HTTP 入口、访问记录和审计队列。第 7.5 秒前停止后台任务，第 10 秒前按登记逆序释放资源。内存队列满或强制退出时仍可能丢失记录。
 - 如果无法确认任务退出或资源释放结果，`Run` 返回包含 `app.ErrBusy` 的错误。保留尚未释放的全部资源，交给进程退出时回收。`Snapshot().Blockers` 记录触发保护的资源和阶段。

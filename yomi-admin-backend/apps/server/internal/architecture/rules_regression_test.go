@@ -51,18 +51,15 @@ func TestDependencyRules(t *testing.T) {
 		{app + "usecase/notice", app + "usecase/user", false},
 		{app + "usecase/notice", domain + "provider", false},
 		{app + "usecase/notice", app + "support/httpx", false},
-		{app + "middleware", "persist/orm", false},
 		{app + "support", "apps/server/test", false},
 		{domain + "internal/service", domain + "internal/repo_contract", true},
 		{domain + "internal/service", domain + "internal/repo", false},
 		{domain + "internal/service", "domains/notice_extra/service_contract", false},
-		{domain + "internal/repo", "persist/orm", true},
 		{domain + "internal/repo", domain + "internal/service", false},
 		{domain + "pkg/shared/entity", "domains/user/pkg/shared/enums", false},
 		{domain + "provider", "domains/user/service_contract", false},
 		{domain + "service_contract", domain + "internal/repo_contract", false},
 		{domain + "internal/repo_contract", domain + "internal/repo", false},
-		{"persist/orm", domain + "pkg/shared/entity", false},
 		{"domains/rbac/internal/projection", "domains/rbac/internal/snapshot", true},
 	} {
 		if reason := violation(classify(tc.from), modulePrefix+tc.to); (reason == "") != tc.allow {
@@ -86,7 +83,7 @@ func TestBootstrapBoundaries(t *testing.T) {
 
 // 仓储和装配层原本允许引入 ORM，改为直接接收标准库连接池。
 func TestSQLDependencies(t *testing.T) {
-	for _, dir := range []string{"domains/notice/internal/repo", "persist/orm", "domains/notice/provider", "apps/server/internal/bootstrap"} {
+	for _, dir := range []string{"domains/notice/internal/repo", "domains/notice/provider", "apps/server/internal/bootstrap"} {
 		from := classify(dir)
 		if reason := violation(from, "database/sql"); reason != "" {
 			t.Errorf("%s 应允许 database/sql: %s", dir, reason)
@@ -96,6 +93,46 @@ func TestSQLDependencies(t *testing.T) {
 				t.Errorf("%s 不应允许 %s", dir, pkg)
 			}
 		}
+	}
+}
+
+func TestLocalModuleDependencies(t *testing.T) {
+	modules := map[string]bool{"apps/server": true, "domains/notice": true, "domains/user": true}
+	for _, tc := range []struct {
+		from, to string
+		allow    bool
+	}{
+		{"apps/server", "domains/notice", true},
+		{"apps/server", "domains/unknown", false},
+		{"apps/server", "apps/server", false},
+		{"domains/user", "domains/notice", false},
+		{"domains/user", "apps/server", false},
+		{"apps/server", "common", false},
+	} {
+		if allowedModuleDependency(tc.from, tc.to, modules) != tc.allow {
+			t.Errorf("%s -> %s: allow=%v", tc.from, tc.to, tc.allow)
+		}
+	}
+}
+
+func TestRepositorySQLBoundaries(t *testing.T) {
+	const repo = "domains/notice/internal/repo"
+	for _, dir := range []string{
+		repo, "domains/notice/internal/service", "domains/notice/service_contract",
+		"domains/notice/internal/repo_contract", "domains/notice/pkg/shared", "domains/notice/provider",
+		"apps/server/internal/bootstrap", "apps/server/internal/usecase/notice", "apps/server/internal/middleware",
+	} {
+		from := classify(dir)
+		if (violation(from, infra+"database/sqlkit") == "") != (dir == repo) {
+			t.Errorf("%s 的 sqlkit 导入规则错误", dir)
+		}
+		if violation(from, infra+"database/dbtest") == "" {
+			t.Errorf("%s 在生产代码导入了 dbtest", dir)
+		}
+	}
+	src := []byte("package repo\nimport _ \"" + infra + "database/dbtest\"\n")
+	if issues := checkSource(repo+"/query_test.go", src); len(issues) > 0 {
+		t.Error(issues)
 	}
 }
 

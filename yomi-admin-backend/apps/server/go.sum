@@ -87,8 +87,8 @@ github.com/hwwadmin/yomi-boot-infra/captcha v1.0.0-rc.2 h1:6UR4GE0otKOd9cqyryZm6
 github.com/hwwadmin/yomi-boot-infra/captcha v1.0.0-rc.2/go.mod h1:mzm2S7NEX5imkJKsYbwOmTLX30GoIvtwr0y2BIpA5Hs=
 github.com/hwwadmin/yomi-boot-infra/crypto v1.0.0-rc.2 h1:jzdA0BW7HtD5jPX3YVbUtbXdXGQF3dE4xYRtQUD8X/M=
 github.com/hwwadmin/yomi-boot-infra/crypto v1.0.0-rc.2/go.mod h1:pZvxZMsy1cNFgl/vHACzyV68xkfNwn7obn5bYlUHiQ4=
-github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2 h1:u9S5SaaezqlaCcYzFTRIXkgubEEpvj0vmOVvwet8gEY=
-github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2/go.mod h1:aA6W5sXqmTssEaImdeVS4g/Pf+PQ/W7nQWBu/1s1zcQ=
+github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.3 h1:CImz/8TgYW8p2kYWsVnbJSklCt2mP4wwNm7CwoB2fsE=
+github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.3/go.mod h1:aA6W5sXqmTssEaImdeVS4g/Pf+PQ/W7nQWBu/1s1zcQ=
 github.com/hwwadmin/yomi-boot-infra/distlock v1.0.0-rc.2 h1:QdpyqJTBb+jbz8iKCkifAR2s3q68I3w4kHV7/dIyrNI=
 github.com/hwwadmin/yomi-boot-infra/distlock v1.0.0-rc.2/go.mod h1:8A2eKGKWB8bPxkbR2sa6OdDY7BdA+pDh6A6WBdV7YkI=
 github.com/hwwadmin/yomi-boot-infra/httprecord v1.0.0-rc.2 h1:WGBREMT9KTQQ+JLrPmnjXEjMNqibFpfdZ+FFaCa5KTg=

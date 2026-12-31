@@ -76,8 +76,8 @@ github.com/hashicorp/go-multierror v1.1.1 h1:H5DkEtf6CXdFp0N0Em5UCwQpXMWke8IA0+l
 github.com/hashicorp/go-multierror v1.1.1/go.mod h1:iw975J/qwKPdAO1clOe2L8331t/9/fmwbPZ6JB6eMoM=
 github.com/hwwadmin/yomi-boot v1.0.4-rc.2 h1:wlC812ngiIooTF0TkAkz0UYs8rr9VL7VJP/p3QWil9A=
 github.com/hwwadmin/yomi-boot v1.0.4-rc.2/go.mod h1:kCTGOm2oMgArqVW6oJ7ORqjGe/wlq3tCfr0tov6NtBU=
-github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2 h1:u9S5SaaezqlaCcYzFTRIXkgubEEpvj0vmOVvwet8gEY=
-github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.2/go.mod h1:aA6W5sXqmTssEaImdeVS4g/Pf+PQ/W7nQWBu/1s1zcQ=
+github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.3 h1:CImz/8TgYW8p2kYWsVnbJSklCt2mP4wwNm7CwoB2fsE=
+github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.3/go.mod h1:aA6W5sXqmTssEaImdeVS4g/Pf+PQ/W7nQWBu/1s1zcQ=
 github.com/hwwadmin/yomi-boot-infra/distlock v1.0.0-rc.2 h1:QdpyqJTBb+jbz8iKCkifAR2s3q68I3w4kHV7/dIyrNI=
 github.com/hwwadmin/yomi-boot-infra/distlock v1.0.0-rc.2/go.mod h1:8A2eKGKWB8bPxkbR2sa6OdDY7BdA+pDh6A6WBdV7YkI=
 github.com/hwwadmin/yomi-boot-infra/redis v1.0.0-rc.2 h1:JMr/HAL9BcSg2FEjstiWZBVjgUK1/Nu2PGsHidTV/og=

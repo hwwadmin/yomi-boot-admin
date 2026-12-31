@@ -8,7 +8,7 @@
 - 跨域只在应用层编排。域不导入其他域，即使目标是公开契约、枚举或共享类型。各域通过构造函数接收依赖。需要两域数据时在 usecase 调用双方的 service_contract。
 - cmd 只启动应用。bootstrap 负责插件和 provider 装配。handler 与 consumer 负责协议适配并调用 usecase。中间件只做请求级策略。view 只表达传输结构和转换。
 - usecase 管调用顺序、跨域事务与提交后动作。单域规则归 internal/service。不要串联不同 usecase 或在 support 建立第二套业务入口。
-- service 经本域 internal/repo_contract 访问存储。具体查询和写入归 internal/repo。共享持久化能力归 persist/orm。禁止借助原始 SQL 读写其他域的表。
+- service 经本域 internal/repo_contract 访问存储。具体查询和写入归 internal/repo。共享持久化能力归 yomi-boot-infra/database。生产代码只有各域 internal/repo 可使用 database/sqlkit，database/dbtest 仅供测试。禁止借助原始 SQL 读写其他域的表。
 - pkg/shared 只定义本域公开数据类型。不要给公共类型、契约或通用工具添加 HTTP、数据库或应用装配依赖。
 - 新域登记 go.work 和模块依赖，接入 bootstrap 的 wire。同步更新 OpenAPI、权限种子、前端类型和对应测试。不要在测试中维护第二份业务路由清单。
 

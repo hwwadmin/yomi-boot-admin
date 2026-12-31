@@ -22,7 +22,7 @@ var imports = map[string][]string{
 	"cmd":        {"bootstrap"},
 	"api":        {},
 	"testclient": {},
-	"bootstrap":  {"config", "handler", "consumer", "middleware", "usecase", "support", "provider", "persist"},
+	"bootstrap":  {"config", "handler", "consumer", "middleware", "usecase", "support", "provider"},
 	"config":     {"support"},
 	"handler":    {"api", "httpx", "usecase", "view", "enums"},
 	"consumer":   {"usecase", "view"},
@@ -36,12 +36,11 @@ var imports = map[string][]string{
 	"contract":      {"shared", "enums"},
 	"service":       {"contract", "repo_contract", "shared", "enums", "projection", "snapshot"},
 	"repo_contract": {"shared", "enums"},
-	"repo":          {"repo_contract", "shared", "enums", "persist"},
+	"repo":          {"repo_contract", "shared", "enums"},
 	"projection":    {"repo_contract", "snapshot"},
 	"snapshot":      {"repo_contract", "shared", "enums"},
 	"shared":        {"shared", "enums"},
 	"enums":         {},
-	"persist":       {"persist"},
 }
 
 type layer struct {
@@ -70,8 +69,6 @@ func classify(dir string) layer {
 		case "handler", "consumer", "bootstrap", "middleware", "usecase", "view", "support", "config":
 			return layer{name: parts[3]}
 		}
-	case under(dir, "persist/orm"):
-		return layer{name: "persist"}
 	case len(parts) >= 3 && parts[0] == "domains":
 		domain := parts[1]
 		switch parts[2] {
@@ -126,15 +123,21 @@ func violation(from layer, pkg string) string {
 			return "HTTP 适配限于 bootstrap、handler、middleware 和 support/httpx"
 		}
 	case under(pkg, infra+"database/tx"):
-		if !slices.Contains([]string{"bootstrap", "usecase", "support", "provider", "repo", "projection", "persist"}, from.name) {
+		if !slices.Contains([]string{"bootstrap", "usecase", "support", "provider", "repo", "projection"}, from.name) {
 			return "事务由 usecase 编排，领域服务通过上下文向仓储传递事务"
 		}
+	case under(pkg, infra+"database/sqlkit"):
+		if from.name != "repo" {
+			return "SQL 模板和查询执行只归本域 internal/repo"
+		}
+	case under(pkg, infra+"database/dbtest"):
+		return "dbtest 仅供测试文件使用"
 	case under(pkg, "gorm.io"):
 		return "持久化使用标准库 database/sql，禁止引入 GORM 及其适配器"
 	case under(pkg, "database/sql"), under(pkg, infra+"database"),
 		under(pkg, "github.com/go-sql-driver/mysql"), under(pkg, "github.com/jackc/pgx"):
-		if !slices.Contains([]string{"repo", "persist", "provider", "bootstrap"}, from.name) {
-			return "数据库访问放入 repo 或 persist，服务只依赖 repo_contract"
+		if !slices.Contains([]string{"repo", "provider", "bootstrap"}, from.name) {
+			return "数据库访问放入 repo，服务只依赖 repo_contract"
 		}
 	case under(pkg, "github.com/redis/go-redis"), under(pkg, infra+"redis"):
 		if !slices.Contains([]string{"bootstrap", "provider", "repo", "projection"}, from.name) {

@@ -6,13 +6,18 @@ import (
 	"yomi-admin-backend/domains/rbac/internal/repo_contract"
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
-	"yomi-admin-backend/persist/orm/ormtest"
 
+	"github.com/hwwadmin/yomi-boot-infra/database/dbtest"
 	"github.com/hwwadmin/yomi-boot/errs"
 )
 
+var testSchema = dbtest.SchemaFiles{
+	MySQL:    "../../../../script/sql/schema_mysql.sql",
+	Postgres: "../../../../script/sql/schema_pgsql.sql",
+}
+
 func TestRbacRepoCRUDAndAuthQueries(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r := NewRbacRepo(db)
 		ctx := t.Context()
 

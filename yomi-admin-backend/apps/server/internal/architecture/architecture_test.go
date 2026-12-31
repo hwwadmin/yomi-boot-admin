@@ -19,7 +19,7 @@ import (
 // 不用 go list 枚举源码。漏登记的域、其他平台文件及带构建标签的代码也要检查。
 func TestArchitecture(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..")
-	modules := map[string]bool{"apps/server": true, "persist": true}
+	modules := map[string]bool{"apps/server": true}
 	files := os.DirFS(root)
 	domains, err := fs.ReadDir(files, "domains")
 	if err != nil {
@@ -134,6 +134,11 @@ func readGoJSON(t *testing.T, root string, target any, args ...string) {
 	}
 }
 
+// 只有应用模块依赖本地业务域，各域仅依赖外部模块。
+func allowedModuleDependency(from, target string, modules map[string]bool) bool {
+	return from == "apps/server" && modules[target] && under(target, "domains")
+}
+
 func checkWorkspace(t *testing.T, root string, modules map[string]bool) {
 	t.Helper()
 	var work struct{ Use []struct{ DiskPath string } }
@@ -166,7 +171,7 @@ func checkWorkspace(t *testing.T, root string, modules map[string]bool) {
 				t.Errorf("%s/go.mod 包含 %s，请使用 database/sql 并清理依赖", dir, dep.Path)
 			}
 			if local, ok := strings.CutPrefix(dep.Path, modulePrefix); ok {
-				if !modules[local] || local == dir || (dir != "apps/server" && local != "persist") {
+				if !allowedModuleDependency(dir, local, modules) {
 					t.Errorf("%s/go.mod 禁止依赖 %s，跨域调用放到 usecase", dir, dep.Path)
 				}
 				requires[local] = true
@@ -175,11 +180,14 @@ func checkWorkspace(t *testing.T, root string, modules map[string]bool) {
 		replaces := make(map[string]string)
 		for _, r := range mod.Replace {
 			if local, ok := strings.CutPrefix(r.Old.Path, modulePrefix); ok {
+				if !allowedModuleDependency(dir, local, modules) {
+					t.Errorf("%s/go.mod 禁止替换 %s", dir, r.Old.Path)
+				}
 				replaces[local] = path.Join(dir, filepath.ToSlash(r.New.Path))
 			}
 		}
 		for target := range modules {
-			if target == dir || (dir != "apps/server" && !requires[target]) {
+			if !allowedModuleDependency(dir, target, modules) {
 				continue
 			}
 			if !requires[target] || replaces[target] != target {

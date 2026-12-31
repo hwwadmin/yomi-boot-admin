@@ -7,9 +7,9 @@ import (
 	"time"
 	"yomi-admin-backend/domains/auditlog/internal/repo_contract"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/entity"
-	"yomi-admin-backend/persist/orm"
 
 	"github.com/hwwadmin/yomi-boot-infra/database/sqlkit"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 	"github.com/hwwadmin/yomi-boot/errs"
 )
 
@@ -22,7 +22,7 @@ func NewAuditLogRepo(db *sql.DB) *AuditLogRepo { return &AuditLogRepo{db: db} }
 const logColumns = `id, audit_id, phase, event_code, operator_id, operator_name, client_ip,
     target_type, target_id, result, biz_code, create_time`
 
-func scanLog(row orm.Scanner) (*entity.Log, error) {
+func scanLog(row sqlkit.Scanner) (*entity.Log, error) {
 	var log entity.Log
 	var created time.Time
 	err := row.Scan(&log.ID, &log.AuditID, &log.Phase, &log.EventCode, &log.OperatorID, &log.OperatorName,
@@ -42,7 +42,7 @@ func (r *AuditLogRepo) Create(ctx context.Context, log *entity.Log) error {
 	const query = "INSERT INTO t_audit_log (" + logColumns + ", update_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 	_, err := r.db.ExecContext(ctx, sqlkit.Bind(r.db, query), log.ID, log.AuditID, log.Phase, log.EventCode,
 		log.OperatorID, log.OperatorName, log.ClientIP, log.TargetType, log.TargetID, log.Result, log.BizCode,
-		time.UnixMilli(log.CreateTime).UTC(), orm.Now(r.db))
+		time.UnixMilli(log.CreateTime).UTC(), sqlkit.NowUTC(r.db, time.Second, time.Millisecond))
 	return errs.Wrap(err, "写入审计日志失败")
 }
 
@@ -50,7 +50,8 @@ func (r *AuditLogRepo) Page(ctx context.Context, filter *repo_contract.Filter) (
 	if filter == nil {
 		return nil, 0, errs.New("审计日志分页过滤条件不能为空")
 	}
-	var f orm.Filter
+	var f sqlkit.Filter
+	f.And("delete_time IS NULL")
 	// 只匹配落库快照，目标用户名由查询侧按 ID 回填。
 	f.AndLike("operator_name LIKE ? OR client_ip LIKE ?", filter.Keyword)
 	if filter.EventCode != "" {
@@ -71,7 +72,9 @@ func (r *AuditLogRepo) Page(ctx context.Context, filter *repo_contract.Filter) (
 	if filter.EndTime > 0 {
 		f.And("create_time <= ?", time.UnixMilli(filter.EndTime).UTC())
 	}
-	items, total, err := orm.PageByID(ctx, r.db, scanLog, logColumns, "t_audit_log",
-		f, filter.Page, filter.PageSize, orm.OrderDesc("create_time"), orm.OrderDesc("id"))
+	paging := dto.PageInput{Page: filter.Page, PageSize: filter.PageSize}
+	paging.ValiPage()
+	items, total, err := sqlkit.PageByID(ctx, r.db, scanLog, logColumns, "t_audit_log",
+		f, paging.Page, paging.PageSize, sqlkit.OrderDesc("create_time"), sqlkit.OrderDesc("id"))
 	return items, total, errs.Wrap(err, "分页查询审计日志失败")
 }

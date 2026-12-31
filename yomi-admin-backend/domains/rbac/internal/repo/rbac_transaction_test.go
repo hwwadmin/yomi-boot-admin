@@ -8,13 +8,13 @@ import (
 	"testing"
 	"yomi-admin-backend/domains/rbac/pkg/shared/entity"
 	"yomi-admin-backend/domains/rbac/pkg/shared/enums"
-	"yomi-admin-backend/persist/orm/ormtest"
 
+	"github.com/hwwadmin/yomi-boot-infra/database/dbtest"
 	"github.com/hwwadmin/yomi-boot-infra/database/tx"
 )
 
 func TestBindingBatchRollback(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r, ctx := NewRbacRepo(db), t.Context()
 		old := []*entity.UserRoleRel{{ID: 1, UserID: 7, RoleID: 5}}
 		if err := r.ReplaceUserRoles(ctx, 7, old, 1); err != nil {
@@ -67,7 +67,7 @@ func TestBindingBatchRollback(t *testing.T) {
 }
 
 func TestAuthGraphMatchesLiveBindings(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r := NewRbacRepo(db)
 		err := tx.NewLocalRunner(db).Run(t.Context(), func(ctx context.Context) error {
 			role := &entity.Role{ID: 1, Code: enums.RoleCodeSuperAdmin, Status: enums.StatusEnabled}

@@ -8,8 +8,8 @@ import (
 	"yomi-admin-backend/domains/auditlog/internal/repo_contract"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/entity"
 	"yomi-admin-backend/domains/auditlog/pkg/shared/enums"
-	"yomi-admin-backend/persist/orm/ormtest"
 
+	"github.com/hwwadmin/yomi-boot-infra/database/dbtest"
 	"github.com/hwwadmin/yomi-boot-infra/database/tx"
 )
 
@@ -39,8 +39,13 @@ func seedLogs(t *testing.T, r *AuditLogRepo, ctx context.Context) {
 	})
 }
 
+var testSchema = dbtest.SchemaFiles{
+	MySQL:    "../../../../script/sql/schema_mysql.sql",
+	Postgres: "../../../../script/sql/schema_pgsql.sql",
+}
+
 func TestAuditLogRepoCreateAndPage(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r, ctx := NewAuditLogRepo(db), t.Context()
 		seedLogs(t, r, ctx)
 
@@ -67,7 +72,7 @@ func TestAuditLogRepoCreateAndPage(t *testing.T) {
 }
 
 func TestAuditLogRepoFilters(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r, ctx := NewAuditLogRepo(db), t.Context()
 		seedLogs(t, r, ctx)
 
@@ -118,7 +123,7 @@ func TestAuditLogRepoFilters(t *testing.T) {
 }
 
 func TestAuditSurvivesBusinessRollback(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		repo := NewAuditLogRepo(db)
 		rollback := errors.New("abort")
 		err := tx.NewLocalRunner(db).Run(t.Context(), func(ctx context.Context) error {

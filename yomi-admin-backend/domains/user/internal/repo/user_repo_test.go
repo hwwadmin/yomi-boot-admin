@@ -3,18 +3,25 @@ package repo
 import (
 	"database/sql"
 	"fmt"
+	"math"
 	"testing"
 	"yomi-admin-backend/domains/user/internal/repo_contract"
 	"yomi-admin-backend/domains/user/pkg/shared/entity"
 	"yomi-admin-backend/domains/user/pkg/shared/enums"
 	"yomi-admin-backend/domains/user/pkg/shared/input"
-	"yomi-admin-backend/persist/orm/ormtest"
 
+	"github.com/hwwadmin/yomi-boot-infra/database/dbtest"
+	"github.com/hwwadmin/yomi-boot-infra/types/dto"
 	"github.com/hwwadmin/yomi-boot/errs"
 )
 
+var testSchema = dbtest.SchemaFiles{
+	MySQL:    "../../../../script/sql/schema_mysql.sql",
+	Postgres: "../../../../script/sql/schema_pgsql.sql",
+}
+
 func TestUserRepoCRUD(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		repo := NewUserRepo(db)
 		ctx := t.Context()
 
@@ -110,7 +117,7 @@ func TestUserRepoCRUD(t *testing.T) {
 }
 
 func TestUserRepoFiltersAndCredentials(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		ctx := t.Context()
 		r := NewUserRepo(db)
 		for _, u := range []*entity.User{
@@ -163,7 +170,7 @@ func TestUserRepoFiltersAndCredentials(t *testing.T) {
 }
 
 func TestUserPageLargeRole(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		ctx, r := t.Context(), NewUserRepo(db)
 		// 相邻 ID 超过浮点精确表示范围，确保 JSON_TABLE 和 bigint[] 不损失精度。
 		const base int64 = 1890000000000000000
@@ -208,6 +215,31 @@ func TestUserPageLargeRole(t *testing.T) {
 		filter.Username = "name"
 		if _, total, err := r.Page(ctx, filter); err != nil || total != 0 {
 			t.Fatalf("用户名不应匹配前缀: total=%d err=%v", total, err)
+		}
+	})
+}
+
+// 默认值和上限由后台的分页契约决定，数据库工具只接收校验后的页码和条数。
+func TestUserPageBounds(t *testing.T) {
+	dbtest.Run(t, testSchema, func(t *testing.T, pool *sql.DB) {
+		ctx, r := t.Context(), NewUserRepo(pool)
+		const count = dto.MaxPageSize + 1
+		for i := 1; i <= count; i++ {
+			u := &entity.User{ID: int64(i), Username: fmt.Sprintf("user%d", i), Status: enums.UserStatusEnabled}
+			if err := r.Create(ctx, u, "hash", 1); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, tc := range []struct{ page, size, want int }{
+			{0, -1, dto.DefaultPageSize},
+			{1, count, dto.MaxPageSize},
+			{2, count, 1},
+			{math.MaxInt, dto.MaxPageSize, 0},
+		} {
+			users, total, err := r.Page(ctx, input.PageUsersInput{Page: tc.page, PageSize: tc.size})
+			if err != nil || total != count || users == nil || len(users) != tc.want {
+				t.Fatalf("page=%d size=%d: total=%d len=%d err=%v", tc.page, tc.size, total, len(users), err)
+			}
 		}
 	})
 }

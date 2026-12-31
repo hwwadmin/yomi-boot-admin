@@ -3,8 +3,8 @@ package repo
 import (
 	"context"
 	"yomi-admin-backend/domains/rbac/internal/repo_contract"
-	"yomi-admin-backend/persist/orm"
 
+	"github.com/hwwadmin/yomi-boot-infra/database/sqlkit"
 	"github.com/hwwadmin/yomi-boot/errs"
 )
 
@@ -18,11 +18,11 @@ func (r *RbacRepo) LoadAuthGraph(ctx context.Context) (*repo_contract.AuthGraph,
 	if err != nil {
 		return nil, err
 	}
-	graph.Permissions, err = orm.Many(ctx, r.db, scanPermission, selectPermission+" ORDER BY id")
+	graph.Permissions, err = sqlkit.ScanMany(ctx, r.db, scanPermission, selectPermission+" ORDER BY id")
 	if err != nil {
 		return nil, errs.Wrap(err, "读取权限失败")
 	}
-	graph.PermissionGroups, err = orm.Many(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" ORDER BY id")
+	graph.PermissionGroups, err = sqlkit.ScanMany(ctx, r.db, scanPermissionGroup, selectPermissionGroup+" ORDER BY id")
 	if err != nil {
 		return nil, errs.Wrap(err, "读取权限组失败")
 	}
@@ -42,7 +42,7 @@ func (r *RbacRepo) LoadAuthGraph(ctx context.Context) (*repo_contract.AuthGraph,
 }
 
 func (r *RbacRepo) loadBindings(ctx context.Context, query string) (map[int64][]int64, error) {
-	rows, err := orm.Many(ctx, r.db, scanBinding, query)
+	rows, err := sqlkit.ScanMany(ctx, r.db, scanBinding, query)
 	if err != nil {
 		return nil, err
 	}

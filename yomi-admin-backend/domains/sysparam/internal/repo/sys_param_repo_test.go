@@ -7,8 +7,8 @@ import (
 	"yomi-admin-backend/domains/sysparam/internal/repo_contract"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/entity"
 	"yomi-admin-backend/domains/sysparam/pkg/shared/enums"
-	"yomi-admin-backend/persist/orm/ormtest"
 
+	"github.com/hwwadmin/yomi-boot-infra/database/dbtest"
 	"github.com/hwwadmin/yomi-boot/errs"
 )
 
@@ -32,8 +32,13 @@ func mustCreate(t *testing.T, r *SysParamRepo, ctx context.Context, id int64, ke
 	return param
 }
 
+var testSchema = dbtest.SchemaFiles{
+	MySQL:    "../../../../script/sql/schema_mysql.sql",
+	Postgres: "../../../../script/sql/schema_pgsql.sql",
+}
+
 func TestSysParamRepoCreateAndFind(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r, ctx := NewSysParamRepo(db), t.Context()
 
 		created := mustCreate(t, r, ctx, 1, "order.auto_cancel_days", "7", enums.ParamTypeInt, enums.StatusEnabled)
@@ -64,7 +69,7 @@ func TestSysParamRepoCreateAndFind(t *testing.T) {
 }
 
 func TestSysParamRepoPage(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r, ctx := NewSysParamRepo(db), t.Context()
 
 		// 故意让键序与 id 序相反：只有按 id 倒序，最后创建的 a.enabled 才会排最前
@@ -108,7 +113,7 @@ func TestSysParamRepoPage(t *testing.T) {
 }
 
 func TestSysParamRepoEnabledQueries(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r, ctx := NewSysParamRepo(db), t.Context()
 
 		mustCreate(t, r, ctx, 1, "on.enabled", "true", enums.ParamTypeBool, enums.StatusEnabled)
@@ -125,7 +130,7 @@ func TestSysParamRepoEnabledQueries(t *testing.T) {
 }
 
 func TestSysParamRepoFindEnabledByKeys(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r, ctx := NewSysParamRepo(db), t.Context()
 
 		mustCreate(t, r, ctx, 1, "on.enabled", "true", enums.ParamTypeBool, enums.StatusEnabled)
@@ -155,7 +160,7 @@ func TestSysParamRepoFindEnabledByKeys(t *testing.T) {
 }
 
 func TestSysParamRepoWriteOperations(t *testing.T) {
-	ormtest.Run(t, func(t *testing.T, db *sql.DB) {
+	dbtest.Run(t, testSchema, func(t *testing.T, db *sql.DB) {
 		r, ctx := NewSysParamRepo(db), t.Context()
 
 		param := mustCreate(t, r, ctx, 1, "ui.banner", "hello", enums.ParamTypeString, enums.StatusEnabled)
