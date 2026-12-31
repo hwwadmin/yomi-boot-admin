@@ -81,8 +81,8 @@ github.com/hashicorp/errwrap v1.1.0 h1:OxrOeh75EUXMY8TBjag2fzXGZ40LB6IKw45YeGUDY
 github.com/hashicorp/errwrap v1.1.0/go.mod h1:YH+1FKiLXxHSkmPseP+kNlulaMuP3n2brvKWEqk/Jc4=
 github.com/hashicorp/go-multierror v1.1.1 h1:H5DkEtf6CXdFp0N0Em5UCwQpXMWke8IA0+lD48awMYo=
 github.com/hashicorp/go-multierror v1.1.1/go.mod h1:iw975J/qwKPdAO1clOe2L8331t/9/fmwbPZ6JB6eMoM=
-github.com/hwwadmin/yomi-boot v1.0.4-rc.1 h1:wMkexE0xP3MC2gBdRvQV2wUWoPffwLxAWYBSnDnw25s=
-github.com/hwwadmin/yomi-boot v1.0.4-rc.1/go.mod h1:kCTGOm2oMgArqVW6oJ7ORqjGe/wlq3tCfr0tov6NtBU=
+github.com/hwwadmin/yomi-boot v1.0.4-rc.2 h1:wlC812ngiIooTF0TkAkz0UYs8rr9VL7VJP/p3QWil9A=
+github.com/hwwadmin/yomi-boot v1.0.4-rc.2/go.mod h1:kCTGOm2oMgArqVW6oJ7ORqjGe/wlq3tCfr0tov6NtBU=
 github.com/hwwadmin/yomi-boot-infra/captcha v1.0.0-rc.1 h1:9zINXM9YUC8ttSAi+Mcp82Ei6P9BfQaNaFs/QVXZDsg=
 github.com/hwwadmin/yomi-boot-infra/captcha v1.0.0-rc.1/go.mod h1:/gORFKMgLN0FnO4eI4KhjhpF1NJMPL9nZlwizvj0jq4=
 github.com/hwwadmin/yomi-boot-infra/crypto v1.0.0-rc.1 h1:0nN4xH3LS4FnS0a5k3+J0n90RZfD19eaQlz5EhsbGNc=

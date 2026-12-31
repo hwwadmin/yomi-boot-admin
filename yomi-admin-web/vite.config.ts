@@ -15,10 +15,11 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      host: mode === 'development' ? '127.0.0.1' : undefined,
       port: 25101,
       proxy: {
         '/api': {
-          target: env.VITE_PROXY_TARGET || 'http://localhost:8080',
+          target: env.VITE_PROXY_TARGET || 'http://127.0.0.1:8080',
           changeOrigin: true,
         },
       },

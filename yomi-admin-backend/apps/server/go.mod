@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/getkin/kin-openapi v0.152.0
-	github.com/hwwadmin/yomi-boot v1.0.4-rc.1
+	github.com/hwwadmin/yomi-boot v1.0.4-rc.2
 	github.com/hwwadmin/yomi-boot-infra/captcha v1.0.0-rc.1
 	github.com/hwwadmin/yomi-boot-infra/crypto v1.0.0-rc.1
 	github.com/hwwadmin/yomi-boot-infra/database v1.0.0-rc.1

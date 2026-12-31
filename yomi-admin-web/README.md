@@ -15,11 +15,11 @@ pnpm install
 pnpm dev
 ```
 
-打开 <http://localhost:25101>，用 `admin / admin123` 登录。默认连本地后端，先把 [后端](../yomi-admin-backend/README.md) 跑起来。
+打开 <http://127.0.0.1:25101>，用 `admin / admin123` 登录。默认连本地后端，先把 [后端](../yomi-admin-backend/README.md) 跑起来。
 
 接口配置在 `.env.development`：
 
-- `VITE_PROXY_TARGET`：dev 代理 `/api` 的后端地址，默认 `http://localhost:8080`。
+- `VITE_PROXY_TARGET` 指定开发环境中 `/api` 的代理目标，默认是 `http://127.0.0.1:8080`。
 - `VITE_USE_MOCK=true`：不连后端，改走内置 MSW mock（登录也带验证码，按页面显示输入）。
 
 ## 常用命令

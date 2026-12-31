@@ -2,7 +2,7 @@
 
 Yomi 管理后台后端使用 Go 1.26 和 `net/http`。前端在 `../yomi-admin-web`。
 
-后端 7 个 Go 模块统一使用 `yomi-boot v1.0.4-rc.1`，按需引入 `yomi-boot-infra` 的 `v1.0.0-rc.1` 子模块。只需检出 `yomi-boot-admin`，Go 会下载框架依赖。业务域和 `persist` 仍使用本仓库内的源码。
+后端 7 个 Go 模块统一使用 `yomi-boot v1.0.4-rc.2`，按需引入 `yomi-boot-infra` 的 `v1.0.0-rc.1` 子模块。只需检出 `yomi-boot-admin`，Go 会下载框架依赖。业务域和 `persist` 仍使用本仓库内的源码。
 
 ## 环境要求
 
@@ -31,7 +31,7 @@ cd apps/server
 YOMI_CONFIG=dev go run ./cmd
 ```
 
-服务默认监听 `8080`。业务日志和访问日志由 `log` 配置控制。
+开发环境通过 `http.host` 和 `http.port` 限定服务只监听 `127.0.0.1:8080`。业务日志和访问日志由 `log` 配置控制。
 
 [启动入口](apps/server/internal/bootstrap/server.go) 先加载 `standard.Config` 和 `biz`，校验 DB、Redis、Token 以及登录防护和验证码刷新需要的限流配置。`standard.Open` 打开基础设施，`provideModules` 直接接收数据库、事务、ID、缓存、锁、限流和会话接口。传入的 `*token.Service` 必须在编译期满足 `userusecase.SessionTokens`，包括 `ListByUserID`。
 

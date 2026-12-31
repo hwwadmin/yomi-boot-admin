@@ -18,6 +18,9 @@ func TestDeployConfig(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if name == "dev.yml" && c.Infra.Web.HTTP.Host != "127.0.0.1" {
+				t.Fatalf("dev http.host = %q, want 127.0.0.1", c.Infra.Web.HTTP.Host)
+			}
 			if !c.Biz.Audit.EnabledOrDefault() || !c.Biz.Rbac.Cache.EnabledOrDefault() || !c.Infra.Record.Enabled || !c.Infra.Record.CollectHTTP() {
 				t.Fatal("missing deployment services")
 			}
