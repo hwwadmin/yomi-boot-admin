@@ -1,23 +1,23 @@
-# 开发约定
+# Development Conventions
 
-保持模块化单体。一个部署单元可以包含多个独立 Go 模块。新增业务先确定数据归属、入口、用例和公开契约，再参照同层代码实现。新增域按 [新增业务模块流程](yomi-admin-backend/新增业务模块流程.md) 操作。
+Keep the architecture a modular monolith. A single deployment unit may contain multiple independent Go modules. For new business logic, first determine data ownership, entry points, use cases, and public contracts, then implement it by following code at the same layer. For new domains, follow the [new business module workflow](yomi-admin-backend/新增业务模块流程.md).
 
-## 后端
+## Backend
 
-- 普通 Go 文件最多 500 行，`_test.go` 最多 700 行，包含注释和空行。接近上限时按职责在同包内拆分，保留必要注释，避免以 `part1`、`part2` 机械分段。
-- 跨域只在应用层编排。域不导入其他域，即使目标是公开契约、枚举或共享类型。各域通过构造函数接收依赖。需要两域数据时在 usecase 调用双方的 service_contract。
-- cmd 只启动应用。bootstrap 负责插件和 provider 装配。handler 与 consumer 负责协议适配并调用 usecase。中间件只做请求级策略。view 只表达传输结构和转换。
-- usecase 管调用顺序、跨域事务与提交后动作。单域规则归 internal/service。不要串联不同 usecase 或在 support 建立第二套业务入口。
-- service 经本域 internal/repo_contract 访问存储。具体查询和写入归 internal/repo。共享持久化能力归 yomi-boot-infra/database。生产代码只有各域 internal/repo 可使用 database/sqlkit，database/dbtest 仅供测试。禁止借助原始 SQL 读写其他域的表。
-- pkg/shared 只定义本域公开数据类型。不要给公共类型、契约或通用工具添加 HTTP、数据库或应用装配依赖。
-- 新域登记 go.work 和模块依赖，接入 bootstrap 的 wire。同步更新 OpenAPI、权限种子、前端类型和对应测试。不要在测试中维护第二份业务路由清单。
+- Regular Go files may have at most 500 lines, and `_test.go` files at most 700 lines, including comments and blank lines. When approaching the limit, split the file by responsibility within the same package, keep necessary comments, and avoid mechanical splits such as `part1` and `part2`.
+- Cross-domain coordination happens only at the application layer. A domain must not import another domain, even if the target is a public contract, enum, or shared type. Each domain receives its dependencies through its constructor. When data from two domains is needed, call the `service_contract` of both sides from the usecase.
+- cmd only starts the application. bootstrap handles plugin and provider wiring. handler and consumer adapt protocols and call usecase. Middleware only applies request-level policies. view only expresses transport structures and conversions.
+- usecase manages call order, cross-domain transactions, and post-commit actions. Single-domain rules belong in internal/service. Do not chain different usecases or build a second business entry point in support.
+- service accesses storage through its domain's internal/repo_contract. Concrete queries and writes belong in internal/repo. Shared persistence capabilities belong in yomi-boot-infra/database. In production code, only each domain's internal/repo may use database/sqlkit; database/dbtest is for tests only. Reading or writing another domain's tables via raw SQL is forbidden.
+- pkg/shared only defines the domain's public data types. Do not add HTTP, database, or application-wiring dependencies to public types, contracts, or shared utilities.
+- Register new domains in go.work and module dependencies, and wire them into bootstrap. Update OpenAPI, permission seeds, frontend types, and corresponding tests in sync. Do not maintain a second business route list in tests.
 
-## 前端
+## Frontend
 
-- 业务放在 src/features/<模块>。请求由模块内 api.ts 封装，按已有模式使用 Query、hooks 和共享组件。
-- 跨模块只通过对方的 index.ts 公开入口，并保持模块依赖无环。页面由 routes/router.tsx 装配。基础组件、公共工具和 stores 不得反向引用业务模块、布局和路由。
-- 基础 UI 放在 components/ui，后台组合组件放在 components/admin。mock 由 main.tsx 按环境加载，生产模块不引用测试工具。
+- Business code lives in src/features/<module>. Requests are encapsulated by api.ts inside the module; use Query, hooks, and shared components following existing patterns.
+- Cross-module imports go only through the other module's index.ts public entry, and module dependencies must remain acyclic. Pages are assembled by routes/router.tsx. Base components, shared utilities, and stores must not reference business modules, layouts, or routes in reverse.
+- Base UI goes in components/ui; admin composite components go in components/admin. mock is loaded by main.tsx according to the environment; production modules must not reference test tooling.
 
 ## Language Policy
-Always respond in Simplified Chinese (简体中文) for explanations, plans, summaries, and review verdicts.
+Always respond in Simplified Chinese for explanations, plans, summaries, and review verdicts.
 Keep exact code identifiers, CLI commands, file paths, error codes, and proper nouns in their original form.
